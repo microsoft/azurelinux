@@ -2287,6 +2287,7 @@ components = [
     "rpm-ostree",
     "rpmdeplint",
     "rpmdevtools",
+    "rpminspect",
     "rpmlint",
     "rrdtool",
     "rshim",
