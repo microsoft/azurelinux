@@ -1,0 +1,28 @@
+# AZL ships only dnf5, which has no python3-dnf module; rpmdeplint's
+# get_yumvars() silently falls back to unexpanded $arch/$basearch/$releasever
+# placeholders without it, breaking system repo files (e.g. azurelinux.repo)
+# that template those variables. Use dnf5's own python3-libdnf5 bindings
+# instead, which AZL already ships.
+
+[metadata]
+category = "azl-compatibility"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Resolve yum repo variables via python3-libdnf5 instead of the unavailable python3-dnf module"
+type = "patch-add"
+source = "../0001-use-libdnf5-for-yum-variable-substitution.patch"
+
+[[overlays]]
+description = "Strip a/ and b/ prefixes when applying patches, matching the new patch's git-diff format"
+type = "spec-search-replace"
+section = "%prep"
+regex = '^%autosetup -n rpmdeplint-%\{version\}$'
+replacement = "%autosetup -n rpmdeplint-%{version} -p1"
+
+[[overlays]]
+description = "Require python3-libdnf5 to resolve $arch/$basearch/$releasever in repo URLs"
+type = "spec-insert-tag"
+package = "python3-rpmdeplint"
+tag = "Requires"
+value = "python3-libdnf5"
