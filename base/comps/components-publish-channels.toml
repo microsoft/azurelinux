@@ -2285,6 +2285,7 @@ components = [
     "rpm",
     "rpm-mpi-hooks",
     "rpm-ostree",
+    "rpmdeplint",
     "rpmdevtools",
     "rpmlint",
     "rrdtool",

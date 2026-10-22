@@ -1,0 +1,31 @@
+--- a/rpmdeplint/repodata.py
++++ b/rpmdeplint/repodata.py
+@@ -132,14 +132,21 @@
+     @staticmethod
+     def get_yumvars() -> dict[str, str]:
+         with suppress(ModuleNotFoundError):
+-            import dnf
++            import libdnf5
+ 
+-            with dnf.Base() as base:
+-                subst = base.conf.substitutions
+-                with suppress(FileNotFoundError):
+-                    if "CentOS Stream" in Path("/etc/redhat-release").read_text():
+-                        subst["stream"] = f"{subst['releasever']}-stream"
+-                return subst
++            base = libdnf5.base.Base()
++            base.load_config()
++            base.setup()
++            dnf5_vars = base.get_vars()
++            subst = {
++                "arch": dnf5_vars.get_value("arch"),
++                "basearch": dnf5_vars.get_value("basearch"),
++                "releasever": dnf5_vars.get_value("releasever"),
++            }
++            with suppress(FileNotFoundError):
++                if "CentOS Stream" in Path("/etc/redhat-release").read_text():
++                    subst["stream"] = f"{subst['releasever']}-stream"
++            return subst
+ 
+         # Probably not going to work but there's not much else we can do...
+         return {
