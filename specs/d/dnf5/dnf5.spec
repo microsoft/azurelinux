@@ -13,7 +13,7 @@
 
 Name:           dnf5
 Version:        %{project_version_prime}.%{project_version_major}.%{project_version_minor}.%{project_version_micro}
-Release: 13%{?dist}
+Release: 14%{?dist}
 Summary:        Command-line package manager
 License:        GPL-2.0-or-later
 URL:            https://github.com/rpm-software-management/dnf5
@@ -39,6 +39,7 @@ Patch17:        0017-fix-rpm-report-unexpected-implicit-rpm-transaction-e.patch
 Patch18:        0018-dnfdaemon-enforce-session-sender-ownership.patch
 Patch19:        0019-dnfdaemon-authorize-command-line-specs.patch
 Patch20: 0020-repo-suppress-transient-signing-key-warning.patch
+Patch21: 0021-package-expose-rpmmd-filetime.patch
 
 Requires:       libdnf5%{?_isa} = %{version}-%{release}
 Requires:       libdnf5-cli%{?_isa} = %{version}-%{release}
@@ -282,6 +283,7 @@ BuildRequires:  rubygem-test-unit
 # required for python3-libdnf5 and python3-libdnf5-cli
 BuildRequires:  python3-devel
 %endif
+BuildRequires: libsolv(rpmmd-filetime)
 
 Provides: tdnf = %{version}-%{release}
 %description
@@ -418,6 +420,9 @@ Requires:       rpm-libs%{?_isa} >= 5.99.90
 Conflicts:      dnf-data < 4.20.0
 %endif
 
+Provides: libdnf5(package-filetime)
+Provides: libdnf5(package-filetime)%{?_isa}
+Requires: libsolv(rpmmd-filetime)%{?_isa}
 %description -n libdnf5
 Package management library.
 
