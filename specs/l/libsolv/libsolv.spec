@@ -32,7 +32,7 @@
 
 Name:           lib%{libname}
 Version:        0.7.40
-Release: 6%{?dist}
+Release: 7%{?dist}
 Summary:        Package dependency solver
 
 # LICENSE.BSD:      BSD-3-Clause text
@@ -95,6 +95,8 @@ BuildRequires:  libzstd-devel
 # -DENABLE_ZCHUNK_COMPRESSION=ON
 BuildRequires:  pkgconfig(zck)
 %endif
+Provides: libsolv(rpmmd-filetime)
+Provides: libsolv(rpmmd-filetime)%{?_isa}
 
 %description
 A free package dependency solver using a satisfiability algorithm. The
