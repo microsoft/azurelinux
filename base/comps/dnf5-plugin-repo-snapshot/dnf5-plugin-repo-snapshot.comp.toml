@@ -1,0 +1,8 @@
+[components.dnf5-plugin-repo-snapshot]
+spec = { type = "local", path = "dnf5-plugin-repo-snapshot.spec" }
+
+[[components.dnf5-plugin-repo-snapshot.source-files]]
+filename = "dnf5-plugin-repo-snapshot-0.2.0.tar.gz"
+hash = "17edceac00cde6f1324bcba462ed27feada9767ca41f975be36980d858b556e4"
+hash-type = "SHA256"
+origin = { type = "download", uri = "https://github.com/microsoft/dnf5-plugin-repo-snapshot/releases/download/v0.2.0/dnf5-plugin-repo-snapshot-0.2.0.tar.gz" }
