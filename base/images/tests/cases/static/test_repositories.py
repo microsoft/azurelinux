@@ -7,7 +7,7 @@ from configparser import ConfigParser
 from typing import TYPE_CHECKING
 
 import pytest
-from utils.extract import read_text_confined
+from azl_image_tests.extract import read_text_confined
 
 if TYPE_CHECKING:
     from pathlib import Path

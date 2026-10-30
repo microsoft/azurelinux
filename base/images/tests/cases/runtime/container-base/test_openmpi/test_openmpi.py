@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from utils.container_runtime import ExecShell
+    from azl_image_tests.container_runtime import ExecShell
 
 MPI_RUN = "/usr/lib64/openmpi/bin/mpirun"
 PRTE_RUN = "/usr/lib64/openmpi/bin/prterun"

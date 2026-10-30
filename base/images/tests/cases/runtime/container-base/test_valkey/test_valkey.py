@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import pytest
-from utils.container_runtime import ExecShell, wait_until_service_ready
+from azl_image_tests.container_runtime import ExecShell, wait_until_service_ready
 
 EXPECTED_LEN = "4"
 

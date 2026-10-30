@@ -1,0 +1,8 @@
+**
+!pyproject.toml
+!comps/
+!comps/tests/
+!comps/tests/**
+comps/tests/.venv/
+comps/tests/.pytest_cache/
+**/__pycache__/

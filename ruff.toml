@@ -46,9 +46,15 @@ fixable = ["ALL"]
 
 # The image-test cases are a pytest filesystem hierarchy, not importable
 # packages, and use the repository-standard SPDX header without a separate
-# copyright line. Only the sibling utils/ tree is packaged by pyproject.toml.
+# copyright line. The sibling azl_image_tests/ tree is packaged by base/pyproject.toml.
 "base/images/tests/cases/**/*.py" = ["CPY001", "INP001"]
 "base/images/tests/conftest.py" = ["INP001"]
+
+# Same rationale as base/images/tests above: the component-test cases are a
+# pytest filesystem hierarchy, not an importable package. Only the sibling
+# azl_component_tests/ tree is packaged by base/pyproject.toml.
+"base/comps/tests/cases/**/*.py" = ["INP001"]
+"base/comps/tests/conftest.py" = ["INP001"]
 
 # Helpers under scripts/ci/ are executed directly (python3 path/to/script.py)
 # with sibling-module imports, not imported as a package, so they intentionally

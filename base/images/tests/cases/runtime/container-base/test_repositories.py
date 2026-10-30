@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from utils.container_runtime import ExecShell
+    from azl_image_tests.container_runtime import ExecShell
 
 PRODUCTION_REPOS = {
     "azurelinux-base",

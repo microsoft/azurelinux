@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from utils.container_runtime import ExecShell, WriteFile
+    from azl_image_tests.container_runtime import ExecShell, WriteFile
 
 TELEGRAF_CONFIG = "/etc/telegraf/telegraf.conf"
 

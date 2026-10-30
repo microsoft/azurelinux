@@ -9,6 +9,10 @@
         "base/out",
         "specs"
     ],
+    "extraPaths": [
+        "base/images/tests",
+        "base/comps/tests"
+    ],
     "typeCheckingMode": "standard",
     "pythonVersion": "3.12",
     "pythonPlatform": "Linux",

@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 import pytest
-from utils.parsers import parse_boot_entry_kernel_options
+from azl_image_tests.parsers import parse_boot_entry_kernel_options
 
 if TYPE_CHECKING:
     from pathlib import Path

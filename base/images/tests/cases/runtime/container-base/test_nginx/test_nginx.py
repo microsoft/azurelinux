@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from utils.container_runtime import AssertHttpServer, ExecShell
+    from azl_image_tests.container_runtime import AssertHttpServer, ExecShell
 
 
 @pytest.mark.dockerfile

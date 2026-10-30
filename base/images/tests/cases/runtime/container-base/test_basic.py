@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from utils.container_runtime import ExecShell
+    from azl_image_tests.container_runtime import ExecShell
 
 
 def test_shell_accessible(container_exec_shell: ExecShell) -> None:

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from utils.types import PartitionInfo
+    from azl_image_tests.types import PartitionInfo
 
 # Only UEFI images should run efi_partition test. Until we have uefi support in
 # ImageCapabilities we exclude non-UEFI images with a name match.

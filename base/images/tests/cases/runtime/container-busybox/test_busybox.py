@@ -17,8 +17,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from azl_image_tests.container_runtime import ContainerExecResult
     from python_on_whales import DockerClient
-    from utils.container_runtime import ContainerExecResult
 
 
 def test_busybox_image_config_cmd(podman_client: DockerClient, container_image_ref: str) -> None:

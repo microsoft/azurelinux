@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from utils.tools import check_tools
+from azl_image_tests.tools import check_tools
 
 # Map file-extension suffixes to image types for auto-detection.
 _EXT_TO_TYPE: dict[str, str] = {
@@ -178,9 +178,7 @@ def pytest_configure(config: pytest.Config) -> None:
             "Provide one or the other."
         )
     if not image_path_raw and not image_ref_raw:
-        raise pytest.UsageError(
-            "Either --image-path or --image-ref is required."
-        )
+        return
 
     # Determine image type early (before fixtures) so we only check
     # the tools that are actually needed for this run.
@@ -202,12 +200,14 @@ def pytest_configure(config: pytest.Config) -> None:
         hints = "\n".join(f"  - {t.name}: {t.reason} (install: {t.package_hint})" for t in missing)
         raise pytest.UsageError(
             f"Missing required native tool(s): {names}\n{hints}\n\n"
-            "Run 'uv run python -m utils.tools' for a full status check."
+            "Run 'uv run python -m azl_image_tests.tools' for a full status check."
         )
 
 
 def pytest_runtest_setup(item: pytest.Item) -> None:
     """Skip tests whose marks are not satisfied."""
+    if not item.path.is_relative_to(Path(__file__).resolve().parents[1]):
+        return
     # require_capability: skip if image doesn't have the required capability.
     caps = parse_capabilities(item.config.getoption("--capabilities", default=None))
     for marker in item.iter_markers("require_capability"):
@@ -263,6 +263,8 @@ def pytest_collection_modifyitems(
     del config
 
     for item in items:
+        if not item.path.is_relative_to(Path(__file__).resolve().parents[1]):
+            continue
         parts = Path(str(item.fspath)).parts
         # Anchor on the right-most "cases" segment.
         try:
@@ -288,3 +290,12 @@ def pytest_collection_modifyitems(
         if len(remaining) >= 3:  # noqa: PLR2004 - category + family_dir + file
             image_dir = remaining[1]
             item.add_marker(pytest.mark.image(image_dir))
+
+
+def pytest_collection_finish(session: pytest.Session) -> None:
+    """Require image inputs only when the selected suite contains image tests."""
+    if session.config.getoption("--image-path") or session.config.getoption("--image-ref"):
+        return
+    image_directory = Path(__file__).resolve().parents[1]
+    if any(item.path.is_relative_to(image_directory) for item in session.items):
+        raise pytest.UsageError("Either --image-path or --image-ref is required for image tests.")

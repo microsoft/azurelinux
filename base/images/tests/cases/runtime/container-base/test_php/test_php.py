@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 if TYPE_CHECKING:
-    from utils.container_runtime import AssertHttpServer, ExecShell
+    from azl_image_tests.container_runtime import AssertHttpServer, ExecShell
 
 EXPECTED_RESPONSE = (Path(__file__).with_name("response.txt")).read_text().strip()
 

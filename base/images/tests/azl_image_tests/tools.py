@@ -21,8 +21,8 @@ that all tools are registered before :func:`check_tools` is called.
 
 Direct invocation::
 
-    uv run python -m utils.tools          # human-readable
-    uv run python -m utils.tools --json   # machine-readable
+    uv run python -m azl_image_tests.tools          # human-readable
+    uv run python -m azl_image_tests.tools --json   # machine-readable
 """
 
 from __future__ import annotations
@@ -59,10 +59,10 @@ def _import_all() -> None:
     """Import every sibling module so module-level NativeTool instances register.
 
     Required because ``pytest_configure`` runs before conftest loads,
-    so the imports it depends on (``utils.extract``, ``utils.parsers``,
+    so the imports it depends on (``azl_image_tests.extract``, ``azl_image_tests.parsers``,
     etc.) haven't happened yet at preflight time.
     """
-    package = importlib.import_module(__package__ or "utils")
+    package = importlib.import_module(__package__ or "azl_image_tests")
     for info in pkgutil.iter_modules(package.__path__):
         if info.name == "tools":
             continue
@@ -87,13 +87,13 @@ def check_tools(when: str | None = None) -> list[NativeTool]:
 
 
 if __name__ == "__main__":
-    # When run via `python -m utils.tools`, this module is loaded twice
-    # (once as `__main__`, once as `utils.tools`). The registry lives in
-    # `utils.tools`, so re-import to read it.
+    # When run via `python -m azl_image_tests.tools`, this module is loaded twice
+    # (once as `__main__`, once as `azl_image_tests.tools`). The registry lives in
+    # `azl_image_tests.tools`, so re-import to read it.
     import json
     import sys
 
-    from utils.tools import check_tools, required_tools
+    from azl_image_tests.tools import check_tools, required_tools
 
     fmt = "--json" in sys.argv
 

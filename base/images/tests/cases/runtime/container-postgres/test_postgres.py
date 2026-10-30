@@ -8,19 +8,19 @@ import sys
 import uuid
 from typing import TYPE_CHECKING
 
-from python_on_whales.exceptions import DockerException
-from utils.container_runtime import (
+from azl_image_tests.container_runtime import (
     create_container,
     destroy_container,
     exec_in_container,
     wait_until_service_ready,
 )
+from python_on_whales.exceptions import DockerException
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+    from azl_image_tests.container_runtime import ContainerExecResult, ExecShell
     from python_on_whales import DockerClient
-    from utils.container_runtime import ContainerExecResult, ExecShell
 
 PGDATA = "/var/lib/pgsql/data"
 POSTGRES_DB = "workload_test"

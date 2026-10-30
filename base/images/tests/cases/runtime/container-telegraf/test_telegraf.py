@@ -6,7 +6,7 @@ from __future__ import annotations
 import time
 from typing import TYPE_CHECKING
 
-from utils.container_runtime import (
+from azl_image_tests.container_runtime import (
     ExecShell,
     create_container,
     destroy_container,

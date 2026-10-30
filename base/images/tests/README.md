@@ -44,9 +44,14 @@ This enables Preview for that command only; it does not change the persisted
 defaults. Existing systems with locally modified repo files retain their
 configuration because the package uses `%config(noreplace)`.
 
-`azldev` creates a per-suite Python venv, installs this directory's
-`pyproject.toml`, and invokes pytest with the right `--image-path`,
+`azldev` creates a per-suite Python venv, installs the shared
+[`base/pyproject.toml`](../../pyproject.toml), and invokes pytest with the right `--image-path`,
 `--image-name`, `--capabilities`, and `--properties` arguments.
+
+Direct `uv run` commands discover that same project and use `base/.venv`,
+shared with component validation. Image helpers live in `azl_image_tests`;
+component helpers use a separate namespace and fixture scope. See the
+[shared harness guide](../../tests/README.md).
 
 ## Test suites
 
@@ -100,7 +105,7 @@ Test selection follows standard pytest positional arguments. Tests
 under `cases/<image-family>/` are auto-skipped when `--image-name`
 doesn't belong to that family — the `image` marker is applied
 during collection by
-`utils.pytest_plugin.pytest_collection_modifyitems` (see "Adding
+`azl_image_tests.pytest_plugin.pytest_collection_modifyitems` (see "Adding
 tests" below for the convention). Tests marked
 `@pytest.mark.require_capability("…")` skip when the named
 capability isn't in `--capabilities`.
@@ -135,9 +140,8 @@ base/images/
 ├── images.toml                          # Image registry + tests.tests wiring
 ├── images.tests.toml                    # [tests.*] / [test-groups.*] catalog
 └── tests/
-    ├── pyproject.toml                   # uv project: pytest + python-on-whales deps
     ├── conftest.py                      # Session fixtures (static + runtime)
-    ├── utils/                           # Helper package (not test-collected)
+    ├── azl_image_tests/                 # Helper package (not test-collected)
     │   ├── pytest_plugin.py             # CLI options, markers, tool preflight
     │   ├── container_runtime.py         # python-on-whales based container orchestration
     │   ├── extract.py                   # Image mounting / extraction
@@ -260,17 +264,17 @@ Dockerfile only trigger one build.
 
 For service tests, poll readiness before asserting on responses; do not assume the
 service binds synchronously — use `wait_until_service_ready(exec_shell, probe_cmd,
-contains=...)` from `utils.container_runtime`. Foreground services should be
+contains=...)` from `azl_image_tests.container_runtime`. Foreground services should be
 backgrounded explicitly, for example
 `container_exec_shell("nohup my-service > /tmp/my-service.log 2>&1 &")`.
 
 ## Adding a native-tool dependency
 
-Each `utils/*.py` module declares the CLI tools it shells out to as
+Each `azl_image_tests/*.py` module declares the CLI tools it shells out to as
 module-level `NativeTool` constants and uses them at the call sites:
 
 ```python
-# utils/extract.py
+# azl_image_tests/extract.py
 GUESTMOUNT = NativeTool(
     name="guestmount",
     package_hint="libguestfs",
@@ -285,5 +289,5 @@ def mount_vm_image(...):
 Construction registers the tool, and `pytest_configure` does a
 preflight check against `$PATH` for every tool whose `when` matches
 the current image type. Missing tools fail fast with the
-`package_hint`. Run `uv run python -m utils.tools` to see the full
+`package_hint`. Run `uv run python -m azl_image_tests.tools` to see the full
 status.

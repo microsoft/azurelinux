@@ -11,7 +11,7 @@ import time
 from typing import TYPE_CHECKING
 
 import pytest
-from utils.container_runtime import (
+from azl_image_tests.container_runtime import (
     ContainerExecResult,
     ExecShell,
     create_container,

@@ -86,9 +86,9 @@ description = "Offline image validation (shared + image-specific tests)"
 kind        = "functional"
 
 [tests.static-image-checks.pytest]
-working-dir = "tests"
+working-dir = ".."
 install     = "pyproject"
-test-paths  = ["cases/static/"]
+test-paths  = ["images/tests/cases/static/"]
 # {capabilities} is substituted by azldev as a comma-separated list of
 # the capabilities set to `true` for the image (e.g.
 # "machine-bootable,systemd,runtime-package-management"). The pytest
@@ -111,9 +111,9 @@ kind        = "functional"
 required-capabilities = ["container"]
 
 [tests.runtime-container-tests.pytest]
-working-dir = "tests"
+working-dir = ".."
 install     = "pyproject"
-test-paths  = ["cases/runtime/"]
+test-paths  = ["images/tests/cases/runtime/"]
 extra-args = [
     "--image-path", "{image-path}",
     "--image-name", "{image-name}",

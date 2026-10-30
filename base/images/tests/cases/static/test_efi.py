@@ -11,7 +11,7 @@ import pytest
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from utils.types import PartitionInfo
+    from azl_image_tests.types import PartitionInfo
 
 MIN_FSTAB_FIELDS = 4
 

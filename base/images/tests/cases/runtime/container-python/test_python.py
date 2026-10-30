@@ -13,8 +13,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from azl_image_tests.container_runtime import ExecShell
     from python_on_whales import DockerClient
-    from utils.container_runtime import ExecShell
 
 
 def test_python_image_config_cmd(podman_client: DockerClient, container_image_ref: str) -> None:

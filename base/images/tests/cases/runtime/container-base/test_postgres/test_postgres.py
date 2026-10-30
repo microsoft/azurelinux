@@ -7,7 +7,7 @@ import contextlib
 from typing import TYPE_CHECKING
 
 import pytest
-from utils.container_runtime import ExecShell, wait_until_service_ready
+from azl_image_tests.container_runtime import ExecShell, wait_until_service_ready
 
 if TYPE_CHECKING:
     from collections.abc import Iterator

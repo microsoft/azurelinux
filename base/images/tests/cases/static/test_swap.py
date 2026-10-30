@@ -13,13 +13,13 @@ import re
 from typing import TYPE_CHECKING
 
 import pytest
-from utils.extract import read_text_confined
-from utils.parsers import parse_boot_entry_kernel_options
+from azl_image_tests.extract import read_text_confined
+from azl_image_tests.parsers import parse_boot_entry_kernel_options
 
 if TYPE_CHECKING:
     from pathlib import Path
 
-    from utils.types import PartitionInfo
+    from azl_image_tests.types import PartitionInfo
 
 # fstab fields are: device, mountpoint, filesystem, options, dump, pass.
 FSTAB_FSTYPE_FIELD = 2

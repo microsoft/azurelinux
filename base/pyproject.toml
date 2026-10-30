@@ -1,24 +1,24 @@
 [project]
-name = "azl-image-tests"
+name = "azl-validation-tests"
 version = "0.1.0"
+description = "Azure Linux image and component validation"
 requires-python = ">=3.12"
-dependencies = [
-    "pytest>=8.0",
-    "python-on-whales>=0.81.0",
-]
+dependencies = ["pytest>=8.0", "python-on-whales>=0.81.0"]
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["utils"]
+packages = ["images/tests/azl_image_tests", "comps/tests/azl_component_tests"]
 
 [project.entry-points."pytest11"]
-azl_image = "utils.pytest_plugin"
+azl_image = "azl_image_tests.pytest_plugin"
+azl_component = "azl_component_tests.pytest_plugin"
 
 [tool.pytest.ini_options]
 addopts = ["-v", "--tb=short", "--import-mode=importlib"]
+testpaths = ["images/tests/cases", "comps/tests/cases"]
 log_cli = true
 log_cli_level = "INFO"
 log_cli_format = "%(asctime)s %(levelname)-5s %(name)s: %(message)s"

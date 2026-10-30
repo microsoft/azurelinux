@@ -7,7 +7,7 @@ import stat
 from typing import TYPE_CHECKING
 
 import pytest
-from utils.extract import resolve_path_confined
+from azl_image_tests.extract import resolve_path_confined
 
 if TYPE_CHECKING:
     import os

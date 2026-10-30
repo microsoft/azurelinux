@@ -3,7 +3,7 @@
 
 CLI options (``--image-path``, ``--image-ref``, ``--image-name``,
 ``--image-type``, ``--capabilities``, ``--properties``, ``--workdir``)
-are registered in :mod:`utils.pytest_plugin` (loaded early via entry point).
+are registered in :mod:`azl_image_tests.pytest_plugin` (loaded early via entry point).
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
-from utils.container_runtime import (
+from azl_image_tests.container_runtime import (
     AssertHttpServer,
     ContainerExecResult,
     ContainerInstance,
@@ -34,8 +34,8 @@ from utils.container_runtime import (
     get_podman_client,
     resolve_image_reference,
 )
-from utils.disk import inspect_disk
-from utils.extract import (
+from azl_image_tests.disk import inspect_disk
+from azl_image_tests.extract import (
     inspect_oci_config,
     mount_container_image,
     mount_vm_image,
@@ -45,8 +45,8 @@ from utils.extract import (
     unmount_vm_image,
     unmount_wsl_image,
 )
-from utils.parsers import parse_os_release, query_rpm_package_sizes
-from utils.pytest_plugin import (
+from azl_image_tests.parsers import parse_os_release, query_rpm_package_sizes
+from azl_image_tests.pytest_plugin import (
     derive_image_type_from_capabilities,
     detect_image_type,
     parse_capabilities,
@@ -56,8 +56,8 @@ from utils.pytest_plugin import (
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
+    from azl_image_tests.types import DiskInfo, PartitionInfo
     from python_on_whales import DockerClient
-    from utils.types import DiskInfo, PartitionInfo
 
 logger = logging.getLogger(__name__)
 
