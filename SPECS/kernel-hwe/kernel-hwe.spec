@@ -30,7 +30,7 @@
 
 Summary:        Linux Kernel
 Name:           kernel-hwe
-Version:        6.18.68.1
+Version:        6.18.60.2
 Release:        1%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
@@ -430,20 +430,8 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %{_sysconfdir}/bash_completion.d/bpftool
 
 %changelog
-* Thu Dec 17 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.68.1-1
-- Auto-upgrade to 6.18.68.1
-
-* Thu Dec 10 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.66.2-1
-- Auto-upgrade to 6.18.66.2
-
-* Sun Dec 06 2026 Suresh Thelkar <sthelkar@microsoft.com> - 6.18.66.1-2
-- Enable CONFIG_CRYPTO_BENCHMARK=m on x86_64 and aarch64 to restore tcrypt for dracut FIPS initialization.
-
-* Sat Dec 05 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.66.1-1
-- Auto-upgrade to 6.18.66.1
-
-* Sat Nov 21 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.64.1-1
-- Auto-upgrade to 6.18.64.1
+* Fri Nov 13 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.60.2-1
+- Auto-upgrade to 6.18.60.2
 
 * Sat Oct 17 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.57.1-1
 - Auto-upgrade to 6.18.57.1
