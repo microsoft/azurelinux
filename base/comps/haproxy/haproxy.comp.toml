@@ -1,0 +1,11 @@
+# Disposable Copilot fixture: 3.0 LTS -> 3.3 non-LTS, with EOL inside six months.
+# Use Fedora f45 packaging without the 3.0-only Lua patch.
+# https://src.fedoraproject.org/rpms/haproxy/c/df57311f1301ec183b677dc8ee070a9a06555210
+[components.haproxy]
+spec = { type = "upstream", upstream-distro = { name = "fedora", version = "45" }, upstream-commit = "df57311f1301ec183b677dc8ee070a9a06555210" }
+
+[[components.haproxy.source-files]]
+filename = "haproxy-3.3.17.tar.gz"
+hash = "fa50280ee1924c1f54a6f04c2f597449ff0f705617962499dfbec8cc590288016d83c218377583a7f2da3be81b4aa35149d565fc1a89021678f7e978b35eb920"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://www.haproxy.org/download/3.3/src/haproxy-3.3.17.tar.gz" }

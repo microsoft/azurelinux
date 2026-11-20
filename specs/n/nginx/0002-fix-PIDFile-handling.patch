@@ -48,8 +48,8 @@ index 0deb27b7f98a..23edb59ff105 100644
              return 1;
          }
  
-@@ -360,8 +367,19 @@ main(int argc, char *const *argv)
- 
+@@ -379,8 +386,19 @@ main(int argc, char *const *argv)
+     }
  #endif
  
 -    if (ngx_create_pidfile(&ccf->pid, cycle->log) != NGX_OK) {

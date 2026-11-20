@@ -1,0 +1,22 @@
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Exercise a minor update without an EOL or LTS-regression finding in a disposable, do-not-merge Copilot fixture"
+type = "spec-update-tag"
+tag = "Version"
+value = "1.31.9"
+
+[[overlays]]
+description = "Remove obsolete nginx 1.30.6 source and signature checksums"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(nginx-1\.30\.6\.tar\.gz(?:\.asc)?\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Refresh PID-file patch context around mainline's new control API block without changing the patch behavior"
+type = "file-search-replace"
+file = "0002-fix-PIDFile-handling.patch"
+regex = '(?m)^@@ -360,8 \+367,19 @@ main\(int argc, char \*const \*argv\)\n \n #endif\n \n'
+replacement = "@@ -379,8 +386,19 @@ main(int argc, char *const *argv)\n     }\n #endif\n \n"

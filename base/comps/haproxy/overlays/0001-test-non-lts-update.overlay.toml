@@ -1,0 +1,15 @@
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Exercise near-EOL, shorter-runway and LTS-to-non-LTS approval in a disposable, do-not-merge Copilot fixture"
+type = "spec-update-tag"
+tag = "Version"
+value = "3.3.17"
+
+[[overlays]]
+description = "Replace the Fedora 3.4.7 archive checksum with the fixture's verified 3.3.17 download"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(haproxy-3\.4\.7\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'

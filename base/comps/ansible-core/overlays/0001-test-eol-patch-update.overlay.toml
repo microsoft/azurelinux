@@ -1,0 +1,15 @@
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Exercise upstream-EOL approval on a patch update in a disposable, do-not-merge Copilot fixture"
+type = "spec-update-tag"
+tag = "Version"
+value = "2.18.20"
+
+[[overlays]]
+description = "Replace the old Ansible Core and documentation archive checksums with the fixture's verified downloads"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(ansible-(?:core|documentation)-2\.18\.18rc1\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'
