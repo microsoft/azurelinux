@@ -8300,6 +8300,16 @@
       "component": {
         "type": "other",
         "other": {
+          "name": "kata-nvrc",
+          "version": "0.1.9",
+          "downloadUrl": "https://github.com/NVIDIA/nvrc/archive/refs/tags/v0.1.9.tar.gz"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "other",
+        "other": {
           "name": "kbd",
           "version": "2.2.0",
           "downloadUrl": "http://ftp.altlinux.org/pub/people/legion/kbd/kbd-2.2.0.tar.xz"
