@@ -16,14 +16,16 @@ Source0:        https://github.com/kubernetes-sigs/%{name}/archive/refs/tags/v%{
 #   4. go mod edit -go=1.26.0
 #   5. go mod edit -require=google.golang.org/grpc@v1.83.2 \
 #                  -require=github.com/google/cel-go@v0.31.0 \
-#                  -require=golang.org/x/crypto@v0.57.0
+#                  -require=golang.org/x/crypto@v0.57.0 \
+#                  -require=go.opentelemetry.io/otel@v1.47.0 \
+#                  -require=go.opentelemetry.io/otel/sdk@v1.47.0
 #   6. go mod tidy
 #   7. rm -rf vendor && go mod vendor
 #   8. tar  --sort=name \
 #           --mtime="2021-04-26 00:00Z" \
 #           --owner=0 --group=0 --numeric-owner \
 #           --pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime \
-#           -czf %%{name}-%%{version}-vendor.tar.gz vendor
+#           -czf %%{name}-%%{version}-vendor-v2.tar.gz vendor
 #
 #   NOTES:
 #       - You require GNU tar version 1.28+.
@@ -33,7 +35,7 @@ Source0:        https://github.com/kubernetes-sigs/%{name}/archive/refs/tags/v%{
 #       - Steps 2-8 are also automated by generate_source_tarball.sh:
 #           ./generate_source_tarball.sh --srcTarball %%{name}-%%{version}.tar.gz \
 #               --outFolder /tmp --pkgVersion %%{version}
-Source1:        %{name}-%{version}-vendor.tar.gz
+Source1:        %{name}-%{version}-vendor-v2.tar.gz
 Patch0:         CVE-2026-73500.patch
 Patch1:         CVE-2026-37236.patch
 Patch2:         CVE-2026-84304.patch
