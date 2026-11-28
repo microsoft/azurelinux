@@ -40,6 +40,7 @@ var (
 	disableDefaultRepos  = app.Flag("disable-default-repos", "Disable pulling packages from PMC repos").Bool()
 	disableUpstreamRepos = app.Flag("disable-upstream-repos", "Disables pulling packages from upstream repos").Bool()
 	repoSnapshotTime     = app.Flag("repo-snapshot-time", "Optional: Repo time limit for tdnf virtual snapshot").String()
+	freshImageSources    = app.Flag("fresh-image-sources", "Resolve image packages from newer/unpublished build RPMs and PMC, never the toolchain or download cache.").Bool()
 
 	tlsClientCert = app.Flag("tls-cert", "TLS client certificate to use when downloading files.").String()
 	tlsClientKey  = app.Flag("tls-key", "TLS client key to use when downloading files.").String()
@@ -80,6 +81,9 @@ func main() {
 	if *enableGpgCheck && len(*gpgKeyPaths) == 0 {
 		logger.Log.Fatal("--enable-gpg-check requires at least one --gpg-key path")
 	}
+	if *freshImageSources && (*disableUpstreamRepos || *disableDefaultRepos || *externalOnly || strings.TrimSpace(*inputSummaryFile) != "") {
+		logger.Log.Fatal("--fresh-image-sources requires upstream/default repos and cannot use external-only or restore an existing cache summary")
+	}
 
 	timestamp.StartEvent("initialize and configure cloner", nil)
 
@@ -99,7 +103,12 @@ func main() {
 	if *disableDefaultRepos {
 		enabledRepos = enabledRepos & ^rpmrepocloner.RepoFlagDistroDefaults
 	}
-	cloner.SetEnabledRepos(enabledRepos)
+	if *freshImageSources {
+		err = cloner.SetImageSources(enabledRepos)
+		logger.PanicOnError(err, "Failed to configure fresh image sources")
+	} else {
+		cloner.SetEnabledRepos(enabledRepos)
+	}
 
 	timestamp.StopEvent(nil) // initialize and configure cloner
 
