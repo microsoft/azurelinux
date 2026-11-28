@@ -24,7 +24,11 @@ Patch10:        CVE-2026-38755.patch
 Patch11:        CVE-2026-38752.patch
 Patch12:        CVE-2026-38753.patch
 Patch13:        CVE-2026-88835.patch
+<<<<<<< HEAD
 Patch14:        CVE-2026-124742.patch
+=======
+Patch14:        CVE-2026-136411.patch
+>>>>>>> a48b12bd15 ([AutoPR- Security] Patch busybox for CVE-2026-136411 [CRITICAL] (#20552))
 BuildRequires:  gcc
 BuildRequires:  glibc-static >= 2.38-21%{?dist}
 BuildRequires:  libselinux-devel >= 1.27.7-2
@@ -116,8 +120,13 @@ cd testsuite
 %{_mandir}/man1/busybox.petitboot.1.gz
 
 %changelog
+<<<<<<< HEAD
 * Tue Nov 17 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.36.1-29
 - Patch for CVE-2026-124742
+=======
+* Wed Nov 25 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.36.1-29
+- Patch for CVE-2026-136411
+>>>>>>> a48b12bd15 ([AutoPR- Security] Patch busybox for CVE-2026-136411 [CRITICAL] (#20552))
 
 * Mon Oct 12 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.36.1-28
 - Patch for CVE-2026-88835
