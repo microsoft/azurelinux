@@ -1,0 +1,37 @@
+From 4f878064736b09811694dace00102bd89639874e Mon Sep 17 00:00:00 2001
+From: Ken Sharp <Ken.Sharp@artifex.com>
+Date: Tue, 28 Jul 2026 09:33:38 +0100
+Subject: [PATCH] graphcis library - add bounds check
+
+Bug #709572 "Out-of-bounds read in ghostscript shade_next_color via integer overflow of indexed color index in mesh shading"
+
+Alter the bounds checking to take place after the cast from float to
+int. This catches any negation caused by very large values, which could
+effectively bypass the check of the number of entries in the Indexed
+colour space.
+
+The reporter has asked that 'Aisle Research' be credited with this
+report.
+---
+ base/gxshade.c | 4 +---
+ 1 file changed, 1 insertion(+), 3 deletions(-)
+
+diff --git a/base/gxshade.c b/base/gxshade.c
+index 1b712f90d..68f857a83 100644
+--- a/base/gxshade.c
++++ b/base/gxshade.c
+@@ -267,10 +267,8 @@ shade_next_color(shade_coord_stream_t * cs, float *pc)
+ 
+         if (code < 0)
+             return code;
+-        if (cf < 0)
+-            return_error(gs_error_rangecheck);
+         ci = (int)cf;
+-        if (ci >= gs_cspace_indexed_num_entries(pcs))
++        if (ci < 0 || ci >= gs_cspace_indexed_num_entries(pcs))
+             return_error(gs_error_rangecheck);
+         code = gs_cspace_indexed_lookup(pcs, ci, &cc);
+         if (code < 0)
+-- 
+2.56.1
+

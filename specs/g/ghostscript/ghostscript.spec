@@ -50,7 +50,7 @@
 Name:             ghostscript
 Summary:          Interpreter for PostScript language & PDF
 Version:          10.05.1
-Release: 11%{?dist}
+Release: 13%{?dist}
 
 License:          AGPL-3.0-or-later
 
@@ -133,6 +133,9 @@ Patch006: 0001-PostScript-interpreter-don-t-permit-local-inside-glo.patch
 Patch007: 0001-graphics-library-Shadings-with-arrays-of-Functions-v.patch
 Patch008: 0001-PostScript-interpreter-procedural-data-sink-filter-d.patch
 Patch009: 0001-pdfwrite-bound-check-control-stack-in-type-1-2-font-.patch
+Patch010: 0001-PS-interpreter-validate-operands-to-.putgstringcopy.patch
+Patch011: 0001-Bug-709573-Disable-the-old-TTF-bytecode-interpreter.patch
+Patch012: 0001-graphcis-library-add-bounds-check.patch
 
 
 # Downstream patches -- these should be always included when doing rebase:
@@ -500,7 +503,12 @@ done
 # =============================================================================
 
 %changelog
-* Fri Oct 16 2026 Zdenek Dohnal <zdohnal@redhat.com> - 10.05.0-7
+* Wed Nov 25 2026 Zdenek Dohnal <zdohnal@redhat.com> - 10.05.1-8
+- CVE-2026-112922 ghostscript: Out-of-bounds read in ghostscript shade_next_color (fedora#2563297)
+- CVE-2026-110133 ghostscript: Heap buffer overflow in Ghostscript TrueType outliner (fedora#2563298)
+- CVE-2026-125396 ghostscript: Ghostscript: Arbitrary code execution via SAFER sandbox bypass  (fedora#2581641)
+
+* Fri Oct 16 2026 Zdenek Dohnal <zdohnal@redhat.com> - 10.05.1-7
 - CVE-2026-39919 ghostscript: Heap buffer overflow in JPEG 2000 JPXDecode output adapter
 - CVE-2026-101258 ghostscript: ghostscript: -dSAFER sandbox bypass via Type 5 shading OOB write and procedure-stream use-after-free
   bypass via Type 5 shading OOB write and procedure-stream use-after-free
