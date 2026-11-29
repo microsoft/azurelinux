@@ -1,0 +1,138 @@
+From: Konrad Pietrzak <konrad@erlang.org>
+Date: Tue, 17 Nov 2026 15:35:43 +0100
+Subject: [PATCH] inets: replace CR, LF and NUL with SP in serialized headers
+
+Header field names and values were written to the wire without
+checking for CR, LF or NUL. A CR or LF in a value ended the header
+line early, so the peer read the rest as additional header lines or
+as the start of a second message.
+
+On the client side this affects every header passed to
+httpc:request/4,5, including with the headers_as_is option. The same
+replacement is applied to httpd response headers and to chunked
+trailers as defence in depth, so that header values from customize
+callbacks and CGI scripts are written to the wire as one field line.
+
+Each CR, LF and NUL in a field name or value is now replaced with SP,
+which RFC 9110 section 5.5 allows as an alternative to rejecting the
+message. Replacing rather than rejecting avoids a new error return,
+and replacing rather than deleting keeps token boundaries intact.
+Chunked trailers are serialized the same way.
+
+Fixes CVE-2026-116295.
+
+(cherry picked from commit a3197fab19232e370d940cb187fa3201b2c9bd48)
+
+[Backport to OTP 26: the http_util.erl -export conflict was resolved by
+keeping OTP 26's connection_tokens/1 entry and adding strip_ctl_chars/1.
+http_format_SUITE.erl / httpd_basic_SUITE.erl test additions were dropped.]
+
+Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+Signed-off-by: Peter Lemenkov <lemenkov@gmail.com>
+
+diff --git a/lib/inets/src/http_client/httpc_request.erl b/lib/inets/src/http_client/httpc_request.erl
+index f0176ae1ce..c5ca190bb0 100644
+--- a/lib/inets/src/http_client/httpc_request.erl
++++ b/lib/inets/src/http_client/httpc_request.erl
+@@ -266,7 +266,9 @@ method(Method) ->
+ http_headers([], Headers) ->
+     lists:flatten(Headers);
+ http_headers([{Key,Value} | Rest], Headers) ->
+-    Header = Key ++ ": " ++ Value ++ ?CRLF,
++    %% headers_as_is bypasses http_request:http_headers/1
++    Header = http_util:strip_ctl_chars(Key) ++ ": " ++
++        http_util:strip_ctl_chars(Value) ++ ?CRLF,
+     http_headers(Rest, [Header | Headers]).
+ 
+ handle_proxy(_, Headers) when is_list(Headers) ->
+diff --git a/lib/inets/src/http_lib/http_chunk.erl b/lib/inets/src/http_lib/http_chunk.erl
+index 0588937275..54216b788d 100644
+--- a/lib/inets/src/http_lib/http_chunk.erl
++++ b/lib/inets/src/http_lib/http_chunk.erl
+@@ -295,4 +295,5 @@ encode_trailers(Trailers) ->
+ encode_trailers([], Acc) ->
+     Acc ++ ?CRLF ++ ?CRLF;
+ encode_trailers([{Header, Value} | Rest], Acc) ->
+-    encode_trailers(Rest, Header ++ ":" ++ Value ++ ?CRLF ++ Acc).
++    encode_trailers(Rest, http_util:strip_ctl_chars(Header) ++ ":" ++
++                        http_util:strip_ctl_chars(Value) ++ ?CRLF ++ Acc).
+diff --git a/lib/inets/src/http_lib/http_request.erl b/lib/inets/src/http_lib/http_request.erl
+index dad441ce19..c81581d9c0 100644
+--- a/lib/inets/src/http_lib/http_request.erl
++++ b/lib/inets/src/http_lib/http_request.erl
+@@ -290,7 +290,8 @@ headers_other([{Key, Value} | Rest], Headers) ->
+     headers_other(Rest, [mk_key_value_str(Key, Value) | Headers]).
+ 
+ mk_key_value_str(Key, Value) ->
+-    try Key ++ ": " ++ value_to_list(Value) ++ ?CRLF of
++    try http_util:strip_ctl_chars(Key) ++ ": " ++
++        value_to_list(http_util:strip_ctl_chars(Value)) ++ ?CRLF of
+         HeaderStr ->
+             HeaderStr
+     catch
+diff --git a/lib/inets/src/http_lib/http_util.erl b/lib/inets/src/http_lib/http_util.erl
+index 48869d1228..b72305b0a5 100644
+--- a/lib/inets/src/http_lib/http_util.erl
++++ b/lib/inets/src/http_lib/http_util.erl
+@@ -29,7 +29,8 @@
+ 	 timestamp/0, timeout/2,
+ 	 html_encode/1,
+ 	 maybe_add_brackets/2,
+-	 connection_tokens/1
++	 connection_tokens/1,
++	 strip_ctl_chars/1
+ 	]).
+ 
+ 
+@@ -39,6 +40,31 @@
+ to_upper(Str) ->
+     string:uppercase(Str).
+ 
++%% Replace each CR, LF and NUL in a header field name or value with SP,
++%% as allowed by RFC 9110 5.5, so the field cannot end early and inject
++%% header lines or a second message. Replacing rather than deleting keeps
++%% token boundaries ("a\r\nb" must not become "ab"). Accepts iodata and
++%% preserves its shape.
++strip_ctl_chars(Value) when is_binary(Value) ->
++    << <<(replace_ctl_char(Octet))>> || <<Octet>> <= Value >>;
++strip_ctl_chars(Value) when is_list(Value) ->
++    strip_ctl_chars_list(Value).
++
++strip_ctl_chars_list([]) ->
++    [];
++strip_ctl_chars_list([Octet | Rest]) when is_integer(Octet) ->
++    [replace_ctl_char(Octet) | strip_ctl_chars_list(Rest)];
++strip_ctl_chars_list([Nested | Rest]) ->
++    [strip_ctl_chars(Nested) | strip_ctl_chars_list(Rest)];
++strip_ctl_chars_list(Tail) ->
++    %% Improper list, e.g. an iolist with a binary tail
++    strip_ctl_chars(Tail).
++
++replace_ctl_char($\r)   -> $\s;
++replace_ctl_char($\n)   -> $\s;
++replace_ctl_char(0)     -> $\s;
++replace_ctl_char(Octet) -> Octet.
++
+ to_lower(Str) ->
+     string:lowercase(Str).
+ 
+diff --git a/lib/inets/src/http_server/httpd_custom.erl b/lib/inets/src/http_server/httpd_custom.erl
+index 2b9701ef75..350ca2740d 100644
+--- a/lib/inets/src/http_server/httpd_custom.erl
++++ b/lib/inets/src/http_server/httpd_custom.erl
+@@ -69,11 +69,13 @@ response_default_headers(Module) ->
+ %% Internal functions -----------------------------------
+ %%--------------------------------------------------------------------
+ httpify({Key0, Value}) ->
++    %% Every response header passes here, including ESI/CGI/customize ones
++    Key1 = http_util:strip_ctl_chars(Key0),
+     %% make sure first letter is capital (defacto standard)
+-    Words1 = string:tokens(Key0, "-"),
++    Words1 = string:tokens(Key1, "-"),
+     Words2 = upify(Words1, []),
+     Key    = new_key(Words2),
+-    Key ++ ": " ++ Value ++ ?CRLF .
++    Key ++ ": " ++ http_util:strip_ctl_chars(Value) ++ ?CRLF .
+ 
+ new_key([]) ->
+     "";

@@ -1,0 +1,41 @@
+From: Sverker Eriksson <sverker@erlang.org>
+Date: Wed, 28 Oct 2026 18:08:39 +0100
+Subject: [PATCH] erts: Fix binary_to_term for reference with zero id words
+
+CVE-2026-116293
+
+Could cause VM crash.
+
+Fixes CVE-2026-116293.
+
+(cherry picked from commit e5a9d3d141b8b5609803c3b78c8b420cd294ca82)
+
+[Backport to OTP 26: external.c change applied cleanly; binary_SUITE.erl
+test additions were dropped.]
+
+Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+Signed-off-by: Peter Lemenkov <lemenkov@gmail.com>
+
+diff --git a/erts/emulator/beam/external.c b/erts/emulator/beam/external.c
+index 32affb6b6c..f2c4eff79d 100644
+--- a/erts/emulator/beam/external.c
++++ b/erts/emulator/beam/external.c
+@@ -4658,8 +4658,7 @@ dec_term_atom_common:
+ 
+ 	    ref_ext_common:
+ 
+-		if (ref_words > ERTS_MAX_REF_NUMBERS)
+-		    goto error;
++                ASSERT(ref_words >= 1 && ref_words <= ERTS_MAX_REF_NUMBERS);
+ 
+ 		node = dec_get_node(sysname, cre, make_boxed(hp));
+ 		if(node == erts_this_node) {
+@@ -5887,7 +5886,7 @@ init_done:
+ 		CHKSIZE(2);
+ 		id_words = get_int16(ep);
+ 		    
+-		if (id_words > ERTS_MAX_REF_NUMBERS)
++                if (id_words < 1 || id_words > ERTS_MAX_REF_NUMBERS)
+ 		    goto error;
+ 
+ 		ep += 2;
