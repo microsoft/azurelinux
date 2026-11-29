@@ -1,0 +1,121 @@
+From: Sverker Eriksson <sverker@erlang.org>
+Date: Mon, 9 Nov 2026 16:08:49 +0100
+Subject: [PATCH] erts: Remove all recursive calls to dec_term()
+
+Avoid exploiting stack exhaustion.
+
+Recursive calls done by EXPORT_EXT and NEW_FUN_EXT to decode integers.
+Use new dedicated dec_int32() instead.
+
+Fixes CVE-2026-117642.
+
+(cherry picked from commit 30269e60e42f7c8f19fa3a11c3ed0eba6cb9a076)
+
+[Backport to OTP 26: converted the recursive dec_term() calls the CVE names
+- the EXPORT_EXT Arity field and the NEW_FUN_EXT OldIndex/OldUniq fields - to
+the new non-recursive dec_int32(). OTP 26 already decodes the NEW_FUN_EXT
+creator pid iteratively via the next-pointer chain (funp->creator), not with a
+recursive dec_term() as later branches do, so OTP 26 keeps its funp/off_heap
+linking and needs no creator-pid change. Removed the now-unused Eterm temp;
+binary_SUITE.erl test additions were dropped.]
+
+Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+Signed-off-by: Peter Lemenkov <lemenkov@gmail.com>
+
+diff --git a/erts/emulator/beam/external.c b/erts/emulator/beam/external.c
+index 1d9911ad8b..0fd44147f4 100644
+--- a/erts/emulator/beam/external.c
++++ b/erts/emulator/beam/external.c
+@@ -3111,6 +3111,24 @@ dec_pid(ErtsDistExternal *edep, ErtsHeapFactory* factory, const byte* ep,
+     return ep;
+ }
+ 
++static const byte*
++dec_int32(const byte* ep, Sint32* val)
++{
++    switch (*ep++) {
++    case SMALL_INTEGER_EXT:
++        *val = get_int8(ep);
++        ep++;
++        break;
++    case INTEGER_EXT:
++        *val = get_int32(ep);
++        ep += 4;
++        break;
++    default:
++        return NULL;
++    }
++    return ep;
++}
++
+ 
+ #define ENC_TERM ((Eterm) 0)
+ #define ENC_ONE_CONS ((Eterm) 1)
+@@ -4890,8 +4908,7 @@ dec_term_atom_common:
+                 Export *export;
+                 Eterm mod;
+                 Eterm name;
+-                Eterm temp;
+-                Sint arity;
++                Sint32 arity;
+ 
+                 if ((ep = dec_atom(edep, ep, &mod, 0)) == NULL) {
+                     goto error;
+@@ -4900,15 +4917,9 @@ dec_term_atom_common:
+                     goto error;
+                 }
+                 factory->hp = hp;
+-                ep = dec_term(edep, factory, ep, &temp, NULL, 0);
+-                if (ep == NULL) {
+-                    goto error;
+-                }
+-                if (!is_small(temp)) {
+-                    goto error;
+-                }
+-                arity = signed_val(temp);
+-                if (arity < 0) {
++
++                ep = dec_int32(ep, &arity);
++                if (!ep || arity < 0 || arity > MAX_SMALL) {
+                     goto error;
+                 }
+                 if (edep && (edep->flags & ERTS_DIST_EXT_BTT_SAFE)) {
+@@ -4990,11 +5001,10 @@ dec_term_atom_common:
+ 		Eterm module;
+ 		const byte* uniq;
+ 		int index;
+-		Sint old_uniq;
+-		Sint old_index;
++                Sint32 old_uniq;
++                Sint32 old_index;
+ 		unsigned num_free;
+ 		int i;
+-		Eterm temp;
+ 
+ 		ep += 4;	/* Skip total size in bytes */
+ 		arity = *ep++;
+@@ -5016,22 +5026,14 @@ dec_term_atom_common:
+ 		}
+ 		factory->hp = hp;
+ 		/* Index */
+-		if ((ep = dec_term(edep, factory, ep, &temp, NULL, 0)) == NULL) {
+-		    goto error;
+-		}
+-		if (!is_small(temp)) {
++                if ((ep = dec_int32(ep, &old_index)) == NULL) {
+ 		    goto error;
+ 		}
+-		old_index = unsigned_val(temp);
+ 
+ 		/* Uniq */
+-		if ((ep = dec_term(edep, factory, ep, &temp, NULL, 0)) == NULL) {
+-		    goto error;
+-		}
+-		if (!is_small(temp)) {
++                if ((ep = dec_int32(ep, &old_uniq)) == NULL) {
+ 		    goto error;
+ 		}
+-		old_uniq = unsigned_val(temp);
+ 
+ 		/*
+ 		 * It is safe to link the fun into the fun list only when

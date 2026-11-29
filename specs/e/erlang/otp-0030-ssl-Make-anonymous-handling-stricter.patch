@@ -10,9 +10,6 @@ Fixes CVE-2026-124286.
 
 Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
 Signed-off-by: Peter Lemenkov <lemenkov@gmail.com>
----
- lib/ssl/src/ssl_handshake.erl | 7 +------
- 1 file changed, 1 insertion(+), 6 deletions(-)
 
 diff --git a/lib/ssl/src/ssl_handshake.erl b/lib/ssl/src/ssl_handshake.erl
 index 59611e50c4..381a3a5e3e 100644
