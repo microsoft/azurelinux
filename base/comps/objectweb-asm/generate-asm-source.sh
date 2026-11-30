@@ -20,3 +20,6 @@ tar --extract --gzip --file "$work/asm.tar.gz" --strip-components=1 --no-same-pe
 find . -name '*.jar' -delete
 find asm asm-analysis asm-commons -name '*.class' -delete
 find gradle -depth -delete
+
+# Clear setgid inherited from the output mount; umask does not mask it.
+find . -mindepth 1 -type d -exec chmod 00755 {} +
