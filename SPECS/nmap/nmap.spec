@@ -1,7 +1,7 @@
 Summary:        Nmap Network Mapper
 Name:           nmap
 Version:        7.95
-Release:        7%{?dist}
+Release:        8%{?dist}
 License:        Nmap
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -39,6 +39,9 @@ Patch17:	CVE-2026-81416.patch
 Patch18:	CVE-2026-81417.patch
 Patch19:	CVE-2026-81418.patch
 Patch20:	CVE-2026-81419.patch
+Patch21:	CVE-2026-137979.patch
+Patch22:	CVE-2026-81410.patch
+Patch23:	CVE-2026-81412.patch
 
 %description
 Nmap ("Network Mapper") is a free and open source utility for network discovery and security auditing.
@@ -83,6 +86,9 @@ ln -s ncat %{buildroot}%{_bindir}/nc
 %{_bindir}/nc
 
 %changelog
+* Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 7.95-8
+- Patch for CVE-2026-81412, CVE-2026-81410, CVE-2026-137979
+
 * Thu Nov 26 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 7.95-7
 - Patch for CVE-2026-81419, CVE-2026-81418, CVE-2026-81417, CVE-2026-81416, CVE-2026-81415,
   CVE-2026-81414, CVE-2026-81413, CVE-2026-81411, CVE-2026-81409, CVE-2026-81408, CVE-2026-81407,
