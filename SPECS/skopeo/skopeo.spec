@@ -1,7 +1,7 @@
 Summary:        Inspect container images and repositories on registries
 Name:           skopeo
 Version:        1.14.4
-Release:        17%{?dist}
+Release:        18%{?dist}
 License:        Apache-2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -30,6 +30,7 @@ Patch17:        CVE-2026-116585.patch
 Patch18:        CVE-2026-116586.patch
 Patch19:        CVE-2026-116587.patch
 Patch20:        CVE-2026-116591.patch
+Patch21:        CVE-2025-11395.patch
 
 %global debug_package %{nil}
 %define our_gopath %{_topdir}/.gopath
@@ -71,6 +72,9 @@ make test-unit-local
 %{_mandir}/man1/%%{name}*
 
 %changelog
+* Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.14.4-18
+- Patch for CVE-2025-11395
+
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 1.14.4-17
 - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
 
