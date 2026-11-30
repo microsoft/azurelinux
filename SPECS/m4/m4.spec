@@ -14,8 +14,7 @@ Patch0:         CVE-2026-107189.patch
 The M4 package contains a macro processor
 
 %prep
-%setup -q
-%patch 0 -p1
+%autosetup -p1
 
 %build
 ./configure \
