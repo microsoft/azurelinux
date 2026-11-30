@@ -5,8 +5,8 @@
 
 Summary:        Reliable, high-performance TCP/HTTP load-balancing reverse proxy
 Name:           haproxy
-Version:        3.0.28
-Release: 5%{?dist}
+Version:        3.0.32
+Release: 6%{?dist}
 License:        GPL-2.0-or-later AND LGPL-2.1-or-later
 URL:            https://www.haproxy.org/
 Source0:        https://www.haproxy.org/download/%(b=%{version}; echo ${b%.*})/src/%{name}-%{version}.tar.gz
@@ -121,6 +121,18 @@ rm -f doc/{gpl,lgpl}.txt doc/%{name}.1
 %dir %{_localstatedir}/lib/%{name}/
 
 %changelog
+* Sun Nov 29 2026 Robert Scheck <robert@fedoraproject.org> - 3.0.32-1
+- Upgrade to 3.0.32
+
+* Thu Nov 19 2026 Robert Scheck <robert@fedoraproject.org> - 3.0.31-1
+- Upgrade to 3.0.31
+
+* Thu Oct 15 2026 Robert Scheck <robert@fedoraproject.org> - 3.0.30-1
+- Upgrade to 3.0.30
+
+* Sun Oct 04 2026 Robert Scheck <robert@fedoraproject.org> - 3.0.29-1
+- Upgrade to 3.0.29
+
 * Sun Sep 27 2026 Robert Scheck <robert@fedoraproject.org> - 3.0.28-1
 - Upgrade to 3.0.28
 
