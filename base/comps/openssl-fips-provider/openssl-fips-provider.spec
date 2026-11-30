@@ -1,6 +1,6 @@
 Summary: OpenSSL FIPS provider
 Name: openssl-fips-provider
-Version: 3.5.8
+Version: 3.5.9
 Release: %autorelease
 Epoch: 1
 License: Apache-2.0
