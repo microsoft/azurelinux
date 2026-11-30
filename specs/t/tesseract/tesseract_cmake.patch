@@ -1,6 +1,6 @@
-diff -rupN --no-dereference tesseract-5.5.4/CMakeLists.txt tesseract-5.5.4-new/CMakeLists.txt
---- tesseract-5.5.4/CMakeLists.txt	2026-10-28 12:14:49.000000000 +0100
-+++ tesseract-5.5.4-new/CMakeLists.txt	2026-10-28 17:04:14.387760464 +0100
+diff -rupN --no-dereference tesseract-5.5.5/CMakeLists.txt tesseract-5.5.5-new/CMakeLists.txt
+--- tesseract-5.5.5/CMakeLists.txt	2026-11-26 18:02:30.000000000 +0100
++++ tesseract-5.5.5-new/CMakeLists.txt	2026-11-27 00:46:15.491808343 +0100
 @@ -380,7 +380,7 @@ elseif(UNIX)
      set(LIB_pthread pthread)
    endif()
@@ -10,7 +10,7 @@ diff -rupN --no-dereference tesseract-5.5.4/CMakeLists.txt tesseract-5.5.4-new/C
  endif()
  
  add_definitions("-DCMAKE_BUILD")
-@@ -829,12 +829,17 @@ set_target_properties(
+@@ -833,12 +833,17 @@ set_target_properties(
    libtesseract PROPERTIES SOVERSION
                            ${VERSION_MAJOR}.${VERSION_MINOR})
  
@@ -34,7 +34,7 @@ diff -rupN --no-dereference tesseract-5.5.4/CMakeLists.txt tesseract-5.5.4-new/C
  
  target_link_libraries(libtesseract PUBLIC ${Leptonica_LIBRARIES})
    export(
-@@ -966,9 +971,9 @@ install(
+@@ -970,9 +975,9 @@ install(
  
  if(INSTALL_CONFIGS)
    install(FILES ${TESSERACT_CONFIGS}
@@ -46,9 +46,9 @@ diff -rupN --no-dereference tesseract-5.5.4/CMakeLists.txt tesseract-5.5.4-new/C
  endif()
  
  # ##############################################################################
-diff -rupN --no-dereference tesseract-5.5.4/src/training/CMakeLists.txt tesseract-5.5.4-new/src/training/CMakeLists.txt
---- tesseract-5.5.4/src/training/CMakeLists.txt	2026-10-28 12:14:49.000000000 +0100
-+++ tesseract-5.5.4-new/src/training/CMakeLists.txt	2026-10-28 17:04:14.388264590 +0100
+diff -rupN --no-dereference tesseract-5.5.5/src/training/CMakeLists.txt tesseract-5.5.5-new/src/training/CMakeLists.txt
+--- tesseract-5.5.5/src/training/CMakeLists.txt	2026-11-26 18:02:30.000000000 +0100
++++ tesseract-5.5.5-new/src/training/CMakeLists.txt	2026-11-27 00:46:15.492132531 +0100
 @@ -107,7 +107,7 @@ if(NOT DISABLED_LEGACY_ENGINE)
      common/trainingsampleset.h)
  endif()

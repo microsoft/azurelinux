@@ -13,8 +13,8 @@
 %endif
 
 Name:          tesseract
-Version:       5.5.4
-Release: 8%{?dist}
+Version:       5.5.5
+Release: 9%{?dist}
 Summary:       Raw OCR Engine
 
 License:       Apache-2.0
@@ -77,7 +77,6 @@ A commercial quality OCR engine originally developed at HP between 1985 and
 1995. In 1995, this engine was among the top 3 evaluated by UNLV. It was
 open-sourced by HP and UNLV in 2005.}
 
-Patch2: tesseract-lstm-dont-cap-inference-buffers.patch
 %description %_description
 
 
@@ -283,6 +282,9 @@ cp -a doc/*.5 %{buildroot}%{_mandir}/man5/
 
 
 %changelog
+* Thu Nov 26 2026 Sandro Mani <manisandro@gmail.com> - 5.5.5-1
+- Update to 5.5.5
+
 * Wed Oct 28 2026 Sandro Mani <manisandro@gmail.com> - 5.5.4-1
 - Update to 5.5.4
 
