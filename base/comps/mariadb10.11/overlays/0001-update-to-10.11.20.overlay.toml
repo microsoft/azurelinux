@@ -1,0 +1,85 @@
+# Fedora f43 and f44 package mariadb10.11 10.11.18. Update to the upstream
+# 10.11.20 maintenance release on the same f43 spec for the CVE fixes in
+# 10.11.19 and 10.11.20:
+# CVE-2026-47023, CVE-2026-60184, CVE-2026-60331, CVE-2026-60585,
+# CVE-2026-60747, CVE-2026-61081, CVE-2026-85745, CVE-2026-85746,
+# CVE-2026-85985, CVE-2026-86047, CVE-2026-92262, CVE-2026-97380,
+# CVE-2026-101608, CVE-2026-101614, CVE-2026-101615, CVE-2026-101617,
+# CVE-2026-101618, CVE-2026-101619, CVE-2026-101679, CVE-2026-101725,
+# CVE-2026-101747, CVE-2026-101770, CVE-2026-101775, CVE-2026-101794,
+# CVE-2026-101796, CVE-2026-101797, CVE-2026-101802, CVE-2026-102523,
+# CVE-2026-107815, CVE-2026-107816, CVE-2026-107817, CVE-2026-107818,
+# CVE-2026-107821, CVE-2026-107822, CVE-2026-107823
+# Remove this overlay once the imported Fedora spec packages 10.11.20 or newer.
+
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update to upstream 10.11.20 (Version is derived from package_version)"
+type = "spec-search-replace"
+regex = '^%define package_version 10\.11\.18$'
+replacement = "%define package_version 10.11.20"
+
+[[overlays]]
+description = "Mark 10.11.20 as the tested version, as Fedora does on each rebase, so %check runs the main suite"
+type = "spec-search-replace"
+regex = '^%global last_tested_version 10\.11\.18$'
+replacement = "%global last_tested_version 10.11.20"
+
+[[overlays]]
+description = "Remove the obsolete 10.11.18 source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(mariadb-10\.11\.18\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'
+
+# 10.11.19 changed the documentation URLs in support-files/mariadb.logrotate.sh,
+# so rebase the logrotate patch by updating its two context lines.
+[[overlays]]
+description = "Rebase the logrotate patch on 10.11.20: error-log documentation URL"
+type = "file-search-replace"
+file = "mariadb-logrotate.patch"
+regex = '(?m)^ # Read https://mariadb\.com/kb/en/error-log/ to learn more about logging and$'
+replacement = " # Read https://mariadb.com/docs/server/server-management/server-monitoring-logs/error-log to learn more about logging and"
+
+[[overlays]]
+description = "Rebase the logrotate patch on 10.11.20: log rotation documentation URL"
+type = "file-search-replace"
+file = "mariadb-logrotate.patch"
+regex = '(?m)^ # https://mariadb\.com/kb/en/rotating-logs-on-unix-and-linux/ about rotating logs\.$'
+replacement = " # https://mariadb.com/docs/server/server-management/server-monitoring-logs/rotating-logs-on-unix-and-linux about rotating logs."
+
+[[overlays]]
+description = "Drop the MDEV-39691 wsrep.cnf patch, included since 10.11.19"
+type = "patch-remove"
+file = "upstream_0a66c466f1772945d46b12bd340e1bd9adff4e9b.patch"
+
+[[overlays]]
+description = "Drop the comment for the removed MDEV-39691 patch"
+type = "spec-search-replace"
+regex = '^#   Patch16: fix default Galera configuation file$'
+replacement = ""
+
+[[overlays]]
+description = "Stop applying the removed MDEV-39691 patch"
+type = "spec-search-replace"
+section = "%prep"
+regex = '^%patch -P16 -p1$'
+replacement = ""
+
+# 10.11.20 adds two test-only plugins (plugin/plugin_name_ascii_check,
+# COMPONENT Test) used by plugins.plugin_name_ascii. Ship them in the test
+# subpackage next to the other test plugins, and remove them when the test
+# subpackage is not built, as the spec does for the others.
+[[overlays]]
+description = "Remove the new 10.11.20 test plugins when the test subpackage is disabled"
+type = "spec-search-replace"
+regex = '^rm %\{buildroot\}%\{_libdir\}/%\{majorname\}/plugin/type_test\.so$'
+replacement = "rm %{buildroot}%{_libdir}/%{majorname}/plugin/type_test.so\nrm %{buildroot}%{_libdir}/%{majorname}/plugin/plugin_name_ascii.so\nrm %{buildroot}%{_libdir}/%{majorname}/plugin/plugin_name_non_ascii.so"
+
+[[overlays]]
+description = "Package the new 10.11.20 test plugins in the test subpackage"
+type = "spec-search-replace"
+regex = '^%\{_libdir\}/%\{majorname\}/plugin/type_test\.so$'
+replacement = "%{_libdir}/%{majorname}/plugin/type_test.so\n%{_libdir}/%{majorname}/plugin/plugin_name_ascii.so\n%{_libdir}/%{majorname}/plugin/plugin_name_non_ascii.so"
