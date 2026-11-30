@@ -5,7 +5,7 @@
 Summary:        Open source, general-purpose policy engine
 Name:           opa
 Version:        0.63.0
-Release:        7%{?dist}
+Release:        8%{?dist}
 # Upstream license specification: MIT and Apache-2.0
 # Main package:    ASL 2.0
 # internal/jwx:    MIT
@@ -32,6 +32,7 @@ Patch10:        CVE-2026-78663.patch
 Patch11:        CVE-2026-97032.patch
 Patch12:        CVE-2026-81869.patch
 Patch13:        CVE-2026-116591.patch
+Patch14:        CVE-2026-137570.patch
 # Warn users about WebAssembly missing
 BuildRequires:  golang
 BuildRequires:  make
@@ -65,6 +66,9 @@ install -D -p -m 0644 man/*             %{buildroot}%{_mandir}/man1/
 %{_bindir}/*
 
 %changelog
+* Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.63.0-8
+- Patch for CVE-2026-137570
+
 * Wed Nov 04 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.63.0-7
 - Patch for CVE-2026-116591
 
