@@ -4,7 +4,7 @@
 # Generate a cleaned archive in mock, following Fedora's source cleanup.
 [[components.objectweb-asm.source-files]]
 filename = "objectweb-asm-9.11.1.tar.gz"
-hash = "592e32811ed7b24fab7b31b48f96e6ebfa4f32f6c53f0dccb4e59179ab2c441091e1cec86491f5144b5d31417fbbb821a13de4aeef1bd927ece7a20b5c9a0e4f"
+hash = "00121195e922ffddf17e8eca9730d4e18ef6e754d02143dcf08b7a05adf0e1fe179daa4d2d8c9177d3e8d30c03d2f3bbb906e38a36b795e252c48252921c8446"
 hash-type = "SHA512"
 origin = { type = "custom", script = "generate-asm-source.sh", mock-packages = ["curl", "tar", "gzip", "findutils"] }
 
