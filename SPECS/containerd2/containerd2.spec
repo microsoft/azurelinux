@@ -67,6 +67,9 @@ export BUILDTAGS="-mod=vendor"
 export GOEXPERIMENT=ms_nocgo_opensslcrypto
 make VERSION="%{version}" REVISION="%{commit_hash}" test
 
+# Log the failed-create regression result by name without making the full suite verbose.
+go test -mod=vendor -count=1 -v -run '^TestContainerMCSCreateFailure$' ./internal/cri/server
+
 %install
 make VERSION="%{version}" REVISION="%{commit_hash}" DESTDIR="%{buildroot}" PREFIX="/usr" install install-man
 
@@ -103,6 +106,7 @@ fi
 * Wed Dec 09 2026 Sean Dougherty <sdougherty@microsoft.com> - 2.3.8-2
 - Preserve pod MCS categories for nonprivileged container SELinux type-only overrides
 - Retain shared category reservations during container creation and sandbox recovery
+- Verify label cleanup on failed CRI container creation in the package tests
 
 * Thu Dec 03 2026 Kanishk Bansal <kanbansal@microsoft.com> - 2.3.8-1
 - Upgrade to 2.3.8 for CVE-2026-128085, CVE-2026-128086, CVE-2026-135844
