@@ -70,6 +70,7 @@ type RpmRepoCloner struct {
 	repoIDCache              string
 	reposArgsList            [][]string
 	reposFlags               uint64
+	imageSources             bool
 }
 
 // ConstructCloner constructs a new RpmRepoCloner.
@@ -348,7 +349,7 @@ func (r *RpmRepoCloner) CloneByPackageVer(cloneDeps bool, packagesToClone ...*pk
 	packageNames := []string{}
 	for _, packageToClone := range packagesToClone {
 		logger.Log.Debugf("Cloning (%s).", packageToClone)
-		packageNames = append(packageNames, convertPackageVersionToTdnfArg(packageToClone))
+		packageNames = append(packageNames, r.packageVersionToTdnfArg(packageToClone))
 	}
 	return r.CloneByName(cloneDeps, packageNames...)
 }
@@ -361,7 +362,7 @@ func (r *RpmRepoCloner) CloneByPackageVerSingleTransaction(cloneDeps bool, packa
 	packageNames := []string{}
 	for _, packageToClone := range packagesToClone {
 		logger.Log.Debugf("Cloning (%s).", packageToClone)
-		packageNames = append(packageNames, convertPackageVersionToTdnfArg(packageToClone))
+		packageNames = append(packageNames, r.packageVersionToTdnfArg(packageToClone))
 	}
 	return r.CloneByNameSingleTransaction(cloneDeps, packageNames...)
 }
@@ -669,6 +670,13 @@ func (r *RpmRepoCloner) clonePackage(baseArgs []string) (preBuilt bool, err erro
 	return
 }
 
+func (r *RpmRepoCloner) packageVersionToTdnfArg(pkgVer *pkgjson.PackageVer) string {
+	if r.imageSources && !pkgVer.IsImplicitPackage() {
+		return imagePackageVersionArg(pkgVer.Name, pkgVer.Condition, pkgVer.Version)
+	}
+	return convertPackageVersionToTdnfArg(pkgVer)
+}
+
 func convertPackageVersionToTdnfArg(pkgVer *pkgjson.PackageVer) (tdnfArg string) {
 	tdnfArg = pkgVer.Name
 
@@ -726,6 +734,9 @@ func (r *RpmRepoCloner) SetRepoEpochTimeLimitArgs(posixTime string) {
 		return
 	}
 	excludeRepoIds = []string{repoIDBuilt, repoIDToolchain, r.repoIDCache, repoIDCacheRegular}
+	if r.imageSources {
+		excludeRepoIds = append(excludeRepoIds, imageReleaseRepoID)
+	}
 	snapshotExcludeArg, err = tdnf.GetRepoSnapshotExcludeCliArg(excludeRepoIds)
 	if err != nil {
 		logger.Log.Errorf("Snapshot Repo to exclude is invalid")
