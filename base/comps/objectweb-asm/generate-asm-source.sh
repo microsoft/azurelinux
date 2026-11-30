@@ -1,6 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 
+# azldev preserves permission bits when repacking; do not inherit mock's umask.
+umask 022
+
 work=$(mktemp -d)
 trap 'rm -f -- "$work/asm.tar.gz"; rmdir -- "$work"' EXIT
 
@@ -13,7 +16,7 @@ printf '%s  %s\n' \
 
 # The spec uses %autosetup -C, so emit the source tree without a wrapper directory.
 cd /azldev-gen/output
-tar --extract --gzip --file "$work/asm.tar.gz" --strip-components=1
+tar --extract --gzip --file "$work/asm.tar.gz" --strip-components=1 --no-same-permissions
 find . -name '*.jar' -delete
 find asm asm-analysis asm-commons -name '*.class' -delete
 find gradle -depth -delete
