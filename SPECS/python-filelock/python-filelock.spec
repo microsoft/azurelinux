@@ -2,7 +2,7 @@
 Summary:        A platform independent file lock
 Name:           python-filelock
 Version:        3.20.3
-Release:        4%{?dist}
+Release:        5%{?dist}
 License:        Unlicense
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -66,7 +66,7 @@ pip3 install iniconfig
 # rpm-installed copy has no RECORD file, so pip aborts with
 # uninstall-no-record-file and the test tooling is never installed.
 pip3 install packaging==23.2 pytest-virtualenv
-pip3 install pytest-timeout
+pip3 install packaging==23.2 pytest-timeout==2.4.0
 pip3 install pytest-asyncio
 %pytest -k "not test_mtime_zero_exit_branch" -v
 
@@ -75,6 +75,9 @@ pip3 install pytest-asyncio
 %license %{python3_sitelib}/%{srcname}-%{version}.dist-info/licenses/LICENSE
 
 %changelog
+* Mon Nov 30 2026 Kshitiz Godara <kgodara@microsoft.com> - 3.20.3-5
+- Pin packaging and pytest-timeout so pip does not replace RPM pytest tooling.
+
 * Mon Oct 12 2026 Kanishk Bansal <kanbansal@microsoft.com> - 3.20.3-4
 - Pin packaging==23.2 when pip-installing test tooling in %%check to fix
   ptest failure (uninstall-no-record-file) caused by virtualenv 21.14.6.
