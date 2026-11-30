@@ -22,7 +22,7 @@ Name:           virtiofsd
 # Version to be kept in sync with the `asset.virtiofsd.version` field from
 # https://github.com/microsoft/kata-containers/blob/msft-main/versions.yaml
 Version:        1.8.0
-Release:        7%{?dist}
+Release:        8%{?dist}
 Summary:        vhost-user virtio-fs device backend written in Rust
 Group:          Development/Libraries/Rust
 License:        Apache-2.0
@@ -40,8 +40,8 @@ Source0:        https://gitlab.com/virtio-fs/virtiofsd/-/archive/v%{version}/%{n
 Source1:        %{name}-%{version}-vendor.tar.gz
 Source2:        cargo_config
 Patch0:         CVE-2024-43806.patch
-BuildRequires:  cargo < 1.85.0
-BuildRequires:  rust < 1.85.0
+BuildRequires:  cargo
+BuildRequires:  rust
 BuildRequires:  libcap-ng-devel
 BuildRequires:  libseccomp-devel
 Conflicts:      qemu-tools < 8
@@ -75,6 +75,9 @@ cargo test --release
 %{_datadir}/qemu/vhost-user/50-qemu-virtiofsd.json
 
 %changelog
+* Mon Nov 30 2026 Jon Slobodzian <joslobo@microsoft.com> - 1.8.0-8
+- Remove Rust and Cargo upper bounds to test the current toolchain.
+
 * Wed Feb 11 2026 BinduSri Adabala <v-badabala@microsoft.com> - 1.8.0-7
 - Bump release to rebuild with rust
 
