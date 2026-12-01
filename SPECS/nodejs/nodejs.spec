@@ -1,5 +1,5 @@
 # Retrieved from 'deps/npm/package.json' inside the sources tarball.
-%define npm_version 11.19.1
+%define npm_version 11.21.3
 
 %global nodejs_datadir %{_datarootdir}/nodejs
 
@@ -15,8 +15,8 @@ Summary:        A JavaScript runtime built on Chrome's V8 JavaScript engine.
 Name:           nodejs
 # WARNINGS: MUST check and update the 'npm_version' macro for every version update of this package.
 #           The version of NPM can be found inside the sources under 'deps/npm/package.json'.
-Version:        24.22.3
-Release:        2%{?dist}
+Version:        24.23.0
+Release:        1%{?dist}
 License:        BSD AND MIT AND Public Domain AND NAIST-2003 AND Artistic-2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -196,6 +196,9 @@ make cctest
 %{_prefix}/lib/node_modules/*
 
 %changelog
+* Tue Dec 01 2026 Kanishk Bansal <kanbansal@microsoft.com> - 24.23.0-1
+- Upgrade to 24.23.0
+
 * Tue Nov 17 2026 Kanishk Bansal <kanbansal@microsoft.com> - 24.22.3-2
 - Ship the ICU data file bundled in the Node.js tarball in full-i18n instead of
   the stock ICU 78.3 one, so installing full-i18n no longer rolls tz back to 2026a
