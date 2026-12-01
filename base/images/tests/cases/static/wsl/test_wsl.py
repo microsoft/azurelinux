@@ -145,3 +145,27 @@ def test_wslg_x11_tmpfiles_entry(rootfs: Path) -> None:
         "/mnt/wslg/.X11-unix",
     ]
     assert expected in entries, "Missing the WSLg X11 symlink's dedicated tmpfiles entry"
+
+
+def test_wsl_command_not_found_packages(installed_packages: set[str]) -> None:
+    """Name the package that provides a missing command, using PackageKit's dnf5 backend."""
+    required = {"PackageKit-command-not-found", "PackageKit-backend-dnf5"}
+    missing = required - installed_packages
+    assert not missing, f"Missing command-not-found packages: {sorted(missing)}"
+
+
+def test_wsl_command_not_found_policy(rootfs: Path) -> None:
+    """Only name the providing package; WSL users cannot authorize a PackageKit install."""
+    config = configparser.ConfigParser(interpolation=None)
+    config.read_string(read_text_confined(rootfs, "etc/PackageKit/CommandNotFound.conf"))
+    policy = config["CommandNotFound"]
+    for key in ("SingleInstall", "MultipleInstall"):
+        assert policy.get(key) == "warn", f"command-not-found must set {key}=warn on WSL"
+
+
+def test_wsl_command_not_found_handler_guards_gettext(rootfs: Path) -> None:
+    """Keep the handler's fallback from recursing when gettext is not in PATH."""
+    handler = read_text_confined(rootfs, "etc/profile.d/PackageKit.sh")
+    assert "type -P gettext" in handler, (
+        "/etc/profile.d/PackageKit.sh calls gettext unguarded; without gettext-runtime it recurses without bound"
+    )
