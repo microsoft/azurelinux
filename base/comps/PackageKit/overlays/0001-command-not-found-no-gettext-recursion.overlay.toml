@@ -1,0 +1,28 @@
+[metadata]
+category = "upstream-backport"
+upstream-status = "upstreamable"
+commits = [{ url = "https://github.com/PackageKit/PackageKit/pull/1052/commits/f941b31cf19ef3614379e78cc6393abecc1ae654" }]
+bugs = [
+    { url = "https://github.com/PackageKit/PackageKit/issues/1000" },
+    { url = "https://github.com/PackageKit/PackageKit/issues/1026" },
+    { url = "https://github.com/PackageKit/PackageKit/pull/1052" },
+]
+
+# The non-interactive fallback in /etc/profile.d/PackageKit.sh prints its
+# message with "$(gettext ...)". When gettext is not in PATH, that lookup
+# re-enters command_not_found_handle and forks without bound, so a single
+# missing command in a non-interactive login shell exhausts the system.
+[[overlays]]
+description = "Add the upstream patch that stops command_not_found_handle recursing without gettext"
+type = "file-add"
+file = "command-not-found-dont-recurse-without-gettext.patch"
+source = "../command-not-found-dont-recurse-without-gettext.patch"
+
+# patch-add would pick the next free number (3002), which falls in the
+# RHEL-only %autopatch range and is skipped on Azure Linux. Use the spec's
+# "proposed upstream" range so the unconditional %autopatch -M 2000 applies it.
+[[overlays]]
+description = "Register the command-not-found recursion fix as Patch0502"
+type = "spec-insert-tag"
+tag = "Patch0502"
+value = "command-not-found-dont-recurse-without-gettext.patch"
