@@ -14622,8 +14622,8 @@
         "type": "other",
         "other": {
           "name": "nodejs",
-          "version": "24.22.3",
-          "downloadUrl": "https://nodejs.org/download/release/v24.22.3/node-v24.22.3.tar.xz"
+          "version": "24.23.0",
+          "downloadUrl": "https://nodejs.org/download/release/v24.23.0/node-v24.23.0.tar.xz"
         }
       }
     },
