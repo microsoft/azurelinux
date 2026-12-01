@@ -1,0 +1,4 @@
+[components.modulejail]
+# The Fedora import postdates the distro's 2026-10-01 source snapshot.
+# https://src.fedoraproject.org/rpms/modulejail/c/e7b859a1a785fab820577b09f7274aae89fdfc4f
+spec = { type = "upstream", upstream-commit = "e7b859a1a785fab820577b09f7274aae89fdfc4f" }
