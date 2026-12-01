@@ -22,4 +22,12 @@ case ",${kiwi_profiles:-}," in
     *,nginx-workload,*|*,telegraf-workload,*|*,python-workload,*|*,nodejs-workload,*|*,pytorch-workload,*)
         exec /image/config-container-base.sh --mode=runtime
         ;;
+    # WSL users have no password and no polkit agent, so PackageKit cannot
+    # authorize the install that command-not-found offers. Name the package
+    # that provides a missing command instead, for "sudo dnf install".
+    *,wsl,*)
+        sed -i -e 's/^SingleInstall=.*/SingleInstall=warn/' \
+            -e 's/^MultipleInstall=.*/MultipleInstall=warn/' \
+            /etc/PackageKit/CommandNotFound.conf
+        ;;
 esac
