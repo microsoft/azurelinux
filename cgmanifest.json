@@ -13131,8 +13131,8 @@
         "type": "other",
         "other": {
           "name": "mariadb",
-          "version": "10.11.19",
-          "downloadUrl": "https://downloads.mariadb.org/interstitial/mariadb-10.11.19/source/mariadb-10.11.19.tar.gz"
+          "version": "10.11.20",
+          "downloadUrl": "https://downloads.mariadb.org/interstitial/mariadb-10.11.20/source/mariadb-10.11.20.tar.gz"
         }
       }
     },
