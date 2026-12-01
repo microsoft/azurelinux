@@ -72,7 +72,7 @@ Cloud Hypervisor is an open source Virtual Machine Monitor (VMM) that runs on to
 
 %prep
 
-%autosetup -n cloud-hypervisor-%{version} -a 1 -p1
+%autosetup -n cloud-hypervisor-%{version} %[0%{?using_vendored_crates} ? "-a 1" : ""] -p1
 
 %install
 install -d %{buildroot}%{_bindir}
