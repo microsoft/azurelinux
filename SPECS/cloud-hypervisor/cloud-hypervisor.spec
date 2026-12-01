@@ -72,11 +72,7 @@ Cloud Hypervisor is an open source Virtual Machine Monitor (VMM) that runs on to
 
 %prep
 
-%setup -q -n cloud-hypervisor-%{version}
-%patch 0 -p1
-%if 0%{?using_vendored_crates}
-tar xf %{SOURCE1}
-%endif
+%autosetup -n cloud-hypervisor-%{version} -a 1 -p1
 
 %install
 install -d %{buildroot}%{_bindir}
@@ -157,7 +153,7 @@ cargo build --release --target=%{rust_musl_target} %{cargo_pkg_feature_opts} %{c
 * Mon Jun 01 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 51.1.101-1
 - Auto-upgrade to 51.1.101
 
-* Wed Apr 16 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 51.1.56-1
+* Thu Apr 16 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 51.1.56-1
 - Auto-upgrade to 51.1.56
 - Remove CVE-2026-27211.patch that no longer applies
 
