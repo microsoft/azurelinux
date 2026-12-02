@@ -1,0 +1,86 @@
+Subject: [PATCH] fsmount: Test SELinux option parsing without mount privileges
+
+Keep the upstream kernel test and exercise the parser on non-SELinux builders.
+
+diff --git a/internal/fsmount/fsconfig_value_linux_test.go b/internal/fsmount/fsconfig_value_linux_test.go
+new file mode 100644
+index 0000000000000000000000000000000000000000..53a505978104f9f09cc546c7e8439525a95b0fd5
+--- /dev/null
++++ b/internal/fsmount/fsconfig_value_linux_test.go
+@@ -0,0 +1,42 @@
++/*
++   Copyright The containerd Authors.
++
++   Licensed under the Apache License, Version 2.0 (the "License");
++   you may not use this file except in compliance with the License.
++   You may obtain a copy of the License at
++
++       http://www.apache.org/licenses/LICENSE-2.0
++
++   Unless required by applicable law or agreed to in writing, software
++   distributed under the License is distributed on an "AS IS" BASIS,
++   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++   See the License for the specific language governing permissions and
++   limitations under the License.
++*/
++
++package fsmount
++
++import "testing"
++
++func TestFsconfigSELinuxOption(t *testing.T) {
++	const label = "system_u:object_r:container_file_t:s0:c17,c42"
++	const quoted = `"` + label + `"`
++	const malformed = `"` + label
++	for _, tc := range []struct {
++		name, key, value, want string
++	}{
++		{"context", "context", quoted, label},
++		{"fscontext", "fscontext", quoted, label},
++		{"defcontext", "defcontext", quoted, label},
++		{"rootcontext", "rootcontext", quoted, label},
++		{"raw label", "context", label, label},
++		{"malformed quoting", "context", malformed, malformed},
++		{"unrelated option", "lowerdir", `"/a\,b:/c"`, `"/a\,b:/c"`},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			if got := fsconfigValue(tc.key, tc.value); got != tc.want {
++				t.Fatalf("fsconfigValue(%q, %q) = %q, want %q", tc.key, tc.value, got, tc.want)
++			}
++		})
++	}
++}
+diff --git a/internal/fsmount/fsmount_linux.go b/internal/fsmount/fsmount_linux.go
+index c0fd9bb2c886e16711b51dfdb6168cb9418f0355..0237614acb803b5ea9518b4fe87eb0b418144c17 100644
+--- a/internal/fsmount/fsmount_linux.go
++++ b/internal/fsmount/fsmount_linux.go
+@@ -116,13 +116,7 @@ func Fsmount(m mount.Mount, target string) error {
+ 
+ 		// Handle key=value options
+ 		if key, val, ok := strings.Cut(o, "="); ok {
+-			switch key {
+-			// Remove quoting from selinux parameters.
+-			case "context", "fscontext", "defcontext", "rootcontext":
+-				if nval, err := strconv.Unquote(val); err == nil {
+-					val = nval
+-				}
+-			}
++			val = fsconfigValue(key, val)
+ 			if err := unix.FsconfigSetString(int(fsctx.Fd()), key, val); err != nil {
+ 				return fmt.Errorf("failed to set string option %s=%s: %w", key, val, err)
+ 			}
+@@ -150,3 +144,14 @@ func Fsmount(m mount.Mount, target string) error {
+ 	}
+ 	return nil
+ }
++
++// fsconfigValue removes legacy mount quoting only from SELinux parameters.
++func fsconfigValue(key, value string) string {
++	switch key {
++	case "context", "fscontext", "defcontext", "rootcontext":
++		if unquoted, err := strconv.Unquote(value); err == nil {
++			return unquoted
++		}
++	}
++	return value
++}
