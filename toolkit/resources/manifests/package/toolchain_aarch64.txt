@@ -94,10 +94,10 @@ elfutils-libelf-0.189-6.azl3.aarch64.rpm
 elfutils-libelf-devel-0.189-6.azl3.aarch64.rpm
 elfutils-libelf-devel-static-0.189-6.azl3.aarch64.rpm
 elfutils-libelf-lang-0.189-6.azl3.aarch64.rpm
-expat-2.10.0-1.azl3.aarch64.rpm
-expat-debuginfo-2.10.0-1.azl3.aarch64.rpm
-expat-devel-2.10.0-1.azl3.aarch64.rpm
-expat-libs-2.10.0-1.azl3.aarch64.rpm
+expat-2.10.0-2.azl3.aarch64.rpm
+expat-debuginfo-2.10.0-2.azl3.aarch64.rpm
+expat-devel-2.10.0-2.azl3.aarch64.rpm
+expat-libs-2.10.0-2.azl3.aarch64.rpm
 file-5.45-1.azl3.aarch64.rpm
 file-debuginfo-5.45-1.azl3.aarch64.rpm
 file-devel-5.45-1.azl3.aarch64.rpm
@@ -158,7 +158,7 @@ intltool-0.51.0-7.azl3.noarch.rpm
 itstool-2.0.7-1.azl3.noarch.rpm
 kbd-2.2.0-3.azl3.aarch64.rpm
 kbd-debuginfo-2.2.0-3.azl3.aarch64.rpm
-kernel-headers-6.6.162.1-1.azl3.noarch.rpm
+kernel-headers-6.6.163.1-1.azl3.noarch.rpm
 kmod-30-1.azl3.aarch64.rpm
 kmod-debuginfo-30-1.azl3.aarch64.rpm
 kmod-devel-30-1.azl3.aarch64.rpm

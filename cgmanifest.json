@@ -6690,8 +6690,8 @@
         "type": "other",
         "other": {
           "name": "hyperv-daemons",
-          "version": "6.6.162.1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.162.1.tar.gz"
+          "version": "6.6.163.1",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.163.1.tar.gz"
         }
       }
     },
@@ -8371,8 +8371,8 @@
         "type": "other",
         "other": {
           "name": "kernel",
-          "version": "6.6.162.1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.162.1.tar.gz"
+          "version": "6.6.163.1",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.163.1.tar.gz"
         }
       }
     },
@@ -8381,8 +8381,8 @@
         "type": "other",
         "other": {
           "name": "kernel-64k",
-          "version": "6.6.162.1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.162.1.tar.gz"
+          "version": "6.6.163.1",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.163.1.tar.gz"
         }
       }
     },
@@ -8391,8 +8391,8 @@
         "type": "other",
         "other": {
           "name": "kernel-headers",
-          "version": "6.6.162.1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.162.1.tar.gz"
+          "version": "6.6.163.1",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.163.1.tar.gz"
         }
       }
     },
@@ -8421,8 +8421,8 @@
         "type": "other",
         "other": {
           "name": "kernel-ipe",
-          "version": "6.6.162.1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.162.1.tar.gz"
+          "version": "6.6.163.1",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.163.1.tar.gz"
         }
       }
     },
@@ -13151,8 +13151,8 @@
         "type": "other",
         "other": {
           "name": "mariadb",
-          "version": "10.11.19",
-          "downloadUrl": "https://downloads.mariadb.org/interstitial/mariadb-10.11.19/source/mariadb-10.11.19.tar.gz"
+          "version": "10.11.20",
+          "downloadUrl": "https://downloads.mariadb.org/interstitial/mariadb-10.11.20/source/mariadb-10.11.20.tar.gz"
         }
       }
     },
@@ -14622,8 +14622,8 @@
         "type": "other",
         "other": {
           "name": "nodejs",
-          "version": "24.22.3",
-          "downloadUrl": "https://nodejs.org/download/release/v24.22.3/node-v24.22.3.tar.xz"
+          "version": "24.23.0",
+          "downloadUrl": "https://nodejs.org/download/release/v24.23.0/node-v24.23.0.tar.xz"
         }
       }
     },

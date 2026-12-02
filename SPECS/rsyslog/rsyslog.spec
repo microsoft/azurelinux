@@ -3,7 +3,7 @@
 Summary:        Rocket-fast system for log processing
 Name:           rsyslog
 Version:        8.2308.0
-Release:        8%{?dist}
+Release:        9%{?dist}
 License:        GPLv3+ AND ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -19,6 +19,8 @@ Source5:        rsyslog.logrotate
 Patch0:         issue5158.patch
 Patch1:         CVE-2026-19654.patch
 Patch2:         CVE-2026-78002.patch
+Patch3:         CVE-2026-129829.patch
+Patch4:         CVE-2026-129837.patch
 Patch3:         CVE-2026-129830.patch
 Patch4:         CVE-2026-129833.patch
 Patch5:         CVE-2026-129832.patch
@@ -209,8 +211,11 @@ fi
 %{_libdir}/rsyslog/omsnmp.so
 
 %changelog
-* Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 8.2308.0-8
+* Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 8.2308.0-9
 - Patch for CVE-2026-129833, CVE-2026-129830, CVE-2026-129839, CVE-2026-129832
+
+* Mon Nov 23 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 8.2308.0-8
+- Patch for CVE-2026-129829, CVE-2026-129837
 
 * Mon Sep 07 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 8.2308.0-7
 - Patch for CVE-2026-78002
