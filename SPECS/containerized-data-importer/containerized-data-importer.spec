@@ -18,7 +18,7 @@
 Summary:        Container native virtualization
 Name:           containerized-data-importer
 Version:        1.62.0
-Release:        12%{?dist}
+Release:        13%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -43,6 +43,7 @@ Patch13:        CVE-2026-116586.patch
 Patch14:        CVE-2026-116591.patch
 Patch15:        CVE-2026-97045.patch
 Patch16:        CVE-2026-116587.patch
+Patch17:        CVE-2026-133879.patch
 BuildRequires:  golang
 BuildRequires:  golang-packaging
 BuildRequires:  libnbd-devel
@@ -239,6 +240,9 @@ install -m 0644 _out/manifests/release/cdi-cr.yaml %{buildroot}%{_datadir}/cdi/m
 %{_datadir}/cdi/manifests
 
 %changelog
+* Wed Dec 02 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.62.0-13
+- Patch for CVE-2026-133879
+
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 1.62.0-12
 - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
 
