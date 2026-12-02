@@ -12,6 +12,7 @@ Patch0:         fix-missing-ioctl-SIOCGSTAMP-add-sockios-header-linux-5.2.patch
 Patch1:         CVE-2026-93006.patch
 Patch2:         CVE-2026-93008.patch
 Patch3:         CVE-2026-93009.patch
+Patch4:         CVE-2026-93007.patch
 
 BuildRequires:  kernel-headers
 
@@ -70,7 +71,7 @@ EOF
 
 %changelog
 * Tue Nov 17 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.93-2
-- Patch for CVE-2026-93009, CVE-2026-93008, CVE-2026-93006
+- Patch for CVE-2026-93009, CVE-2026-93008, CVE-2026-93006, CVE-2026-93007
 
 * Sat Jun 27 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 2.93-1
 - Auto-upgrade to 2.93 - for CVE-2026-12969 & CVE-2026-12725
