@@ -1,0 +1,13 @@
+# The Fedora f43 retag restarts 2.0.14 at Release 1, below the published 2.0.14-15.azl4
+# built from the old version-update overlay. Raise the static base so the automatic
+# per-change bumps (release.calculation stays "auto" for mass rebuilds) render above 15.
+# Drop this once upstream moves past Version 2.0.14.
+[metadata]
+category = "azl-release-management"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Keep the f43 retag newer than the published 2.0.14-15.azl4 release"
+type = "spec-set-tag"
+tag = "Release"
+value = "11%{?dist}"
