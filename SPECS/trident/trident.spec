@@ -250,12 +250,22 @@ The Trident ACL components required to orchestrate servicing of ACL images.
 %if %{undefined rpm_ver}
 # Use cargo with source and vendor tarballs for distro build
 %prep
-%autosetup -n %{name}-%{version} -p1
+%autosetup -N -n %{name}-%{version}
 
 # Do vendor expansion here manually by
 # calling `tar x` and setting up
 # .cargo/config to use it.
 tar fx %{SOURCE1}
+
+# Preserve Cargo checksum validation after patching the vendored source.
+zstd_source=vendor/zstd-sys/zstd/lib/decompress/zstd_decompress_block.c
+old_checksum=$(sha256sum "$zstd_source" | cut -d ' ' -f 1)
+
+%autopatch -p1
+
+new_checksum=$(sha256sum "$zstd_source" | cut -d ' ' -f 1)
+sed -i "s/$old_checksum/$new_checksum/" vendor/zstd-sys/.cargo-checksum.json
+
 mkdir -p .cargo
 
 cat >.cargo/config << EOF
@@ -350,7 +360,7 @@ mkdir -p "$pcrlockroot"
 * Wed Jul 29 2026 Brian Fjeldstad <bfjelds@microsoft.com> - 0.26.0-1
 - Update to version 0.26.0
 
-* Wed Jun 18 2026 Brian Fjeldstad <bfjelds@microsoft.com> 0.24.0-1
+* Thu Jun 18 2026 Brian Fjeldstad <bfjelds@microsoft.com> 0.24.0-1
 - Update to version 0.24.0
 
 * Thu Mar 26 2026 Brian Fjeldstad <bfjelds@microsoft.com> 0.22.0-1
