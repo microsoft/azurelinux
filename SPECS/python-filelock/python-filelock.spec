@@ -2,7 +2,7 @@
 Summary:        A platform independent file lock
 Name:           python-filelock
 Version:        3.20.3
-Release:        4%{?dist}
+Release:        5%{?dist}
 License:        Unlicense
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -10,6 +10,7 @@ URL:            https://github.com/toxdev/filelock
 Source0:        https://files.pythonhosted.org/packages/source/f/%{srcname}/%{srcname}-%{version}.tar.gz#/%{name}-%{version}.tar.gz
 Patch0:         remove-python-3.14-classifier.patch
 Patch1:         filelock-tests-isolate-caplog.patch
+Patch2:         CVE-2026-112909.patch
 BuildArch:      noarch
 
 %description
@@ -61,13 +62,9 @@ the same lock object twice, it will not block.
 sed -i '/asyncio_default_fixture_loop_scope/d' pyproject.toml
 sed -i '/verbosity_assertions/d' pyproject.toml
 pip3 install iniconfig
-# Pin packaging to the RPM-installed version so pip does not try to
-# upgrade it for virtualenv >= 21.14.6 (requires packaging >= 26.3); the
-# rpm-installed copy has no RECORD file, so pip aborts with
-# uninstall-no-record-file and the test tooling is never installed.
-pip3 install packaging==23.2 pytest-virtualenv
-pip3 install pytest-timeout
-pip3 install pytest-asyncio
+# Resolve all plugins together against the RPM-installed pytest and packaging.
+# Separate installs can upgrade packaging, whose RPM has no RECORD file.
+pip3 install packaging==23.2 pytest==7.4.0 pytest-virtualenv pytest-timeout pytest-asyncio
 %pytest -k "not test_mtime_zero_exit_branch" -v
 
 %files -n python%{python3_pkgversion}-%{srcname} -f %{pyproject_files}
@@ -75,6 +72,11 @@ pip3 install pytest-asyncio
 %license %{python3_sitelib}/%{srcname}-%{version}.dist-info/licenses/LICENSE
 
 %changelog
+* Mon Oct 26 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.20.3-5
+- Patch for CVE-2026-112909
+- Resolve test plugins together with the RPM pytest and packaging versions to
+  prevent uninstall-no-record-file and restore the timeout plugin.
+
 * Mon Oct 12 2026 Kanishk Bansal <kanbansal@microsoft.com> - 3.20.3-4
 - Pin packaging==23.2 when pip-installing test tooling in %%check to fix
   ptest failure (uninstall-no-record-file) caused by virtualenv 21.14.6.
