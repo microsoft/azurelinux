@@ -337,6 +337,23 @@ steps:
   - ${{ if and(eq(parameters.isCheckBuild, 'true'), gt(length(parameters.checkEnvPassthrough), 0)) }}:
       - bash: |
           check_env_names="${{ join(' ', parameters.checkEnvPassthrough) }}"
+          available_check_env_names=()
+          for check_env_name in $check_env_names; do
+            check_env_value="$(printenv "$check_env_name" || true)"
+            # Construct the unresolved macro at runtime to avoid Azure Pipelines expanding it here.
+            if [[ -z "$check_env_value" || "$check_env_value" == "\$($check_env_name)" ]]; then
+              echo "##[warning]Check environment variable '$check_env_name' is unavailable; skipping it."
+              unset "$check_env_name"
+              continue
+            fi
+            available_check_env_names+=("$check_env_name")
+          done
+          unset check_env_value
+          check_env_names="${available_check_env_names[*]}"
+          if [[ -z "$check_env_names" ]]; then
+            exit 0
+          fi
+
           # Best effort: debug logs are worth more than hiding a short-lived, feed-scoped credential.
           if ! sudo --preserve-env="${check_env_names// /,}" \
             python3 "${{ parameters.buildRepoRoot }}/toolkit/scripts/redact_env_values.py" "$check_env_names" \
