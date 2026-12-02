@@ -24,6 +24,8 @@ Patch4:         CVE-2026-129837.patch
 Patch5:         omuxsock-do-not-reopen-socket-per-message.patch
 Patch6:         CVE-2026-129830.patch
 Patch7:         CVE-2026-129833.patch
+Patch8:         CVE-2026-129832.patch
+Patch9:         CVE-2026-129839.patch
 BuildRequires:  autogen
 BuildRequires:  curl-devel
 BuildRequires:  gnutls-devel
@@ -211,7 +213,7 @@ fi
 
 %changelog
 * Thu Dec 3 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 8.2308.0-10
-- Patch for CVE-2026-129833, CVE-2026-129830
+- Patch for CVE-2026-129833, CVE-2026-129830, CVE-2026-129839, CVE-2026-129832
 
 * Wed Dec 02 2026 Muhammad Falak <mwani@microsoft.com> - 8.2308.0-9
 - Backport upstream omuxsock fix to stop reopening the socket for every message
