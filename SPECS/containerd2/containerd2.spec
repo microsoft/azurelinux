@@ -5,7 +5,7 @@
 Summary: Industry-standard container runtime
 Name: %{upstream_name}2
 Version: 2.3.8
-Release: 1%{?dist}
+Release: 4%{?dist}
 License: ASL 2.0
 Group: Tools/Container
 URL: https://www.containerd.io
@@ -19,6 +19,7 @@ Source2: containerd.toml
 Patch0:  multi-snapshotters-support.patch
 Patch1:  tardev-support.patch
 Patch2:  fix-TestCgroupNamespace-cgroupv1.patch
+Patch17: explicit-mount-label-precedence.patch
 
 %{?systemd_requires}
 
@@ -64,6 +65,8 @@ make VERSION="%{version}" REVISION="%{commit_hash}" binaries man
 %check
 export BUILDTAGS="-mod=vendor"
 export GOEXPERIMENT=ms_nocgo_opensslcrypto
+# Log mount-label precedence tests explicitly.
+go test -mod=vendor -count=1 -v -run '^TestWithMountLabel(DoesNotOverwriteSharedBackingArray)?$' ./client
 make VERSION="%{version}" REVISION="%{commit_hash}" test
 
 %install
@@ -99,6 +102,9 @@ fi
 %dir /opt/containerd/lib
 
 %changelog
+* Wed Dec 09 2026 Sean Dougherty <sdougherty@microsoft.com> - 2.3.8-4
+- Prefer explicit SELinux mount labels over snapshotter fallback contexts.
+
 * Thu Dec 03 2026 Kanishk Bansal <kanbansal@microsoft.com> - 2.3.8-1
 - Upgrade to 2.3.8 for CVE-2026-128085, CVE-2026-128086, CVE-2026-135844
 - Remove patches for CVE-2026-37236, CVE-2026-61801, CVE-2026-78659, CVE-2026-78660, CVE-2026-78669, CVE-2026-81870, CVE-2026-97032, CVE-2026-116585, CVE-2026-116586, CVE-2026-116587, CVE-2026-116591, fixed in 2.3.8
