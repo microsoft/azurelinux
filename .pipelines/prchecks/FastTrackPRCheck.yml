@@ -46,7 +46,7 @@ extends:
               PIP_INDEX_URL: "https://fixture:synthetic-password-not-a-credential@example.invalid/simple/"
             steps:
               - checkout: self
-                fetchDepth: 3
+                fetchDepth: 5
                 persistCredentials: false
 
               - bash: |
@@ -60,6 +60,6 @@ extends:
               - task: PublishPipelineArtifact@1
                 displayName: "Publish synthetic redaction evidence"
                 inputs:
-                  artifact: $(ob_artifactBaseName)
+                  artifact: OptionalCheckEnvValidation
                   targetPath: $(ob_outputDirectory)
                 condition: always()
