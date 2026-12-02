@@ -5,7 +5,7 @@
 Name:           cloud-hypervisor
 Summary:        Cloud Hypervisor is an open source Virtual Machine Monitor (VMM) that runs on top of the KVM hypervisor and the Microsoft Hypervisor (MSHV).
 Version:        52.0.187
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        ASL 2.0 OR BSD-3-clause
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -30,8 +30,8 @@ BuildRequires:  glibc-devel
 BuildRequires:  openssl-devel
 
 %if ! 0%{?using_rustup}
-BuildRequires:  rust >= 1.85.0
-BuildRequires:  cargo >= 1.85.0
+BuildRequires:  rust
+BuildRequires:  cargo
 %endif
 
 Requires: bash
@@ -135,6 +135,9 @@ cargo build --release --target=%{rust_musl_target} %{cargo_pkg_feature_opts} %{c
 %license LICENSES/CC-BY-4.0.txt
 
 %changelog
+* Wed Dec 02 2026 Kavya Sree Kaitepalli <kkaitepalli@microsoft.com> - 52.0.187-3
+- Remove Rust and Cargo build dependency version constraints.
+
 * Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 52.0.187-2
 - Patch for CVE-2026-124851
 

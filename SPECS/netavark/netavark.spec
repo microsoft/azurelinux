@@ -11,7 +11,7 @@
 
 Name:          netavark
 Version:       1.10.3
-Release:       9%{?dist}
+Release:       10%{?dist}
 Summary:       OCI network stack
 License:       ASL 2.0 and BSD and MIT
 Vendor:        Microsoft Corporation
@@ -20,11 +20,11 @@ URL:           https://github.com/containers/%{name}
 Source0:       %{url}/archive/%{built_tag}/%{version}.tar.gz#/%{name}-%{version}.tar.gz
 Source1:       %{url}/releases/download/%{built_tag}/%{name}-%{built_tag}-vendor.tar.gz
 Patch0:        CVE-2026-25541.patch
-BuildRequires: cargo < 1.85.0
+BuildRequires: cargo
 BuildRequires: make
 BuildRequires: protobuf-c
 BuildRequires: protobuf-compiler
-BuildRequires: rust < 1.85.0
+BuildRequires: rust
 BuildRequires: git
 BuildRequires: go-md2man
 Recommends:    aardvark-dns >= 1.10.3-1
@@ -225,6 +225,9 @@ popd
 %{_unitdir}/%{name}-firewalld-reload.service
 
 %changelog
+* Wed Dec 02 2026 Kavya Sree Kaitepalli <kkaitepalli@microsoft.com> - 1.10.3-10
+- Remove Rust and Cargo build dependency version constraints.
+
 * Fri Jun 05 2026 BinduSri Adabala <v-badabala@microsoft.com> - 1.10.3-9
 - Bump release to rebuild with rust
 
