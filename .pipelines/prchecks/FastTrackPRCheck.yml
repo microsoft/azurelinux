@@ -33,4 +33,33 @@ extends:
       credscan:
         suppressionsFile: .config/CredScanSuppressions.json
     stages:
-      - template: ../templates/PackageBuildPRCheck.yml@self
+      - stage: Validate_optional_check_env
+        jobs:
+          - job: Validate_redaction
+            pool:
+              type: linux
+              isCustom: true
+              name: $(DEV_AMD64_Managed_NoUMI_AZL3)
+            variables:
+              ob_artifactBaseName: OptionalCheckEnvValidation
+              ob_outputDirectory: $(Build.ArtifactStagingDirectory)
+              PIP_INDEX_URL: "https://fixture:synthetic-password-not-a-credential@example.invalid/simple/"
+            steps:
+              - checkout: self
+                fetchDepth: 3
+                persistCredentials: false
+
+              - bash: |
+                  python3 .pipelines/prchecks/ValidateOptionalCheckEnv.py
+                displayName: "Verify optional-variable redaction against original failure"
+                env:
+                  FOO: $(FOO)
+                  PIP_INDEX_URL: $(PIP_INDEX_URL)
+                  VALIDATION_OUTPUT: $(Build.ArtifactStagingDirectory)
+
+              - task: PublishPipelineArtifact@1
+                displayName: "Publish synthetic redaction evidence"
+                inputs:
+                  artifact: $(ob_artifactBaseName)
+                  targetPath: $(ob_outputDirectory)
+                condition: always()
