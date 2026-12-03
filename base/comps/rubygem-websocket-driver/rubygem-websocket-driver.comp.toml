@@ -1,0 +1,2 @@
+[components.rubygem-websocket-driver]
+overlay-files = ["overlays/*.overlay.toml"]
