@@ -13952,8 +13952,8 @@
         "type": "other",
         "other": {
           "name": "mtools",
-          "version": "4.0.43",
-          "downloadUrl": "ftp://ftp.gnu.org/gnu/mtools/mtools-4.0.43.tar.gz"
+          "version": "4.0.50",
+          "downloadUrl": "https://ftp.gnu.org/gnu/mtools/mtools-4.0.50.tar.gz"
         }
       }
     },
