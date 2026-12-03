@@ -67,7 +67,7 @@ pip3 install iniconfig
 # rpm-installed copy has no RECORD file, so pip aborts with
 # uninstall-no-record-file and the test tooling is never installed.
 pip3 install packaging==23.2 pytest-virtualenv
-pip3 install packaging==23.2 pytest-timeout==2.4.0
+pip3 install pytest-timeout==2.4.0
 pip3 install pytest-asyncio
 %pytest -k "not test_mtime_zero_exit_branch" -v
 
