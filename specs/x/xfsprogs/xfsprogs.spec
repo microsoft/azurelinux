@@ -4,7 +4,7 @@
 Summary:	Utilities for managing the XFS filesystem
 Name:		xfsprogs
 Version:	6.15.0
-Release: 8%{?dist}
+Release: 9%{?dist}
 License:	GPL-1.0-or-later AND LGPL-2.1-or-later
 URL:		https://xfs.wiki.kernel.org
 Source0:	http://kernel.org/pub/linux/utils/fs/xfs/xfsprogs/%{name}-%{version}.tar.xz
@@ -34,7 +34,9 @@ Provides:       /usr/sbin/fsck.xfs
 Provides:       /usr/sbin/mkfs.xfs
 %endif
 
-Patch0: 0001-align-conventional-realtime-zones.patch
+Patch0: hotfix-xfs_admin-remove-eval-use-due-to-possible-command-in.patch
+
+Patch1: 0001-align-conventional-realtime-zones.patch
 %description
 A set of commands to use the XFS filesystem, including mkfs.xfs.
 
@@ -163,6 +165,11 @@ rm -rf $RPM_BUILD_ROOT/%{_datadir}/doc/xfsprogs/
 %{_libdir}/*.so
 
 %changelog
+* Fri Nov 13 2026 Pavel Reichl <preichl@redhat.com> - 6.15.0-3.1
+- Fix Local privilege escalation via xfs_admin
+- CVE: CVE-2026-108472
+- Related: rhbz#2573064
+
 * Wed Aug 06 2025 František Zatloukal <fzatlouk@redhat.com> - 6.15.0-3
 - Rebuilt for icu 77.1
 
