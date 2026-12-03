@@ -189,6 +189,7 @@ Additional TuneD profile(s) optimized for OpenShift.
 
 %install
 make install DESTDIR=%{buildroot} DOCDIR=%{docdir} PYTHON=/usr/bin/python3
+rm %{buildroot}%{docdir}/COPYING
 sed -i 's/\(dynamic_tuning[ \t]*=[ \t]*\).*/\10/' %{buildroot}%{_sysconfdir}/tuned/tuned-main.conf
 
 # conditional support for grub2, grub2 is not available on all architectures
