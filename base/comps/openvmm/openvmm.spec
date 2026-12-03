@@ -1,21 +1,24 @@
 Name:           openvmm
-Version:        0.2.0
+Version:        0.6.0
 Release:        %autorelease
 Summary:        Modular, cross-platform virtual machine monitor
 
 License:        MIT
 URL:            https://github.com/microsoft/openvmm
-Source0:        %{url}/archive/openvmm-v%{version}/%{name}-%{version}.tar.gz
+Source0:        %{url}/archive/refs/tags/openvmm-v%{version}.tar.gz#/%{name}-%{version}.tar.gz
 # Published with the release; contains the vendor tree and the cargo_config that
 # maps the workspace's git dependencies into it.
 Source1:        %{url}/releases/download/openvmm-v%{version}/%{name}-%{version}-vendor.tar.gz
+Patch0:         0001-vmservice-use-low-ECAM-for-isolated-guests.patch
 
 ExclusiveArch:  x86_64 aarch64
 
 BuildRequires:  cargo-rpm-macros >= 25
-BuildRequires:  rust >= 1.95.0
-BuildRequires:  cargo >= 1.95.0
+BuildRequires:  rust >= 1.97.0
+BuildRequires:  cargo >= 1.97.0
+BuildRequires:  gcc
 BuildRequires:  openssl-devel
+BuildRequires:  pkgconf-pkg-config
 BuildRequires:  protobuf-compiler
 # protoc resolves the well-known .proto imports from /usr/include.
 BuildRequires:  protobuf-devel
@@ -32,13 +35,16 @@ via KVM or the Microsoft Hypervisor.
 %prep
 %autosetup -n %{name}-openvmm-v%{version} -N
 tar -xf %{SOURCE1}
+%autopatch -p1
 # -N writes the build configuration without setting up a registry: the source
 # replacements come from the cargo_config generated alongside the vendor tree,
 # which also maps the git dependencies.
 %cargo_prep -N
+printf '\n' >> .cargo/config.toml
 cat cargo_config >> .cargo/config.toml
 
 %build
+export PROTOC="$(command -v protoc)"
 # Link against the system OpenSSL rather than building a bundled copy.
 export OPENSSL_NO_VENDOR=1
 %cargo_build -- --locked -p %{name}
@@ -64,6 +70,8 @@ set -euo pipefail
 install -D -p -m 0755 target/rpm/%{name} %{buildroot}%{_bindir}/%{name}
 
 %check
+export PROTOC="$(command -v protoc)"
+export OPENSSL_NO_VENDOR=1
 %cargo_test -- --locked --lib %{test_crates}
 target/rpm/%{name} --version
 

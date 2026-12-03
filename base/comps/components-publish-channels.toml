@@ -1300,6 +1300,7 @@ components = [
     "openssl-pkcs11",
     "opentest4j",
     "openvswitch",
+    "openvmm",
     "openwsman",
     "openxr",
 
