@@ -1,0 +1,4 @@
+# Pin to Fedora f43 389-ds-base-3.1.5-5.fc43 for the security patch stack:
+# https://src.fedoraproject.org/rpms/389-ds-base/c/ea7f83a49eea8c2b9cf965fea337ce186f50e7d2?branch=f43
+[components.389-ds-base]
+spec = { type = "upstream", upstream-commit = "ea7f83a49eea8c2b9cf965fea337ce186f50e7d2" }

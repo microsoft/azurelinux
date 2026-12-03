@@ -1,0 +1,430 @@
+From 99402c5b4ffd18d493c0a270eac419d5d0870ee2 Mon Sep 17 00:00:00 2001
+From: "github-actions[bot]"
+ <41898282+github-actions[bot]@users.noreply.github.com>
+Date: Wed, 7 Oct 2026 10:54:02 +0100
+Subject: [PATCH] Issue 7921 - Fix StartTLS plaintext buffer handling (#7922)
+ (#7943)
+
+Security fix for CVE-2026-86345
+
+Description:
+With StartTLS, leftover plaintext in the connection read buffer was not
+discarded. A MITM attacker could append another PDU to the same TCP
+packet as the StartTLS request. A second worker could drain that buffer
+before start_tls() ran, so an op contained in the second PDU would be
+run and clients, that use bind result could be fooled into thinking the
+auth was successful, when it wasnt.
+
+Fix:
+- Do not queue another worker for more_data when the current op is StartTLS.
+- In start_tls(), reject and disconnect if the read buffer still has data.
+
+Fixes: https://github.com/389ds/389-ds-base/issues/7921
+
+Reviewed by:  @mreynolds389, @tbordaz, @progier389 (Thank you)
+
+References:
+- https://bugzilla.redhat.com/show_bug.cgi?id=2529332
+- https://access.redhat.com/security/cve/cve-2026-86345
+
+(cherry picked from commit 216e502d0fc6c5faf2202e937c8cef4bba0bc037)
+---
+ .../tests/suites/tls/starttls_buffer_test.py  | 209 ++++++++++++++++++
+ ldap/servers/slapd/connection.c               |  67 ++++++
+ ldap/servers/slapd/fe.h                       |   2 +
+ ldap/servers/slapd/start_tls_extop.c          |  44 ++--
+ 4 files changed, 302 insertions(+), 20 deletions(-)
+ create mode 100644 dirsrvtests/tests/suites/tls/starttls_buffer_test.py
+
+diff --git a/dirsrvtests/tests/suites/tls/starttls_buffer_test.py b/dirsrvtests/tests/suites/tls/starttls_buffer_test.py
+new file mode 100644
+index 000000000..2b38a2787
+--- /dev/null
++++ b/dirsrvtests/tests/suites/tls/starttls_buffer_test.py
+@@ -0,0 +1,209 @@
++# --- BEGIN COPYRIGHT BLOCK ---
++# Copyright (C) 2026 Red Hat, Inc.
++# All rights reserved.
++#
++# License: GPL (version 3 or any later version).
++# See LICENSE for details.
++# --- END COPYRIGHT BLOCK ---
++#
++"""Regression tests for StartTLS read-buffer handling (CVE-2026-86345)."""
++
++import logging
++import os
++import socket
++
++import pytest
++from test389.topologies import topology_st as topo
++
++pytestmark = pytest.mark.tier1
++
++DEBUGGING = os.getenv("DEBUGGING", default=False)
++if DEBUGGING:
++    logging.getLogger(__name__).setLevel(logging.DEBUG)
++else:
++    logging.getLogger(__name__).setLevel(logging.INFO)
++log = logging.getLogger(__name__)
++
++START_TLS_OID = b"1.3.6.1.4.1.1466.20037"
++LDAP_SUCCESS = 0
++LDAP_TAG_BIND_RESPONSE = 0x61
++
++
++def _ber_len(n):
++    if n < 0x80:
++        return bytes([n])
++    out = []
++    v = n
++    while v:
++        out.append(v & 0xFF)
++        v >>= 8
++    out.reverse()
++    return bytes([0x80 | len(out)]) + bytes(out)
++
++
++def _ber_tlv(tag, val):
++    if isinstance(val, int):
++        if val == 0:
++            raw = b"\x00"
++        else:
++            raw = b""
++            v = val
++            while v:
++                raw = bytes([v & 0xFF]) + raw
++                v >>= 8
++            if raw[0] & 0x80:
++                raw = b"\x00" + raw
++        val = raw
++    return bytes([tag]) + _ber_len(len(val)) + val
++
++
++def _ldap_message(msgid, protocol_op):
++    return _ber_tlv(0x30, _ber_tlv(0x02, msgid) + protocol_op)
++
++
++def _start_tls_request(msgid=1):
++    return _ldap_message(msgid, _ber_tlv(0x77, _ber_tlv(0x80, START_TLS_OID)))
++
++
++def _simple_bind_request(msgid, bind_dn="", password=""):
++    body = (
++        _ber_tlv(0x02, 3)
++        + _ber_tlv(0x04, bind_dn.encode("utf-8"))
++        + _ber_tlv(0x80, password.encode("utf-8"))
++    )
++    return _ldap_message(msgid, _ber_tlv(0x60, body))
++
++
++def _recv_exact(sock, n, timeout=5.0):
++    sock.settimeout(timeout)
++    buf = b""
++    while len(buf) < n:
++        chunk = sock.recv(n - len(buf))
++        if not chunk:
++            raise EOFError("EOF reading %d bytes (got %d)" % (n, len(buf)))
++        buf += chunk
++    return buf
++
++
++def _read_ber_element(sock, timeout=5.0):
++    hdr = _recv_exact(sock, 2, timeout)
++    tag = hdr[0]
++    first = hdr[1]
++    if first & 0x80:
++        nlen = first & 0x7F
++        if nlen == 0:
++            raise ValueError("indefinite BER length")
++        len_bytes = _recv_exact(sock, nlen, timeout)
++        length = int.from_bytes(len_bytes, "big")
++        rest_hdr = bytes([first]) + len_bytes
++    else:
++        length = first
++        rest_hdr = bytes([first])
++    value = _recv_exact(sock, length, timeout)
++    return bytes([tag]) + rest_hdr + value
++
++
++def _parse_ldap_message(raw):
++    if raw[0] != 0x30:
++        raise ValueError("not a SEQUENCE")
++    i = 1
++    first = raw[i]
++    i += 1
++    if first & 0x80:
++        i += first & 0x7F
++    if raw[i] != 0x02:
++        raise ValueError("expected msgid INTEGER")
++    i += 1
++    mlen = raw[i]
++    i += 1
++    msgid = int.from_bytes(raw[i:i + mlen], "big")
++    i += mlen
++    return msgid, raw[i], raw[i:]
++
++
++def _parse_result_code(protocol_op):
++    i = 1
++    first = protocol_op[i]
++    i += 1
++    if first & 0x80:
++        i += first & 0x7F
++    if protocol_op[i] != 0x0A:
++        idx = protocol_op.find(b"\x0a\x01")
++        if idx < 0:
++            raise ValueError("no resultCode")
++        return protocol_op[idx + 2]
++    i += 1
++    rlen = protocol_op[i]
++    i += 1
++    return int.from_bytes(protocol_op[i:i + rlen], "big")
++
++
++def test_starttls_rejects_smuggled_bind(topo):
++    """StartTLS must not execute a second LDAP PDU from the same TCP read
++
++    :id: 8273e43a-0453-4518-892e-ae1fbc071f42
++    :setup: Standalone instance with TLS enabled
++    :steps:
++        1. Enable TLS on the instance
++        2. Open a plaintext LDAP socket and send StartTLS plus an anonymous
++           BindRequest in a single TCP write
++        3. Collect cleartext LDAP responses (if any) before the connection closes
++        4. Check the errors log for the StartTLS leftover-buffer rejection
++    :expectedresults:
++        1. TLS is enabled
++        2. The write completes
++        3. No successful BindResponse is returned for the smuggled bind msgid
++        4. The server logged rejection of unexpected data with StartTLS
++    """
++    inst = topo.standalone
++    log.info("Enabling TLS")
++    inst.enable_tls()
++
++    host = inst.host
++    port = int(inst.port)
++    smuggle_msgid = 2
++    payload = _start_tls_request(1) + _simple_bind_request(smuggle_msgid)
++
++    log.info("Sending StartTLS + BindRequest (%d bytes) to %s:%d",
++             len(payload), host, port)
++    sock = socket.create_connection((host, port), timeout=10)
++    sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
++    sock.sendall(payload)
++
++    bind_success = False
++    responses = []
++    try:
++        for _ in range(8):
++            try:
++                raw = _read_ber_element(sock, timeout=3.0)
++            except (socket.timeout, TimeoutError, EOFError, OSError) as exc:
++                log.info("Stopped reading cleartext responses: %s", exc)
++                break
++            msgid, tag, pop = _parse_ldap_message(raw)
++            rc = _parse_result_code(pop)
++            responses.append((msgid, tag, rc))
++            log.info("Cleartext response msgid=%d tag=0x%02x result=%d",
++                     msgid, tag, rc)
++            if msgid == smuggle_msgid and tag == LDAP_TAG_BIND_RESPONSE and rc == LDAP_SUCCESS:
++                bind_success = True
++                break
++    finally:
++        try:
++            sock.close()
++        except OSError:
++            pass
++
++    assert not bind_success, (
++        "Smuggled BindResponse success was delivered; "
++        "responses=%r" % (responses,)
++    )
++
++    # Fixed servers reject StartTLS when leftover plaintext remains.
++    assert inst.ds_error_log.match(
++        ".*Rejecting StartTLS.*unexpected data.*"
++    ), "Expected StartTLS leftover-buffer rejection in the errors log"
++
++
++if __name__ == "__main__":
++    CURRENT_FILE = os.path.realpath(__file__)
++    pytest.main(["-s", CURRENT_FILE])
+diff --git a/ldap/servers/slapd/connection.c b/ldap/servers/slapd/connection.c
+index 78e5ac22b..6287e42ad 100644
+--- a/ldap/servers/slapd/connection.c
++++ b/ldap/servers/slapd/connection.c
+@@ -37,6 +37,7 @@ static void connection_add_operation(Connection *conn, Operation *op);
+ static void connection_free_private_buffer(Connection *conn);
+ static void op_copy_identity(Connection *conn, Operation *op);
+ static void connection_set_ssl_ssf(Connection *conn);
++static bool connection_is_start_tls(Operation *op);
+ static int is_ber_too_big(const Connection *conn, ber_len_t ber_len);
+ static void log_ber_too_big_error(const Connection *conn,
+                                   ber_len_t ber_len,
+@@ -1106,6 +1107,33 @@ connection_wait_for_new_work(Slapi_PBlock *pb, int32_t interval)
+ 
+ #include "openldapber.h"
+ 
++/*
++ * Check whether the extended operation is StartTLS.
++ */
++static bool
++connection_is_start_tls(Operation *op)
++{
++    BerElement *ber = NULL;
++    char *oid = NULL;
++    int is_starttls = 0;
++
++    if (op == NULL || op->o_ber == NULL || op->o_tag != LDAP_REQ_EXTENDED) {
++        return 0;
++    }
++
++    ber = ber_dup(op->o_ber);
++    if (ber == NULL) {
++        return 0;
++    }
++    if (ber_scanf(ber, "{a", &oid) != LBER_ERROR && oid != NULL) {
++        is_starttls = (strcmp(oid, START_TLS_OID) == 0);
++    }
++    slapi_ch_free_string(&oid);
++    /* Free the dup, not the riginal ber. */
++    ber_free(ber, 0);
++    return is_starttls;
++}
++
+ static ber_tag_t
+ _ber_get_len(BerElement *ber, ber_len_t *lenp)
+ {
+@@ -2013,6 +2041,16 @@ connection_threadmain(void *arg)
+                 /* once the connection is readable, another thread may access conn,
+                  * so need locking from here on */
+                 signal_listner(conn->c_ct_list);
++            } else if (connection_is_start_tls(op)) {
++                /*
++                * The StartTLS PDU has already been read into op->o_ber, but there is more data
++                * in c_buffer. Previously we continued, but now we do not requeue this connection
++                * as another worker could read the extra data as a separate op while this thread
++                * continues into start_tls().
++                */
++                slapi_log_err(SLAPI_LOG_CONNS, "connection_threadmain",
++                              "conn %" PRIu64 " has buffered data following StartTLS request\n",
++                              conn->c_connid);
+             } else { /* more data in conn - just put back on work_q - bypass poll */
+                 pthread_mutex_lock(&(conn->c_mutex));
+                 /* don't do this if it would put us over the max threads per conn */
+@@ -2765,6 +2803,35 @@ connection_abandon_operations(Connection *c)
+     }
+ }
+ 
++/*
++ * Return the number of bytes remaining in the read buffer.
++ * Must be called within c->c_mutex.
++ */
++size_t
++connection_read_buffer_data_len(Connection *c)
++{
++    int conn_closed = 0;
++
++    if (c == NULL || c->c_private == NULL) {
++        return 0;
++    }
++    return conn_buffered_data_avail_nolock(c, &conn_closed);
++}
++
++/*
++ * Clear any data left in c_buffer.
++ * Must be called within c->c_mutex.
++ */
++void
++connection_reset_read_buffer(Connection *c)
++{
++    if (c == NULL || c->c_private == NULL) {
++        return;
++    }
++    c->c_private->c_buffer_bytes = 0;
++    c->c_private->c_buffer_offset = 0;
++}
++
+ /* must be called within c->c_mutex */
+ void
+ connection_set_io_layer_cb(Connection *c, Conn_IO_Layer_cb push_cb, Conn_IO_Layer_cb pop_cb, void *cb_data)
+diff --git a/ldap/servers/slapd/fe.h b/ldap/servers/slapd/fe.h
+index 9075466d9..39abad16e 100644
+--- a/ldap/servers/slapd/fe.h
++++ b/ldap/servers/slapd/fe.h
+@@ -68,6 +68,8 @@ void connection_cleanup(Connection *conn);
+ void connection_reset(Connection *conn, int ns, PRNetAddr *from, int fromLen, int is_SSL);
+ void connection_set_io_layer_cb(Connection *c, Conn_IO_Layer_cb push_cb, Conn_IO_Layer_cb pop_cb, void *cb_data);
+ int connection_call_io_layer_callbacks(Connection *c);
++size_t connection_read_buffer_data_len(Connection *c);
++void connection_reset_read_buffer(Connection *c);
+ 
+ /*
+  * conntable.c
+diff --git a/ldap/servers/slapd/start_tls_extop.c b/ldap/servers/slapd/start_tls_extop.c
+index f415c41e0..e08865e95 100644
+--- a/ldap/servers/slapd/start_tls_extop.c
++++ b/ldap/servers/slapd/start_tls_extop.c
+@@ -185,6 +185,24 @@ start_tls(Slapi_PBlock *pb)
+ 
+     slapi_pblock_get(pb, SLAPI_OPERATION, &pb_op);
+ 
++    /*
++     * RFC 4511 requires clients to wait for the StartTLS response before sending
++     * additional PDUs. Any data remaining after the StartTLS request has been
++     * consumed is a protocol violation.
++     */
++    if (connection_read_buffer_data_len(conn) > 0) {
++        slapi_log_err(SLAPI_LOG_ERR, "start_tls",
++                      "Rejecting StartTLS, unexpected data after StartTLS request on conn=%"
++                      PRIu64 ".\n", conn->c_connid);
++        connection_reset_read_buffer(conn);
++        ldaprc = LDAP_PROTOCOL_ERROR;
++        ldapmsg = "Unexpected data received with StartTLS request.";
++        disconnect_server_nomutex(conn, conn->c_connid,
++                                  pb_op ? pb_op->o_opid : -1,
++                                  SLAPD_DISCONNECT_BAD_BER_TAG, EPROTO);
++        goto unlock_and_return;
++    }
++
+     /* Check whether the Start TLS request can be accepted. */
+     if (connection_operations_pending(conn, pb_op,
+                                       1 /* check for ops where result not yet sent */)) {
+@@ -192,26 +210,12 @@ start_tls(Slapi_PBlock *pb)
+             if (op == pb_op) {
+                 continue;
+             }
+-            if ((op->o_msgid == -1) && (op->o_tag == LBER_DEFAULT)) {
+-                /* while processing start-tls extop we also received a new incoming operation
+-                 * As this operation will not processed until start-tls completes.
+-                 * Be fair do not consider this operation as a pending one
+-                 */
+-                slapi_log_err(SLAPI_LOG_CONNS, "start_tls",
+-                              "New incoming operation blocked by start-tls, Continue start-tls (conn=%"PRIu64").\n",
+-                              conn->c_connid);
+-                continue;
+-            } else {
+-                /* It is problematic, this pending operation is processed and
+-                 * start-tls can push new network layer while the operation
+-                 * send result. Safest to abort start-tls
+-                 */
+-                slapi_log_err(SLAPI_LOG_CONNS, "start_tls",
+-                              "Other operations are still pending on the connection.\n");
+-                ldaprc = LDAP_OPERATIONS_ERROR;
+-                ldapmsg = "Other operations are still pending on the connection.";
+-                goto unlock_and_return;
+-            }
++            /* Do not StartTLS while another operation is still pending. */
++            slapi_log_err(SLAPI_LOG_CONNS, "start_tls",
++                          "Other operations are still pending on the connection.\n");
++            ldaprc = LDAP_OPERATIONS_ERROR;
++            ldapmsg = "Other operations are still pending on the connection.";
++            goto unlock_and_return;
+         }
+     }
+ 
+-- 
+2.56.1
+
