@@ -1,0 +1,2 @@
+[components.tree-pkg]
+publish.debuginfo-channel = "rpm-sdk-debuginfo"
