@@ -19,11 +19,9 @@ Patch4:         CVE-2026-90852.patch
 Patch5:         CVE-2026-90560.patch
 Patch6:         CVE-2026-87795.patch
 Patch7:         CVE-2026-87824.patch
-Patch8:         CVE-2026-110259.patch
-Patch9:         CVE-2026-89045.patch
-Patch10:        CVE-2026-110257.patch
-Patch11:        CVE-2025-0838.patch
-Patch12:        CVE-2023-32732.patch
+Patch8:         CVE-2026-89045.patch
+Patch9:         CVE-2025-0838.patch
+Patch10:        CVE-2023-32732.patch
 BuildRequires:  build-essential
 BuildRequires:  libstdc++
 BuildRequires:  libstdc++-devel
@@ -44,6 +42,19 @@ A fast, scalable, multi-language and extensible build system.
 %patch -P 0 -p1
 %patch -P 1 -p1
 
+repack_tar_gz()
+{
+    local source_dir="$1"
+    local archive="$2"
+    local archive_root="$3"
+    (
+        set -o pipefail
+        cd "$source_dir"
+        tar --sort=name --format=gnu --owner=0 --group=0 --numeric-owner \
+            --mtime='@0' -cf - "$archive_root" | gzip -n > "$OLDPWD/$archive.new"
+    )
+}
+
 # Manual patching for CVE-2024-7254
 # Patch the bundled Protobuf sources and update the prebuilt Java classes
 # used to bootstrap Bazel.
@@ -55,7 +66,8 @@ protobuf_classes=unpacked_protobuf-classes
 echo "Manually Patching $protobuf_archive for CVE-2024-7254"
 mkdir "$protobuf_source"
 tar -xzf "$protobuf_archive" -C "$protobuf_source"
-patch -p1 -d "$protobuf_source/protobuf-3.19.6" < %{PATCH2}
+patch --no-backup-if-mismatch --fuzz=0 -p1 \
+    -d "$protobuf_source/protobuf-3.19.6" < %{PATCH2}
 
 # The full runtime delegates its common parsing implementation to liblite.jar.
 # Recompile and replace the affected classes so Bazel's bootstrap Java tools
@@ -75,18 +87,14 @@ mkdir "$protobuf_classes"
 find "$protobuf_classes" -type f -exec touch -d '@1262304000' {} +
 (
     cd "$protobuf_classes"
+    export TZ=UTC LC_ALL=C
     "$JAVA_HOME/bin/jar" uf "$OLDPWD/$protobuf_lite_jar" \
         $(find com -type f -name '*.class' -print | sort)
 )
 
 # Repack deterministically, then update Bazel's distdir integrity declaration
 # so the patched archive is accepted as com_google_protobuf.
-find "$protobuf_source/protobuf-3.19.6" -type f -exec touch -d '@0' {} +
-(
-    cd "$protobuf_source"
-    tar --sort=name --format=gnu --owner=0 --group=0 --numeric-owner \
-        --mtime='@0' -cf - protobuf-3.19.6 | gzip -n > "$OLDPWD/$protobuf_archive.new"
-)
+repack_tar_gz "$protobuf_source" "$protobuf_archive" protobuf-3.19.6
 mv "$protobuf_archive.new" "$protobuf_archive"
 protobuf_sha256=$(sha256sum "$protobuf_archive" | cut -d' ' -f1)
 protobuf_original_sha256=9a301cf94a8ddcb380b901e7aac852780b826595075577bb967004050c835056
@@ -99,36 +107,6 @@ sed -i "s/$protobuf_original_sha256/$protobuf_sha256/" \
 echo "Patched Protobuf archive sha256: $protobuf_sha256"
 rm -rf "$protobuf_source" "$protobuf_classes"
 
-# Manual patching for CVE-2026-110257 and CVE-2026-110259
-# Patch ASM's source archive and rebuild the affected bytecode used by Bazel.
-asm_dir=third_party/asm
-asm_source_jar="$asm_dir/asm-9.2-sources.jar"
-asm_binary_jar="$asm_dir/asm-9.2.jar"
-asm_source=unpacked_asm-9.2
-asm_classes=unpacked_asm-classes
-
-echo "Manually Patching $asm_binary_jar for CVE-2026-110259"
-mkdir "$asm_source" "$asm_classes"
-unzip -q "$asm_source_jar" -d "$asm_source"
-patch -p5 -d "$asm_source" < %{PATCH10}
-patch -p5 -d "$asm_source" < %{PATCH8}
-"$JAVA_HOME/bin/javac" --release 8 -cp "$asm_binary_jar" \
-    -d "$asm_classes" \
-    "$asm_source/org/objectweb/asm/ClassReader.java" \
-    "$asm_source/org/objectweb/asm/ClassWriter.java"
-find "$asm_classes" -type f -exec touch -d '@1262304000' {} +
-(
-    cd "$asm_classes"
-    "$JAVA_HOME/bin/jar" uf "$OLDPWD/$asm_binary_jar" \
-        $(find org -type f -name '*.class' -print | sort)
-)
-find "$asm_source" -type f -exec touch -d '@1262304000' {} +
-(
-    cd "$asm_source"
-    "$JAVA_HOME/bin/jar" uf "$OLDPWD/$asm_source_jar" \
-        $(find org -type f -name '*.java' -print | sort)
-)
-rm -rf "$asm_source" "$asm_classes"
 
 # Manual patching for CVE-2023-32732
 grpc_archive=derived/distdir/v1.47.0.tar.gz
@@ -138,13 +116,9 @@ grpc_original_sha256=271bdc890bf329a8de5b65819f0f9590a5381402429bca37625b63546ed
 echo "Manually Patching $grpc_archive for CVE-2023-32732"
 mkdir "$grpc_source"
 tar -xzf "$grpc_archive" -C "$grpc_source"
-patch -p1 -d "$grpc_source/grpc-1.47.0" < %{PATCH12}
-find "$grpc_source" -type f -exec touch -d '@0' {} +
-(
-    cd "$grpc_source"
-    tar --sort=name --format=gnu --owner=0 --group=0 --numeric-owner \
-        --mtime='@0' -cf - grpc-1.47.0 | gzip -n > "$OLDPWD/$grpc_archive.new"
-)
+patch --no-backup-if-mismatch --fuzz=0 -p1 \
+    -d "$grpc_source/grpc-1.47.0" < %{PATCH10}
+repack_tar_gz "$grpc_source" "$grpc_archive" grpc-1.47.0
 mv "$grpc_archive.new" "$grpc_archive"
 grpc_sha256=$(sha256sum "$grpc_archive" | cut -d' ' -f1)
 if ! grep -Fq "$grpc_original_sha256" distdir_deps.bzl; then
@@ -163,13 +137,9 @@ absl_original_sha256=59d2976af9d6ecf001a81a35749a6e551a335b949d34918cfade07737b9
 echo "Manually Patching $absl_archive for CVE-2025-0838"
 mkdir "$absl_source"
 tar -xzf "$absl_archive" -C "$absl_source"
-patch -p1 -d "$absl_source/abseil-cpp-20230802.0" < %{PATCH11}
-find "$absl_source" -type f -exec touch -d '@0' {} +
-(
-    cd "$absl_source"
-    tar --sort=name --format=gnu --owner=0 --group=0 --numeric-owner \
-        --mtime='@0' -cf - abseil-cpp-20230802.0 | gzip -n > "$OLDPWD/$absl_archive.new"
-)
+patch --no-backup-if-mismatch --fuzz=0 -p1 \
+    -d "$absl_source/abseil-cpp-20230802.0" < %{PATCH9}
+repack_tar_gz "$absl_source" "$absl_archive" abseil-cpp-20230802.0
 mv "$absl_archive.new" "$absl_archive"
 absl_sha256=$(sha256sum "$absl_archive" | cut -d' ' -f1)
 if ! grep -Fq "$absl_original_sha256" distdir_deps.bzl; then
@@ -186,42 +156,50 @@ zstd_jni_archive=derived/distdir/v1.5.2-3.zip
 zstd_jni_unpack=unpacked_zstd-jni-1.5.2-3
 zstd_jni_source="$zstd_jni_unpack/zstd-jni-1.5.2-3"
 zstd_jni_native="$zstd_jni_source/src/main/native"
+zstd_jni_classes="$zstd_jni_unpack/classes"
 zstd_jni_jar=derived/jars/zstd-jni/libzstd-jni.jar
 
 echo "Manually Patching $zstd_jni_archive for CVE-2026-124851"
 unzip -q "$zstd_jni_archive" -d "$zstd_jni_unpack"
-patch -p1 -d "$zstd_jni_source" < %{PATCH3}
+patch --no-backup-if-mismatch --fuzz=0 -p1 -d "$zstd_jni_source" < %{PATCH3}
 echo "Manually Patching $zstd_jni_archive for CVE-2026-90852"
-patch -p1 -d "$zstd_jni_source" < %{PATCH4}
+patch --no-backup-if-mismatch --fuzz=0 -p1 -d "$zstd_jni_source" < %{PATCH4}
 echo "Manually Patching $zstd_jni_archive for CVE-2026-90560"
-patch -p1 -d "$zstd_jni_source" < %{PATCH5}
+patch --no-backup-if-mismatch --fuzz=0 -p1 -d "$zstd_jni_source" < %{PATCH5}
 echo "Manually Patching $zstd_jni_archive for CVE-2026-87795"
-patch -p1 -d "$zstd_jni_source" < %{PATCH6}
+patch --no-backup-if-mismatch --fuzz=0 -p1 -d "$zstd_jni_source" < %{PATCH6}
 echo "Manually Patching $zstd_jni_archive for CVE-2026-87824"
-patch -p1 -d "$zstd_jni_source" < %{PATCH7}
+patch --no-backup-if-mismatch --fuzz=0 -p1 -d "$zstd_jni_source" < %{PATCH7}
 echo "Manually Patching $zstd_jni_archive for CVE-2026-89045"
-patch -p1 -d "$zstd_jni_source" < %{PATCH9}
+patch --no-backup-if-mismatch --fuzz=0 -p1 -d "$zstd_jni_source" < %{PATCH8}
 
 # Rebuild the native library and Java classes used by the bootstrap JAR.
 echo "Manually Patching $zstd_jni_jar for the zstd-jni patches"
-cc -std=c99 -O2 -fPIC -shared -pthread \
+cc %{build_cflags} -std=c99 -fPIC -shared -pthread \
     -DZSTD_LEGACY_SUPPORT=4 -DZSTD_MULTITHREAD=1 \
     -I"$JAVA_HOME/include" -I"$JAVA_HOME/include/linux" \
     -I"$zstd_jni_native" -I"$zstd_jni_native/common" \
     "$zstd_jni_native"/*.c "$zstd_jni_native"/*/*.c \
     "$zstd_jni_native"/decompress/*.S \
+    %{build_ldflags} \
     -o "$zstd_jni_unpack/libzstd-jni.so"
-"$JAVA_HOME/bin/javac" --release 11 -cp "$zstd_jni_jar" -d "$zstd_jni_unpack" \
+mkdir "$zstd_jni_classes"
+"$JAVA_HOME/bin/javac" --release 11 -cp "$zstd_jni_jar" -d "$zstd_jni_classes" \
     "$zstd_jni_source/src/main/java/com/github/luben/zstd"/Zstd{CompressCtx,DecompressCtx,DictCompress,DictDecompress,InputStreamNoFinalizer,OutputStreamNoFinalizer,DirectBufferCompressingStreamNoFinalizer,DirectBufferDecompressingStreamNoFinalizer}.java
 (
     cd "$zstd_jni_unpack"
-    export TZ=UTC
-    zstd_jni_entries=(libzstd-jni.so com/github/luben/zstd/Zstd{CompressCtx,DecompressCtx,DictCompress,DictDecompress,InputStreamNoFinalizer,OutputStreamNoFinalizer,DirectBufferCompressingStreamNoFinalizer,DirectBufferDecompressingStreamNoFinalizer}.class)
-    touch -d '@1262304000' "${zstd_jni_entries[@]}"
-    zip -X -q "$OLDPWD/$zstd_jni_jar" "${zstd_jni_entries[@]}"
-    find zstd-jni-1.5.2-3 -exec touch -d '@1262304000' {} +
+    export TZ=UTC LC_ALL=C
+    zstd_jni_jar_path="$OLDPWD/$zstd_jni_jar"
+    touch -d '@1262304000' libzstd-jni.so
+    find classes -type f -name '*.class' -exec touch -d '@1262304000' {} +
     set -o pipefail
-    find zstd-jni-1.5.2-3 -print | LC_ALL=C sort | zip -X -q "$OLDPWD/$zstd_jni_archive.new.zip" -@
+    (
+        cd classes
+        "$JAVA_HOME/bin/jar" uf "$zstd_jni_jar_path" \
+            $(find com -type f -name '*.class' -print | sort)
+    )
+    zip -X -q "$zstd_jni_jar_path" libzstd-jni.so
+    find zstd-jni-1.5.2-3 -print | sort | zip -X -q "$OLDPWD/$zstd_jni_archive.new.zip" -@
 )
 mv "$zstd_jni_archive.new.zip" "$zstd_jni_archive"
 zstd_jni_checksum=$(sha256sum "$zstd_jni_archive")
@@ -268,8 +246,7 @@ cp ./scripts/packages/bazel.sh %{buildroot}/%{_bindir}/bazel
 * Fri Dec 04 2026 Sushil Sati <v-sushilsati@microsoft.com> - 6.5.0-3
 - Patch bazel for CVE-2024-7254, CVE-2026-124851, CVE-2026-90852,
   CVE-2026-90560, CVE-2026-87795, CVE-2026-87824,
-  CVE-2026-110259, CVE-2026-89045,
-  CVE-2026-110257, CVE-2025-0838, CVE-2023-32732
+  CVE-2026-89045, CVE-2025-0838, CVE-2023-32732
 
 * Mon Nov 16 2026 Jon Slobodzian <joslobo@microsoft.com> - 6.5.0-2
 - Remove distrusted AAA Certificate Services root from the bundled Google API client trust store.
