@@ -9,7 +9,6 @@ Source0:        %{url}/archive/refs/tags/openvmm-v%{version}.tar.gz#/%{name}-%{v
 # Published with the release; contains the vendor tree and the cargo_config that
 # maps the workspace's git dependencies into it.
 Source1:        %{url}/releases/download/openvmm-v%{version}/%{name}-%{version}-vendor.tar.gz
-Patch0:         0001-vmservice-use-low-ECAM-for-isolated-guests.patch
 
 ExclusiveArch:  x86_64 aarch64
 Provides:       bundled(sqlite) = 3.50.2
@@ -34,9 +33,8 @@ via KVM or the Microsoft Hypervisor.
 %global test_crates -p acpi -p consomme -p crypto -p loader -p mesh_protobuf -p openvmm_core -p openvmm_entry -p pal -p pci_core -p vhdx -p vm_topology -p vmcore -p vmm_core
 
 %prep
-%autosetup -n %{name}-openvmm-v%{version} -N
+%autosetup -n %{name}-openvmm-v%{version}
 tar -xf %{SOURCE1}
-%autopatch -p1
 # -N writes the build configuration without setting up a registry: the source
 # replacements come from the cargo_config generated alongside the vendor tree,
 # which also maps the git dependencies.
