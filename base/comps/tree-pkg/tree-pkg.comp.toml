@@ -1,0 +1,3 @@
+[components.tree-pkg]
+# Disposable routing fixture: retain Base runtime RPMs and move only debuginfo.
+publish.debuginfo-channel = "rpm-sdk-debuginfo"

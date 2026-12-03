@@ -1,0 +1,3 @@
+[components.python-iniconfig]
+# Disposable reviewer fixture: exercise the minor-version approval checkpoint.
+spec = { type = "upstream", upstream-distro = { name = "fedora", version = "44" }, upstream-commit = "ddee082ca708435f1abbe4d40ed027b0d2ee1a82" }
