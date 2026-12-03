@@ -14522,8 +14522,8 @@
         "type": "other",
         "other": {
           "name": "nginx",
-          "version": "1.30.7",
-          "downloadUrl": "https://nginx.org/download/nginx-1.30.7.tar.gz"
+          "version": "1.30.8",
+          "downloadUrl": "https://nginx.org/download/nginx-1.30.8.tar.gz"
         }
       }
     },
