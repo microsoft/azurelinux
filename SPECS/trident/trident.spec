@@ -256,16 +256,7 @@ The Trident ACL components required to orchestrate servicing of ACL images.
 # calling `tar x` and setting up
 # .cargo/config to use it.
 tar fx %{SOURCE1}
-
-# Preserve Cargo checksum validation after patching the vendored source.
-zstd_source=vendor/zstd-sys/zstd/lib/decompress/zstd_decompress_block.c
-old_checksum=$(sha256sum "$zstd_source" | cut -d ' ' -f 1)
-
 %autopatch -p1
-
-new_checksum=$(sha256sum "$zstd_source" | cut -d ' ' -f 1)
-sed -i "s/$old_checksum/$new_checksum/" vendor/zstd-sys/.cargo-checksum.json
-
 mkdir -p .cargo
 
 cat >.cargo/config << EOF
