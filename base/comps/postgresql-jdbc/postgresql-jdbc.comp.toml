@@ -1,8 +1,10 @@
 [components.postgresql-jdbc]
 
-# Sources for the 42.7.14 update overlay; drop together with it once Fedora ships 42.7.14 or newer.
+# Sources for the 42.7.15 update overlay; drop together with it once Fedora ships 42.7.15 or newer.
+# Same SHA512 from repo1.maven.org and repo.maven.apache.org; matches Maven Central's .sha1 and the
+# .asc signature of the pgjdbc release key (86C0 1449 0973 9E0E E3D1 B545 305F 296E AC47 556B).
 [[components.postgresql-jdbc.source-files]]
-filename = "postgresql-42.7.14-jdbc-src.tar.gz"
-hash = "73b2f2c79759494cd5801a3f7cb2acb6e6524e0cf2e980d7a81708c0d1101be11c57f84aaaef71711695d5c1d10fbc2f050e2029a5e7e028f016faae95d37081"
+filename = "postgresql-42.7.15-jdbc-src.tar.gz"
+hash = "6f5f95e5885f631b8e19843068804ca36f614720230cce2290148413ca0269938548c17f31ef6599a03f7e833de7a1a29c7961d33881750072319a6a775abdd4"
 hash-type = "SHA512"
-origin = { type = "download", uri = "https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.14/postgresql-42.7.14-jdbc-src.tar.gz" }
+origin = { type = "download", uri = "https://repo1.maven.org/maven2/org/postgresql/postgresql/42.7.15/postgresql-42.7.15-jdbc-src.tar.gz" }
