@@ -4,8 +4,8 @@
 
 Name:           cloud-hypervisor
 Summary:        Cloud Hypervisor is an open source Virtual Machine Monitor (VMM) that runs on top of the KVM hypervisor and the Microsoft Hypervisor (MSHV).
-Version:        52.0.152
-Release:        1%{?dist}
+Version:        52.0.187
+Release:        2%{?dist}
 License:        ASL 2.0 OR BSD-3-clause
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -20,6 +20,7 @@ Source0:        https://github.com/microsoft/cloud-hypervisor/archive/refs/tags/
 #   cargo vendor > config.toml
 #   tar -czf %%{name}-%%{version}-vendor.tar.gz vendor/
 Source1:        %{name}-%{version}-vendor.tar.gz
+Patch0:         CVE-2026-124851.patch
 %endif
 
 BuildRequires:  binutils
@@ -71,10 +72,7 @@ Cloud Hypervisor is an open source Virtual Machine Monitor (VMM) that runs on to
 
 %prep
 
-%setup -q -n cloud-hypervisor-%{version}
-%if 0%{?using_vendored_crates}
-tar xf %{SOURCE1}
-%endif
+%autosetup -n cloud-hypervisor-%{version} %[0%{?using_vendored_crates} ? "-a 1" : ""] -p1
 
 %install
 install -d %{buildroot}%{_bindir}
@@ -137,6 +135,12 @@ cargo build --release --target=%{rust_musl_target} %{cargo_pkg_feature_opts} %{c
 %license LICENSES/CC-BY-4.0.txt
 
 %changelog
+* Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 52.0.187-2
+- Patch for CVE-2026-124851
+
+* Tue Nov 10 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 52.0.187-1
+- Auto-upgrade to 52.0.187
+
 * Thu Aug 27 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 52.0.152-1
 - Auto-upgrade to 52.0.152
 
@@ -149,7 +153,7 @@ cargo build --release --target=%{rust_musl_target} %{cargo_pkg_feature_opts} %{c
 * Mon Jun 01 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 51.1.101-1
 - Auto-upgrade to 51.1.101
 
-* Wed Apr 16 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 51.1.56-1
+* Thu Apr 16 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 51.1.56-1
 - Auto-upgrade to 51.1.56
 - Remove CVE-2026-27211.patch that no longer applies
 
