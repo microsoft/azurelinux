@@ -1,0 +1,22 @@
+# Remove this overlay once the imported spec packages 0.10.3 or newer.
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update libtpms to upstream 0.10.3"
+type = "spec-update-tag"
+tag = "Version"
+value = "0.10.3"
+
+[[overlays]]
+description = "Remove the obsolete 0.10.2 archive checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(libtpms-0\.10\.2\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Remove the obsolete 0.10.2 signature checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(libtpms-0\.10\.2\.tar\.gz\.asc\) = [0-9a-f]+(?:\r?\n|$)'
