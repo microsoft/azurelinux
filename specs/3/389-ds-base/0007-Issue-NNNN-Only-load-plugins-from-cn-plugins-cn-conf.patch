@@ -1,0 +1,423 @@
+From 964a1bc3ebebb4811976d51ca71c4cbe5cfc5c75 Mon Sep 17 00:00:00 2001
+From: Viktor Ashirov <vashirov@redhat.com>
+Date: Thu, 8 Oct 2026 20:53:44 +0200
+Subject: [PATCH] Issue NNNN - Only load plugins from cn=plugins,cn=config
+
+Bug Description:
+The plugin loader used `cn=config` as the base and filtered on
+`objectclass=nsslapdPlugin`, so every entry with that object class
+anywhere below `cn=config` was handed to `plugin_setup()`.
+As a result, a plugin entry placed outside `cn=plugins,cn=config` could
+be loaded.
+
+Fix Description:
+- Scope the `load_plugin_entry` to the plugin subtree `cn=plugins,cn=config`.
+- Add a helper function `plugin_entry_is_under_plugin_base()` and make
+  `plugin_setup()` reject any entry outside `cn=plugins,cn=config`.
+- Make `dse_add_plugin()` reject a new plugin entry outside the subtree with
+  `LDAP_UNWILLING_TO_PERFORM`, and make `dse_add()` report that rejection as
+  an operation failure.
+- Skip plugin enable, disable and restart handling for entries outside the
+  subtree, while still allowing inert entries to be deleted.
+
+Fixes: https://github.com/389ds/389-ds-base/issues/NNNN
+
+Reviewed-by: Mark Reynolds <mreynolds@redhat.com>
+Reviewed-by: Pierre Rogier <progier@redhat.com>
+---
+ .../plugins/plugin_dn_validation_test.py      | 145 ++++++++++++++++++
+ ldap/servers/slapd/configdse.c                |  14 ++
+ ldap/servers/slapd/dse.c                      |  41 ++++-
+ ldap/servers/slapd/fedse.c                    |   6 +-
+ ldap/servers/slapd/plugin.c                   |  56 +++++++
+ ldap/servers/slapd/proto-slap.h               |   1 +
+ 6 files changed, 259 insertions(+), 4 deletions(-)
+ create mode 100644 dirsrvtests/tests/suites/plugins/plugin_dn_validation_test.py
+
+diff --git a/dirsrvtests/tests/suites/plugins/plugin_dn_validation_test.py b/dirsrvtests/tests/suites/plugins/plugin_dn_validation_test.py
+new file mode 100644
+index 000000000..e1d68880a
+--- /dev/null
++++ b/dirsrvtests/tests/suites/plugins/plugin_dn_validation_test.py
+@@ -0,0 +1,145 @@
++# --- BEGIN COPYRIGHT BLOCK ---
++# Copyright (C) 2026 Red Hat, Inc.
++# All rights reserved.
++# License: GPL (version 3 or any later version).
++# See LICENSE for details.
++# --- END COPYRIGHT BLOCK ---
++#
++import ldap
++import logging
++import os
++import pytest
++from lib389._constants import *
++from lib389._mapped_object import DSLdapObject
++from lib389.dseldif import DSEldif
++from lib389.plugins import AttributeUniquenessPlugin
++from test389.topologies import topology_st as topo
++
++pytestmark = pytest.mark.tier1
++
++DEBUGGING = os.getenv("DEBUGGING", default=False)
++if DEBUGGING:
++    logging.getLogger(__name__).setLevel(logging.DEBUG)
++else:
++    logging.getLogger(__name__).setLevel(logging.INFO)
++log = logging.getLogger(__name__)
++
++PLUGIN_BASE_DN = "cn=plugins,cn=config"
++ROGUE_PLUGIN_DN = "cn=rogue-plugin,cn=config"
++VALID_PLUGIN_DN = f"cn=dn-validation-plugin,{PLUGIN_BASE_DN}"
++
++
++@pytest.fixture(scope="function")
++def created_plugin(topo, request):
++    """Create a disabled plugin under the plugin base and delete it afterwards"""
++    plugin = AttributeUniquenessPlugin(topo.standalone, dn=VALID_PLUGIN_DN)
++    plugin.create(properties={'cn': 'dn-validation-plugin'})
++
++    def fin():
++        if DEBUGGING:
++            return
++        if plugin.exists():
++            plugin.delete()
++
++    request.addfinalizer(fin)
++    return plugin
++
++
++@pytest.fixture(scope="function")
++def rogue_plugin_entry(topo, request):
++    """Store a plugin entry outside the plugin base in dse.ldif and remove it afterwards"""
++    inst = topo.standalone
++    entry = DSLdapObject(inst, dn=ROGUE_PLUGIN_DN)
++    # DSLdapObject is protected by default because it can point at any entry.
++    entry._protected = False
++
++    def fin():
++        # Never leave the module topology with a stopped server.
++        if not inst.status():
++            inst.start()
++        if DEBUGGING:
++            return
++        if entry.exists():
++            entry.delete()
++
++    request.addfinalizer(fin)
++
++    inst.stop()
++    DSEldif(inst).add_entry([
++        f"dn: {ROGUE_PLUGIN_DN}\n",
++        "objectClass: top\n",
++        "objectClass: nsSlapdPlugin\n",
++        "cn: rogue-plugin\n",
++        "nsslapd-pluginType: betxnpreoperation\n",
++        "nsslapd-pluginPath: libattr-unique-plugin\n",
++        "nsslapd-pluginInitFunc: rogue_plugin_init_does_not_exist\n",
++        "nsslapd-pluginEnabled: on\n",
++        "nsslapd-pluginId: rogue-plugin\n",
++        "nsslapd-pluginVersion: none\n",
++        "nsslapd-pluginVendor: 389 Project\n",
++        "nsslapd-pluginDescription: plugin entry outside the plugin base\n",
++        "\n",
++    ])
++    inst.start()
++
++    return inst
++
++
++def test_add_plugin_outside_plugin_base(topo):
++    """A plugin entry outside cn=plugins,cn=config is rejected
++
++    :id: 35847edc-abaf-429b-840c-0fc45928646a
++    :setup: Standalone instance
++    :steps:
++        1. Add an nsSlapdPlugin entry under cn=config but outside cn=plugins,cn=config
++        2. Verify the entry was not created
++        3. Verify the server is still running
++    :expectedresults:
++        1. The add fails with unwilling to perform
++        2. The entry does not exist
++        3. The server is healthy
++    """
++    inst = topo.standalone
++    plugin = AttributeUniquenessPlugin(inst, dn=ROGUE_PLUGIN_DN)
++
++    with pytest.raises(ldap.UNWILLING_TO_PERFORM) as e:
++        plugin.create(properties={'cn': 'rogue-plugin'})
++    assert "must be under" in e.value.args[0]["info"]
++
++    assert not plugin.exists()
++    assert inst.status()
++
++
++def test_add_plugin_under_plugin_base(created_plugin):
++    """A plugin entry under cn=plugins,cn=config is still accepted
++
++    :id: 2cb75480-c383-4e81-a617-39b375071222
++    :setup: Standalone instance with a disabled plugin entry created under the plugin base
++    :steps:
++        1. Verify the plugin entry exists
++    :expectedresults:
++        1. The entry exists
++    """
++    assert created_plugin.exists()
++    assert created_plugin.get_attr_val_utf8("nsslapd-pluginEnabled") == "off"
++
++
++def test_startup_ignores_plugin_outside_plugin_base(rogue_plugin_entry):
++    """A plugin entry outside cn=plugins,cn=config in dse.ldif is not loaded
++
++    :id: 64015ffb-1546-465e-8edd-5d70bb03e271
++    :setup: Standalone instance whose dse.ldif contains a plugin entry outside the plugin subtree
++    :steps:
++        1. Verify the server started with the rogue entry in dse.ldif
++        2. Verify the entry is kept as inert configuration
++        3. Verify the plugin loader never tried to initialize the entry
++    :expectedresults:
++        1. The server is healthy
++        2. The entry exists
++        3. The init function is never mentioned in the error log
++    """
++    inst = rogue_plugin_entry
++
++    assert inst.status()
++    assert DSLdapObject(inst, dn=ROGUE_PLUGIN_DN).exists()
++    assert not inst.ds_error_log.match(".*rogue_plugin_init_does_not_exist.*")
+diff --git a/ldap/servers/slapd/configdse.c b/ldap/servers/slapd/configdse.c
+index 920bebfbf..6fd620733 100644
+--- a/ldap/servers/slapd/configdse.c
++++ b/ldap/servers/slapd/configdse.c
+@@ -333,6 +333,20 @@ load_plugin_entry(Slapi_PBlock *pb __attribute__((unused)),
+ {
+     int retval = LDAP_SUCCESS;
+ 
++    if (!plugin_entry_is_under_plugin_base(e)) {
++        /*
++         * LDAP_SCOPE_SUBTREE also matches the base entry. This test
++         * is triggered only if cn=plugins,cn=config has nsSlapdPlugin
++         * objectClass, or a caller uses load_plugin_entry() directly.
++         * Ignore the entry and don't abort the startup.
++         */
++        slapi_log_err(SLAPI_LOG_WARNING, "load_plugin_entry",
++                      "Ignoring plugin entry \"%s\": it is not under %s\n",
++                      slapi_entry_get_dn_const(e), PLUGIN_BASE_DN);
++        *returncode = LDAP_SUCCESS;
++        return SLAPI_DSE_CALLBACK_OK;
++    }
++
+     if (isASyntaxOrMrPluginOrPss(e)) {
+         /*
+          * syntax/matching/passwd storage scheme rule plugins are loaded
+diff --git a/ldap/servers/slapd/dse.c b/ldap/servers/slapd/dse.c
+index fe3fd77d7..4daad6f9d 100644
+--- a/ldap/servers/slapd/dse.c
++++ b/ldap/servers/slapd/dse.c
+@@ -2315,6 +2315,11 @@ dse_pre_modify_plugin(Slapi_Entry *entryBefore, Slapi_Entry *entryAfter, LDAPMod
+     int rc = 0;
+     int i;
+ 
++    if (!plugin_entry_is_under_plugin_base(entryBefore) ||
++        !plugin_entry_is_under_plugin_base(entryAfter)) {
++        return 0;
++    }
++
+     /*
+      * Only check the mods if the plugin is enabled - no need to restart a plugin if it's not running.
+      */
+@@ -2353,6 +2358,11 @@ dse_modify_plugin(Slapi_Entry *pre_entry, Slapi_Entry *post_entry, char *returnt
+ {
+     int rc = LDAP_SUCCESS;
+ 
++    if (!plugin_entry_is_under_plugin_base(pre_entry) ||
++        !plugin_entry_is_under_plugin_base(post_entry)) {
++        return 0;
++    }
++
+     if (slapi_entry_attr_hasvalue(pre_entry, "nsslapd-pluginEnabled", "on") &&
+         slapi_entry_attr_hasvalue(post_entry, "nsslapd-pluginEnabled", "off")) {
+         /*
+@@ -2390,10 +2400,29 @@ dse_add_plugin(Slapi_Entry *entry, char *returntext)
+ {
+     int rc = LDAP_SUCCESS;
+ 
+-    if (!slapi_entry_attr_hasvalue(entry, SLAPI_ATTR_OBJECTCLASS, "nsSlapdPlugin") ||
+-        !config_get_dynamic_plugins()) {
++    if (!slapi_entry_attr_hasvalue(entry, SLAPI_ATTR_OBJECTCLASS, "nsSlapdPlugin")) {
+         /*
+-         * This is not a plugin, or we are not allowing dynamic updates.
++         * This is not a plugin.
++         */
++        return rc;
++    }
++
++    if (!plugin_entry_is_under_plugin_base(entry)) {
++        /*
++         * Only plugins stored under the plugin base DN are ever loaded, so
++         * refuse to create an entry that could never take effect.
++         */
++        slapi_log_err(SLAPI_LOG_ERR, "dse_add_plugin",
++                      "Plugin entry \"%s\" is not under %s - rejecting the add\n",
++                      slapi_entry_get_dn_const(entry), PLUGIN_BASE_DN);
++        PR_snprintf(returntext, SLAPI_DSE_RETURNTEXT_SIZE,
++                    "Plugin entry must be under %s.", PLUGIN_BASE_DN);
++        return -1;
++    }
++
++    if (!config_get_dynamic_plugins()) {
++        /*
++         * We are not allowing dynamic updates.
+          */
+         return rc;
+     }
+@@ -2410,6 +2439,10 @@ dse_delete_plugin(Slapi_Entry *entry, char *returntext)
+ {
+     int rc = LDAP_SUCCESS;
+ 
++    if (!plugin_entry_is_under_plugin_base(entry)) {
++        return rc;
++    }
++
+     if (!slapi_entry_attr_hasvalue(entry, SLAPI_ATTR_OBJECTCLASS, "nsSlapdPlugin") ||
+         slapi_entry_attr_hasvalue(entry, "nsslapd-PluginEnabled", "off") ||
+         !config_get_dynamic_plugins()) {
+@@ -2620,6 +2653,8 @@ dse_add(Slapi_PBlock *pb) /* JCM There should only be one exit point from this f
+      */
+     if (dse_add_plugin(e, returntext)) {
+         returncode = LDAP_UNWILLING_TO_PERFORM;
++        rc = returncode;
++        e = NULL; /* caller will free upon error */
+         goto done;
+     }
+ 
+diff --git a/ldap/servers/slapd/fedse.c b/ldap/servers/slapd/fedse.c
+index da0928688..a7d18456f 100644
+--- a/ldap/servers/slapd/fedse.c
++++ b/ldap/servers/slapd/fedse.c
+@@ -2642,10 +2642,14 @@ init_dse_file(const char *configdir, Slapi_DN *config)
+     }
+     if (rc) {
+         Slapi_PBlock *pb = slapi_pblock_new();
++        Slapi_DN plugins;
+         int dont_write = 1;
+-        dse_register_callback(pfedse, DSE_OPERATION_READ, DSE_FLAG_PREOP, config,
++        /* Scope the loader to the plugin subtree: entries elsewhere are never loaded. */
++        slapi_sdn_init_dn_byref(&plugins, PLUGIN_BASE_DN);
++        dse_register_callback(pfedse, DSE_OPERATION_READ, DSE_FLAG_PREOP, &plugins,
+                               LDAP_SCOPE_SUBTREE, "(objectclass=nsslapdPlugin)",
+                               load_plugin_entry, NULL, NULL);
++        slapi_sdn_done(&plugins);
+         dse_register_callback(pfedse, DSE_OPERATION_READ, DSE_FLAG_PREOP, config,
+                               LDAP_SCOPE_BASE, "(objectclass=*)",
+                               load_config_dse, NULL, NULL);
+diff --git a/ldap/servers/slapd/plugin.c b/ldap/servers/slapd/plugin.c
+index c1b0571eb..957b5fa31 100644
+--- a/ldap/servers/slapd/plugin.c
++++ b/ldap/servers/slapd/plugin.c
+@@ -2388,6 +2388,11 @@ plugin_restart(Slapi_Entry *pentryBefore, Slapi_Entry *pentryAfter)
+     char returntext[SLAPI_DSE_RETURNTEXT_SIZE];
+     int rc = LDAP_SUCCESS;
+ 
++    if (!plugin_entry_is_under_plugin_base(pentryBefore) ||
++        !plugin_entry_is_under_plugin_base(pentryAfter)) {
++        return LDAP_SUCCESS;
++    }
++
+     /*
+      * We can not restart a critical plugin, but the operation should still
+      * be allowed
+@@ -2730,6 +2735,35 @@ plugin_load_critical(struct slapdplugin *plugin)
+     }
+     return 1;
+ }
++
++/*
++ * Return true if the entry DN is strictly under the plugin base DN.
++ * Only such entries are loadable; the base DN itself is not a plugin.
++ */
++int
++plugin_entry_is_under_plugin_base(const Slapi_Entry *entry)
++{
++    Slapi_DN plugin_base;
++    const Slapi_DN *entry_dn;
++    int is_under_base;
++
++    if (entry == NULL) {
++        return 0;
++    }
++
++    entry_dn = slapi_entry_get_sdn_const(entry);
++    if (entry_dn == NULL) {
++        return 0;
++    }
++
++    slapi_sdn_init_dn_byref(&plugin_base, PLUGIN_BASE_DN);
++    is_under_base = slapi_sdn_issuffix(entry_dn, &plugin_base) &&
++                    slapi_sdn_compare(entry_dn, &plugin_base) != 0;
++    slapi_sdn_done(&plugin_base);
++
++    return is_under_base;
++}
++
+ /***********************************
+ This is the main entry point for plugin configuration.  The plugin_entry argument
+ should already contain the necessary fields required to initialize the plugin and
+@@ -2806,6 +2840,20 @@ plugin_setup(Slapi_Entry *plugin_entry, struct slapi_componentid *group, slapi_p
+         return -1;
+     }
+ 
++    /*
++     * This is the single authoritative check for every load path, including
++     * programmatic slapi_register_plugin() calls, so it must stay here even
++     * though the DSE callbacks and dse_add() already filter on the same DN.
++     */
++    if (!plugin_entry_is_under_plugin_base(plugin_entry)) {
++        slapi_log_err(SLAPI_LOG_ERR, "plugin_setup",
++                      "Plugin entry \"%s\" is not under %s.\n",
++                      slapi_entry_get_dn_const(plugin_entry), PLUGIN_BASE_DN);
++        PR_snprintf(returntext, SLAPI_DSE_RETURNTEXT_SIZE,
++                    "Plugin entry must be under %s.", PLUGIN_BASE_DN);
++        return -1;
++    }
++
+     if ((existname = plugin_exists(slapi_entry_get_sdn_const(plugin_entry))) != NULL) {
+         slapi_log_err(SLAPI_LOG_TRACE, "plugin_setup", "The plugin named %s already exists, "
+                                                        "or is already setup.\n",
+@@ -3103,6 +3151,10 @@ plugin_add(Slapi_Entry *entry, char *returntext, int locked)
+ {
+     int rc = LDAP_SUCCESS;
+ 
++    if (!plugin_entry_is_under_plugin_base(entry)) {
++        return LDAP_SUCCESS;
++    }
++
+     if (!locked) {
+         slapi_rwlock_wrlock(global_rwlock);
+         slapi_td_set_plugin_locked();
+@@ -3477,6 +3529,10 @@ plugin_delete(Slapi_Entry *plugin_entry, char *returntext, int locked)
+     int type = 0;
+     int rc = LDAP_SUCCESS;
+ 
++    if (!plugin_entry_is_under_plugin_base(plugin_entry)) {
++        return LDAP_SUCCESS;
++    }
++
+     /* Critical server plugins can not be disabled */
+     if (plugin_is_critical(plugin_entry)) {
+         slapi_log_err(SLAPI_LOG_ERR, "plugin_delete", "Plugin \"%s\" is critical to server operations, and can not be disabled\n",
+diff --git a/ldap/servers/slapd/proto-slap.h b/ldap/servers/slapd/proto-slap.h
+index fd817e93e..6b194706e 100644
+--- a/ldap/servers/slapd/proto-slap.h
++++ b/ldap/servers/slapd/proto-slap.h
+@@ -997,6 +997,7 @@ LDAPControl **operation_get_result_controls(const Operation *o);
+ void global_plugin_init(void);
+ int plugin_call_plugins(Slapi_PBlock *, int);
+ int plugin_setup(Slapi_Entry *plugin_entry, struct slapi_componentid *group, slapi_plugin_init_fnptr initfunc, int add_to_dit, char *returntext);
++int plugin_entry_is_under_plugin_base(const Slapi_Entry *entry);
+ int plugin_determine_exop_plugins(const char *oid, struct slapdplugin **plugin);
+ int plugin_call_exop_plugins(Slapi_PBlock *pb, struct slapdplugin *p);
+ Slapi_Backend *plugin_extended_op_getbackend(Slapi_PBlock *pb, struct slapdplugin *p);
+-- 
+2.56.1
+
