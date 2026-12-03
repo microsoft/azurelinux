@@ -1,11 +1,11 @@
 %global debug_package %{nil}
 %define upstream_name containerd
-%define commit_hash 6f589cf13dc01a5b493911355427e05b2ff005d7
+%define commit_hash 016b29729935b9c36a2c20a88ec3a648f8550e2f
 
 Summary: Industry-standard container runtime
 Name: %{upstream_name}2
-Version: 2.3.7
-Release: 2%{?dist}
+Version: 2.3.8
+Release: 1%{?dist}
 License: ASL 2.0
 Group: Tools/Container
 URL: https://www.containerd.io
@@ -19,17 +19,6 @@ Source2: containerd.toml
 Patch0:  multi-snapshotters-support.patch
 Patch1:  tardev-support.patch
 Patch2:  fix-TestCgroupNamespace-cgroupv1.patch
-Patch3:  CVE-2026-37236.patch
-Patch4:  CVE-2026-61801.patch
-Patch5:  CVE-2026-78659.patch
-Patch6:  CVE-2026-78660.patch
-Patch7:  CVE-2026-78669.patch
-Patch8:  CVE-2026-97032.patch
-Patch9:  CVE-2026-81870.patch
-Patch10: CVE-2026-116585.patch
-Patch11: CVE-2026-116586.patch
-Patch12: CVE-2026-116587.patch
-Patch13: CVE-2026-116591.patch
 
 %{?systemd_requires}
 
@@ -110,6 +99,11 @@ fi
 %dir /opt/containerd/lib
 
 %changelog
+* Thu Dec 03 2026 Kanishk Bansal <kanbansal@microsoft.com> - 2.3.8-1
+- Upgrade to 2.3.8 for CVE-2026-128085, CVE-2026-128086, CVE-2026-135844
+- Remove patches for CVE-2026-37236, CVE-2026-61801, CVE-2026-78659, CVE-2026-78660, CVE-2026-78669, CVE-2026-81870, CVE-2026-97032, CVE-2026-116585, CVE-2026-116586, CVE-2026-116587, CVE-2026-116591, fixed in 2.3.8
+- Remove CVE patches fixed in upstream and updated vendored dependencies; retain downstream snapshotter and cgroup-v1 test patches.
+
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.3.7-2
 - Patch for CVE-2026-116591, CVE-2026-116587, CVE-2026-116586, CVE-2026-116585
 
