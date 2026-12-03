@@ -21,10 +21,10 @@ Patch1:         CVE-2026-19654.patch
 Patch2:         CVE-2026-78002.patch
 Patch3:         CVE-2026-129829.patch
 Patch4:         CVE-2026-129837.patch
-Patch3:         CVE-2026-129830.patch
-Patch4:         CVE-2026-129833.patch
-Patch5:         CVE-2026-129832.patch
-Patch6:         CVE-2026-129839.patch
+Patch5:         CVE-2026-129830.patch
+Patch6:         CVE-2026-129833.patch
+Patch7:         CVE-2026-129832.patch
+Patch8:         CVE-2026-129839.patch
 BuildRequires:  autogen
 BuildRequires:  curl-devel
 BuildRequires:  gnutls-devel
