@@ -298,7 +298,7 @@ make localunit
 
 # rhcontainerbot account currently managed by lsm5
 %changelog
-* Thu Dec 24 2026 Kanishk Bansal <kanbansal@microsoft.com> - 0:5.6.1-11
+* Wed Nov 18 2026 Aditya Singh <v-aditysing@microsoft.com> - 0:5.6.1-11
 - Bump to rebuild with updated glibc
 
 * Wed Aug 12 2026 Kshitiz Godara <kgodara@microsoft.com> - 0:5.6.1-10

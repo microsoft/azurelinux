@@ -129,7 +129,7 @@ make check || {
 %{_rpmconfigdir}/supermin-find-requires
 
 %changelog
-* Thu Dec 24 2026 Kanishk Bansal <kanbansal@microsoft.com> - 5.3.4-17
+* Wed Nov 18 2026 Aditya Singh <v-aditysing@microsoft.com> - 5.3.4-17
 - Bump to rebuild with updated glibc
 
 * Wed Aug 12 2026 Kshitiz Godara <kgodara@microsoft.com> - 5.3.4-16

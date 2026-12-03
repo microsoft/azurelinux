@@ -25,7 +25,7 @@
 Summary:        Access and modify virtual machine disk images
 Name:           libguestfs
 Version:        1.52.0
-Release:        25%{?dist}
+Release:        26%{?dist}
 License:        LGPLv2+
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -1154,6 +1154,9 @@ rm ocaml/html/.gitignore
 %endif
 
 %changelog
+* Wed Nov 25 2026 Aditya Singh <v-aditysing@microsoft.com> - 1.52.0-26
+- Bump to rebuild with updated glibc
+
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 1.52.0-25
 - Remove 'BuildRequires: golang < 1.23' pin to build with the default Go toolchain.
 

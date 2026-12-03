@@ -61,7 +61,7 @@ ln -s %{_libexecdir}/%{name}/%{name} %{buildroot}%{_libexecdir}/podman/%{name}
 %{_libexecdir}/podman/%{name}
 
 %changelog
-* Thu Dec 24 2026 Kanishk Bansal <kanbansal@microsoft.com> - 0.1.7-30
+* Wed Nov 18 2026 Aditya Singh <v-aditysing@microsoft.com> - 0.1.7-30
 - Bump to rebuild with updated glibc
 
 * Wed Aug 12 2026 Kshitiz Godara <kgodara@microsoft.com> - 0.1.7-29

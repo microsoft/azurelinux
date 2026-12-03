@@ -66,7 +66,7 @@ ln -s %{_bindir}/tini-static %{buildroot}%{_bindir}/docker-init
 %{_bindir}/docker-init
 
 %changelog
-* Thu Dec 24 2026 Kanishk Bansal <kanbansal@microsoft.com> - 0.19.0-32
+* Wed Nov 18 2026 Aditya Singh <v-aditysing@microsoft.com> - 0.19.0-32
 - Bump to rebuild with updated glibc
 
 * Wed Aug 12 2026 Kshitiz Godara <kgodara@microsoft.com> - 0.19.0-31

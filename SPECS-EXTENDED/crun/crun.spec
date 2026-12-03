@@ -114,7 +114,7 @@ rm -rf %{buildroot}%{_prefix}/lib*
 %endif
 
 %changelog
-* Thu Dec 24 2026 Kanishk Bansal <kanbansal@microsoft.com> - 1.24-7
+* Wed Nov 18 2026 Aditya Singh <v-aditysing@microsoft.com> - 1.24-7
 - Bump to rebuild with updated glibc
 
 * Wed Aug 12 2026 Kshitiz Godara <kgodara@microsoft.com> - 1.24-6
