@@ -26,8 +26,8 @@
 
 Name:           freerdp
 Epoch:          2
-Version:        3.33.1
-Release: 11%{?dist}
+Version:        3.34.1
+Release: 12%{?dist}
 Summary:        Free implementation of the Remote Desktop Protocol (RDP)
 
 # The effective license is Apache-2.0 but:
@@ -43,10 +43,6 @@ URL:            http://www.freerdp.com/
 # Run the ./freerdp_download_and_repack.sh script to prepare tarball.
 Source0:        FreeRDP-%{version}-repack.tar.gz
 Source1:        freerdp_download_and_repack.sh
-
-# Deactivate timezone tests to fix build
-# https://github.com/FreeRDP/FreeRDP/commit/09fb47ae8298ef89a82737be85586b7b68eae6ae
-Patch:          winpr-timezone-deactivate-tests.patch
 
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
@@ -383,6 +379,13 @@ find %{buildroot} -name "*.a" -delete
 %{_libdir}/pkgconfig/winpr-tools3.pc
 
 %changelog
+* Wed Dec 02 2026 Ondrej Holy <oholy@redhat.com> - 2:3.34.1-1
+- Update to 3.34.1
+  Resolves: rhbz#2586129
+
+* Wed Nov 18 2026 Ondrej Holy <oholy@redhat.com> - 2:3.33.1-2
+- Rebuild for libcbor 0.15.0
+
 * Wed Nov 11 2026 Ondrej Holy <oholy@redhat.com> - 2:3.33.1-1
 - Update to 3.33.1
   Resolves: rhbz#2569312
