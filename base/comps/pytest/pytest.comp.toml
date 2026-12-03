@@ -1,0 +1,2 @@
+[components.pytest]
+spec = { type = "upstream", upstream-distro = { name = "fedora", version = "45" }, upstream-commit = "eb78bf4ba2ea2f19cf58a0ad66e5aae72b37a3fc" }
