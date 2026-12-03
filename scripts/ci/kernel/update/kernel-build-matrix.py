@@ -15,7 +15,7 @@ RECIPE = Path("scripts/ci/kernel/update/update.toml")
 COMPONENTS = ("kernel", "kernel-headers")
 
 
-def eligible_jobs(packages: dict[str, str]) -> list[dict[str, str]]:
+def eligible_jobs(packages: dict[str, str], *, kconfig_retry: bool = False) -> list[dict[str, str | bool]]:
     """Verify both components are available on both native targets and emit their jobs."""
     jobs = []
     selectors = [arg for component in COMPONENTS for arg in ("-p", component)]
@@ -39,6 +39,7 @@ def eligible_jobs(packages: dict[str, str]) -> list[dict[str, str]]:
                     "arch": arch,
                     "runner": runner,
                     "binary": packages[component],
+                    "kconfig_retry": kconfig_retry and component == "kernel",
                 }
             )
     return jobs
@@ -52,7 +53,13 @@ def main() -> None:
     packages = recipe["build"]
     if packages != {"kernel": "kernel-core", "kernel-headers": "kernel-headers"}:
         parser.error("Unexpected kernel build recipe; expected the native kernel-core and kernel-headers binary RPMs")
-    jobs = eligible_jobs(packages)
+    retry = recipe.get("retry", {})
+    if not isinstance(retry, dict) or retry.keys() - {"kconfig"}:
+        parser.error("Expected an optional [retry] table with a kconfig setting")
+    kconfig_retry = retry.get("kconfig", False)
+    if not isinstance(kconfig_retry, bool):
+        parser.error("Expected retry.kconfig to be a boolean")
+    jobs = eligible_jobs(packages, kconfig_retry=kconfig_retry)
     print(json.dumps(jobs, separators=(",", ":")))
 
 

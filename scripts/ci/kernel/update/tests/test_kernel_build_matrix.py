@@ -42,3 +42,13 @@ def test_rejects_lost_target(monkeypatch: pytest.MonkeyPatch) -> None:
     mock_query(monkeypatch, excluded=True)
     with pytest.raises(ValueError, match="aarch64: kernel-headers"):
         eligible_jobs(PACKAGES)
+
+
+@pytest.mark.parametrize("kconfig_retry", [False, True])
+def test_only_opted_in_kernel_jobs_retry(monkeypatch: pytest.MonkeyPatch, *, kconfig_retry: bool) -> None:
+    """Opting in enables the existing Kconfig retry only for native kernel jobs."""
+    mock_query(monkeypatch)
+    jobs = eligible_jobs(PACKAGES, kconfig_retry=kconfig_retry)
+    assert {(job["arch"], job["component"]) for job in jobs if job["kconfig_retry"]} == (
+        {("x86_64", "kernel"), ("aarch64", "kernel")} if kconfig_retry else set()
+    )

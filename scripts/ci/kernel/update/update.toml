@@ -7,3 +7,7 @@ series = "6.18"
 [build]
 kernel = "kernel-core"
 kernel-headers = "kernel-headers"
+
+[retry]
+# Retry kernel %prep once for recognized Kconfig failures; never retry headers.
+kconfig = true
