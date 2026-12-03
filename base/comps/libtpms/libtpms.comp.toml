@@ -1,0 +1,14 @@
+[components.libtpms]
+
+# Fedora lookaside archive verified against the upstream signature with the existing spec key.
+[[components.libtpms.source-files]]
+filename = "libtpms-0.10.3.tar.gz"
+hash = "e7815f50a3912bb833e01a2051e1b8a84ab666401a389cf47c5539751bd28d97ef0405b8780103c176329c9ec08663d4802303e32444802b9af0d708f8a3b540"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://src.fedoraproject.org/repo/pkgs/libtpms/libtpms-0.10.3.tar.gz/sha512/e7815f50a3912bb833e01a2051e1b8a84ab666401a389cf47c5539751bd28d97ef0405b8780103c176329c9ec08663d4802303e32444802b9af0d708f8a3b540/libtpms-0.10.3.tar.gz" }
+
+[[components.libtpms.source-files]]
+filename = "libtpms-0.10.3.tar.gz.asc"
+hash = "114c32937382f1d569b79540cb8750e6bfb7183ad3dd5e264d88420e6a21341384accd585da08b6d0931cdf5f97579714a25500fd5f2bbc44e73494fca7243ff"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/stefanberger/libtpms/releases/download/v0.10.3/v0.10.3.tar.gz.asc" }
