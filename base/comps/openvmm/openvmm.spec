@@ -3,7 +3,7 @@ Version:        0.6.0
 Release:        %autorelease
 Summary:        Modular, cross-platform virtual machine monitor
 
-License:        MIT
+License:        MIT AND Apache-2.0 AND BSD-3-Clause AND NCSA AND Unicode-3.0 AND 0BSD AND (Apache-2.0 WITH LLVM-exception) AND BSL-1.0 AND MPL-2.0 AND Zlib AND blessing
 URL:            https://github.com/microsoft/openvmm
 Source0:        %{url}/archive/refs/tags/openvmm-v%{version}.tar.gz#/%{name}-%{version}.tar.gz
 # Published with the release; contains the vendor tree and the cargo_config that
@@ -12,6 +12,7 @@ Source1:        %{url}/releases/download/openvmm-v%{version}/%{name}-%{version}-
 Patch0:         0001-vmservice-use-low-ECAM-for-isolated-guests.patch
 
 ExclusiveArch:  x86_64 aarch64
+Provides:       bundled(sqlite) = 3.50.2
 
 BuildRequires:  cargo-rpm-macros >= 25
 BuildRequires:  rust >= 1.97.0
