@@ -21,7 +21,7 @@
 Summary:        Tool for creating supermin appliances
 Name:           supermin
 Version:        5.3.4
-Release:        17%{?dist}
+Release:        16%{?dist}
 License:        GPLv2+
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -54,7 +54,7 @@ BuildRequires:  systemd-udev
 %if %{with dietlibc}
 BuildRequires:  dietlibc-devel
 %else
-BuildRequires:  glibc-static >= 2.38-22%{?dist}
+BuildRequires:  glibc-static >= 2.38-21%{?dist}
 %endif
 
 %if 0%{?with_check}
@@ -129,9 +129,6 @@ make check || {
 %{_rpmconfigdir}/supermin-find-requires
 
 %changelog
-* Wed Nov 18 2026 Aditya Singh <v-aditysing@microsoft.com> - 5.3.4-17
-- Bump to rebuild with updated glibc
-
 * Wed Aug 12 2026 Kshitiz Godara <kgodara@microsoft.com> - 5.3.4-16
 - Bump to rebuild with updated glibc
 
