@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
@@ -10,6 +9,8 @@ import argparse
 import json
 import sys
 from pathlib import Path
+
+from pydantic import ValidationError
 
 from kernel_config_checker.schema.schema import (
     IntentionalKernelConfigSchema,
@@ -122,7 +123,7 @@ def add_config_interactive(schema_path: Path) -> bool:
         print("❌ Error: Justification is required for auditability")
         return False
 
-    with open(schema_path, encoding="utf-8") as f:
+    with schema_path.open(encoding="utf-8") as f:
         data = json.load(f)
 
     target = input("\nAdd to [d]efault or [o]verride? [d]: ").strip().lower()
@@ -150,7 +151,7 @@ def add_config_interactive(schema_path: Path) -> bool:
 
     try:
         validated = IntentionalKernelConfigSchema.model_validate(data)
-    except Exception as e:
+    except ValidationError as e:
         print(f"❌ Validation error: {e}")
         return False
 
@@ -161,13 +162,14 @@ def add_config_interactive(schema_path: Path) -> bool:
 
 
 def main() -> int | None:
+    """Run the interactive kernel configuration update command."""
     parser = argparse.ArgumentParser(description="Interactively add a new kernel config")
     parser.add_argument("json_file", help="Path to the intentional config JSON file")
     args = parser.parse_args()
 
     try:
         return 0 if add_config_interactive(Path(args.json_file)) else 1
-    except Exception as e:
+    except (EOFError, KeyError, OSError, TypeError, ValueError) as e:
         print(f"✗ Error adding config: {e}")
         return 1
 

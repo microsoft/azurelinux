@@ -8,7 +8,7 @@ Azure Linux is built on a robust open-source foundation from the Fedora ecosyste
 
 Key features of Azure Linux include: hardened security posture, an Azure-optimized kernel, supply chain security, native Azure integration, and a predictable lifecycle.
 
-> **This branch holds the in-development sources for Azure Linux 4.** For Azure Linux 3, see the [`3.0` branch](https://github.com/microsoft/azurelinux/tree/3.0).
+> **This branch holds the sources for Azure Linux 4.** For Azure Linux 3, see the [`3.0` branch](https://github.com/microsoft/azurelinux/tree/3.0).
 
 ## Getting started
 
@@ -26,26 +26,24 @@ The links below will help you get started with Azure Linux:
 
 ## Using Azure Linux
 
-*Note: Azure Linux 4 is still in development*
-
 <details open>
 <summary><b>🖥️ Azure VM</b></summary>
 
-To try Azure Linux in an Azure VM, please visit [our Azure Linux 4.0 page](https://aka.ms/azure-linux-4-marketplace) on the Microsoft Marketplace.
+To try Azure Linux in an Azure VM, please visit [our Azure Linux 4 page](https://aka.ms/azure-linux-4-marketplace) on the Microsoft Marketplace.
 
 </details>
 
 <details open>
 <summary><b>📦 Container</b></summary>
 
-To try Azure Linux base container, please use the following image reference: `mcr.microsoft.com/azurelinux-beta/base/core:4.0`
+To try Azure Linux base container, please use the following image reference: `mcr.microsoft.com/azurelinux/core:4`
 
 </details>
 
 <details>
 <summary><b>💿 ISO Installer</b></summary>
 
-To try Azure Linux in a local VM, please download the ISO Installer: [x86_64](https://aka.ms/azurelinux-4.0-x86_64.iso) / [ARM64](https://aka.ms/azurelinux-4.0-aarch64.iso)
+To try Azure Linux in a local VM, please download the ISO Installer: [x86_64](https://aka.ms/azurelinux-4-x86_64-iso) / [ARM64](https://aka.ms/azurelinux-4-aarch64-iso)
 
 Before using a downloaded ISO, [verify the checksum and signature of the ISO](./docs/verify-iso-signature-and-checksum.md).
 
@@ -58,18 +56,13 @@ _Note: Support for the ISO is community based. Before filing a new bug or featur
 <details>
 <summary><b>🐧 Windows Subsystem for Linux (WSL)</b></summary>
 
-To try Azure Linux on the Windows Subsystem for Linux, please download the `.wsl` distribution package for your architecture:
-
-- [x86_64](https://aka.ms/azurelinux-4.0-x86_64.wsl)
-- [ARM64](https://aka.ms/azurelinux-4.0-aarch64.wsl)
-
-Before installing a downloaded package, [verify the checksum and signature of the `.wsl` package](./docs/verify-wsl-signature-and-checksum.md).
-
-Install the distribution using `wsl`:
+To try Azure Linux on the Windows Subsystem for Linux, install it from the WSL distribution list:
 
 ```powershell
-wsl --install --from-file "C:\Path\To\AzureLinux-4.0-ARCH.wsl"
+wsl --install AzureLinux-4
 ```
+
+`wsl --install` downloads the package for your architecture (x86_64 or ARM64) and checks it against the SHA-256 checksum in the WSL distribution manifest before installing it. `wsl --list --online` shows Azure Linux 4 among the available distributions.
 
 To list all the installed distributions:
 
@@ -83,6 +76,20 @@ To use the distro:
 wsl -d AzureLinux-4
 ```
 
+To install from a downloaded `.wsl` package instead, download the package for your architecture:
+
+- [x86_64](https://aka.ms/azurelinux-4.0-x86_64.wsl)
+- [ARM64](https://aka.ms/azurelinux-4.0-aarch64.wsl)
+
+Before installing a downloaded package, [verify the checksum and signature of the `.wsl` package](./docs/verify-wsl-signature-and-checksum.md). Then install it using `wsl`:
+
+```powershell
+wsl --install --from-file "C:\Path\To\AzureLinux-4.0-ARCH.wsl"
+```
+
+See [Systemd defaults in WSL images](./docs/wsl-systemd-policy.md) for the
+networking, console, and temporary-file policies.
+
 </details>
 
 ## What's in this branch?
@@ -90,6 +97,8 @@ wsl -d AzureLinux-4
 Azure Linux 4 is an RPM-based distribution optimized for Azure and modern cloud workloads. It is defined by a set of TOML configuration files and targeted *overlays* applied to [Fedora Linux](https://fedoraproject.org/), its upstream base.
 
 Deviations from upstream are declaratively defined and scoped to avoid unnecessary divergence or forking. This repository contains a mechanically rendered set of RPM package spec files derived from applying this layer to Fedora's upstream packaging sources.
+
+For the implementations selected by the VM base images, see [VM base image userland implementations](base/images/README.md).
 
 ## How Azure Linux is defined
 

@@ -1,0 +1,4 @@
+# Pin to Fedora f43 mongo-c-driver-1.30.17-1 to pick up upstream CVE fixes.
+# https://src.fedoraproject.org/rpms/mongo-c-driver/c/6232101770a36121d4caf614bdcc5d36cb7ab67b
+[components.mongo-c-driver]
+spec = { type = "upstream", upstream-commit = "6232101770a36121d4caf614bdcc5d36cb7ab67b" }

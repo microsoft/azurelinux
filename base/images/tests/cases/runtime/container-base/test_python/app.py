@@ -9,7 +9,10 @@ RESPONSE = Path(__file__).with_name("response.txt").read_bytes()
 
 
 class Handler(BaseHTTPRequestHandler):
-    def do_GET(self):
+    """Serve the fixed response used to validate the Python runtime."""
+
+    def do_GET(self) -> None:
+        """Serve the fixed runtime-validation response."""
         self.send_response(200)
         self.send_header("Content-Type", "text/plain")
         self.end_headers()
@@ -17,4 +20,4 @@ class Handler(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+    HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()  # noqa: S104 - reachable test server

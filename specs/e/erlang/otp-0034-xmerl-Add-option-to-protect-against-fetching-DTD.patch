@@ -1,0 +1,161 @@
+From: Lars Thorsen <lars@erlang.org>
+Date: Tue, 10 Nov 2026 14:06:53 +0100
+Subject: [PATCH] xmerl: Add option to protect against fetching DTD
+
+xmerl_scan gets a new option to protect against scanning
+of untrusted DTD.
+{fetch_external_DTD, Boolean}: gives the possibility to choose
+if the DTD will befetched or not (false is default).
+
+The secure way to use DTD is let fetch_external_DTD have it's
+default setting and use the option doctype_DTD to give the DTD
+that should be used.
+
+Fixes CVE-2026-119443.
+
+(cherry picked from commit 4d5dc15b3ba923ad9d939c560749239289ba41f3)
+
+[Backport to OTP 26: applied the fetch_external_DTD scanner option plus the
+fetch_and_parse/3 guard and catch-all that skip fetching an external DTD
+unless one was explicitly provided (doctype_DTD) or fetch_external_DTD is
+set - closing the XXE by default. Kept OTP 26's allow_entities=true default
+(OTP 27's flip to false is a separate change) and did not propagate
+allow_entities into nested parses. Dropped the OTP 27 -doc/-type additions
+(including the new option's edoc, which OTP 26's compiler would reject) and
+the test-suite changes; the option still works via initial_state/2.]
+
+Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+Signed-off-by: Peter Lemenkov <lemenkov@gmail.com>
+
+diff --git a/lib/xmerl/include/xmerl.hrl b/lib/xmerl/include/xmerl.hrl
+index 42a7779f08..ce591e0499 100644
+--- a/lib/xmerl/include/xmerl.hrl
++++ b/lib/xmerl/include/xmerl.hrl
+@@ -1,8 +1,8 @@
+-%% 
++%%
+ %% %CopyrightBegin%
+-%% 
++%%
+ %% Copyright Ericsson AB 2004-2023. All Rights Reserved.
+-%% 
++%%
+ %% Licensed under the Apache License, Version 2.0 (the "License");
+ %% you may not use this file except in compliance with the License.
+ %% You may obtain a copy of the License at
+@@ -14,7 +14,7 @@
+ %% WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ %% See the License for the specific language governing permissions and
+ %% limitations under the License.
+-%% 
++%%
+ %% %CopyrightEnd%
+ %%
+ %% Contributor(s):
+@@ -37,7 +37,7 @@
+ %% XML declaration
+ -record(xmlDecl,{
+ 	  vsn,        % string() XML version
+-	  encoding,   % string() Character encoding 
++	  encoding,   % string() Character encoding
+ 	  standalone, % (yes | no)
+ 	  attributes  % [#xmlAttribute()] Other attributes than above
+ 	 }).
+@@ -188,7 +188,8 @@
+ 	  col = 1,
+ 	  line = 1,
+           common_data = [],
+-          allow_entities = true % If true entities are allowed in the document
++          allow_entities = true, % If true entities are allowed in the document
++          fetch_external_DTD = false % If true an external DTD is fetched
+ 	 }).
+ 
+ 
+@@ -238,6 +239,6 @@
+ -define(condstrip3,  {_, T3,  S3}  = condstrip(T2,S2,false)).
+ -define(condstrip4,  {_, T4,  S4}  = condstrip(T3,S3,false)).
+ 
+--define(bump_col(N), 
++-define(bump_col(N),
+ 	?dbg("bump_col(~p), US = ~p~n", [N, S0#xmerl_scanner.user_state]),
+ 	S = S0#xmerl_scanner{col = S0#xmerl_scanner.col + N}).
+diff --git a/lib/xmerl/src/xmerl_scan.erl b/lib/xmerl/src/xmerl_scan.erl
+index 4ad97019ab..9cdb888000 100644
+--- a/lib/xmerl/src/xmerl_scan.erl
++++ b/lib/xmerl/src/xmerl_scan.erl
+@@ -422,6 +422,8 @@ initial_state([{encoding, Enc}|T], S) ->
+     initial_state(T, S#xmerl_scanner{encoding = Enc});
+ initial_state([{allow_entities, F} |T], S) when F==true; F==false ->
+     initial_state(T, S#xmerl_scanner{allow_entities = F});
++initial_state([{fetch_external_DTD, F} |T], S) when F==true; F==false ->
++    initial_state(T, S#xmerl_scanner{fetch_external_DTD = F});
+ initial_state([], S=#xmerl_scanner{rules = undefined}) ->
+     Tab = ets:new(rules, [set, public]),
+     S#xmerl_scanner{rules = Tab};
+@@ -1287,12 +1289,15 @@ scan_doctype3(T, S, DTD) ->
+ 
+ fetch_DTD(undefined, S=#xmerl_scanner{doctype_DTD=URI}) when is_list(URI)->
+     %% allow to specify DTD name when it isn't available in xml stream
++    %% io:format("\n\nOption Provided DTD\n\n", []),
+     fetch_DTD({system,URI},S#xmerl_scanner{doctype_DTD=option_provided});
+ fetch_DTD(undefined, S) ->
+     S;
+-% fetch_DTD(_,S=#xmerl_scanner{validation=false}) ->
+-%     S;
+-fetch_DTD(DTDSpec, S)->
++fetch_DTD(_DTDSpec, S=#xmerl_scanner{doctype_DTD=URI, fetch_external_DTD=false}) when is_list(URI) ->
++    %% io:format("\n\nOption Used DTD\n\n", []),
++    fetch_DTD({system,URI},S#xmerl_scanner{doctype_DTD=option_provided});
++fetch_DTD(DTDSpec, S) ->
++    %% io:format("\n\nOptions: validation=~p fetch_external_DTD=~p doctype_DTD=~p\n\n", [S#xmerl_scanner.validation, S#xmerl_scanner.fetch_external_DTD, S#xmerl_scanner.doctype_DTD]),
+     case fetch_and_parse(DTDSpec,S,[{text_decl,true},
+ 				    {environment,{external,subset}}]) of
+ 	NewS when is_record(NewS,xmerl_scanner) ->
+@@ -1303,8 +1308,12 @@ fetch_DTD(DTDSpec, S)->
+ 
+ fetch_and_parse(ExtSpec,S=#xmerl_scanner{fetch_fun=Fetch,
+ 					 rules=Rules,
+-					 xmlbase = XMLBase},
+-		Options0) ->
++					 xmlbase = XMLBase,
++                                         doctype_DTD=DoctypeDTD,
++                                         fetch_external_DTD=FetchExternalDTD},
++                Options0) when (DoctypeDTD =:= option_provided) orelse
++                               FetchExternalDTD ->
++    %% io:format("Fetch: ~p:~p\n\n", [ExtSpec, DoctypeDTD]),
+     RetS =
+     case Fetch(ExtSpec, S) of
+ 	{ok, NewS} ->
+@@ -1325,7 +1334,8 @@ fetch_and_parse(ExtSpec,S=#xmerl_scanner{fetch_fun=Fetch,
+ 			rules_write_fun = Write,
+ 			validation = Valid,
+ 			quiet = Quiet,
+-			encoding = Charset
++			encoding = Charset,
++                        fetch_external_DTD=FetchDTD
+ 		       }} ->
+ 	    EvS = event_state(NewS),
+ 	    HoS = hook_state(NewS),
+@@ -1343,7 +1353,8 @@ fetch_and_parse(ExtSpec,S=#xmerl_scanner{fetch_fun=Fetch,
+ 				 {acc_fun, Acc},
+ 				 {validation,Valid},
+ 				 {quiet,Quiet},
+-				 {encoding,Charset}],
++				 {encoding,Charset},
++                                 {fetch_external_DTD, FetchDTD}],
+ 
+ 	    case DataRet of
+ 		{file, F} ->
+@@ -1362,7 +1373,11 @@ fetch_and_parse(ExtSpec,S=#xmerl_scanner{fetch_fun=Fetch,
+ 	    RetS#xmerl_scanner{text_decl=false,
+ 			       environment=S#xmerl_scanner.environment};
+ 	_ -> RetS
+-    end.
++    end;
++fetch_and_parse(_ExtSpec, S, _) ->
++    %% io:format("Skipped: ~p\n\n", [_ExtSpec]),
++    S.
++
+ 
+ 
+ fetch_not_parse(ExtSpec,S=#xmerl_scanner{fetch_fun=Fetch}) ->

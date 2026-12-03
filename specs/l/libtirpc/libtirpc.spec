@@ -5,11 +5,13 @@
 
 Name:			libtirpc
 Version:		1.3.7
-Release: 4%{?dist}
+Release: 5%{?dist}
 Summary:		Transport Independent RPC Library
 License:		SISSL AND BSD-3-Clause
 URL:  			http://git.linux-nfs.org/?p=steved/libtirpc.git;a=summary
 Source0:		http://downloads.sourceforge.net/libtirpc/libtirpc-%{version}.tar.bz2
+
+Patch001: libtirpc.1.3.8-rc1.patch
 
 BuildRequires:		automake, autoconf, libtool, pkgconfig
 BuildRequires:		krb5-devel
@@ -117,6 +119,9 @@ mv %{buildroot}%{_mandir}/man3 %{buildroot}%{_mandir}/man3t
 %{_mandir}/*/*
 
 %changelog
+* Sat Sep  5 2026 Steve Dickson <steved@redhat.com> - 1.3.7-3-rc1 
+- Updated to the latest upstream RC release: libtirpc-1-3-8-rc1
+
 * Fri Oct 31 2025 Steve Dickson <steved@redhat.com> - 1.3.7-1
 - libtirpc licence files missing from filesystem (bz 2315740)
 

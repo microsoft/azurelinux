@@ -6,8 +6,8 @@
 S3transfer is a Python library for managing Amazon S3 transfers.
 
 Name:           python-%{srcname}
-Version:        0.16.0
-Release: 5%{?dist}
+Version:        0.19.3
+Release: 8%{?dist}
 Summary:        Amazon S3 Transfer Manager
 
 License:        Apache-2.0
@@ -53,6 +53,39 @@ Python 3 version.
 
 
 %changelog
+* Tue Oct 20 2026 Gwyn Ciesla <gwync@protonmail.com> - 0.19.3-1
+- 0.19.3
+
+* Thu Jul 23 2026 Gwyn Ciesla <gwync@protonmail.com> - 0.19.2-1
+- 0.19.2
+
+* Thu Jul 16 2026 Fedora Release Engineering <releng@fedoraproject.org> - 0.19.1-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_45_Mass_Rebuild
+
+* Mon Jul 13 2026 Gwyn Ciesla <gwync@protonmail.com> - 0.19.1-1
+- 0.19.1
+
+* Wed Jun 17 2026 Gwyn Ciesla <gwync@protonmail.com> - 0.19.0-1
+- new version
+
+* Thu Jun 04 2026 Python Maint <python-maint@redhat.com> - 0.18.0-2
+- Rebuilt for Python 3.15
+
+* Fri May 29 2026 Gwyn Ciesla <gwync@protonmail.com> - 0.18.0-1
+- 0.18.0
+
+* Wed May 27 2026 Gwyn Ciesla <gwync@protonmail.com> - 0.17.1-1
+- 0.17.1
+
+* Mon May 04 2026 Gwyn Ciesla <gwync@protonmail.com> - 0.17.0-1
+- 0.17.0
+
+* Thu Apr 23 2026 Gwyn Ciesla <gwync@protonmail.com> - 0.16.1-1
+- 0.16.1
+
+* Sat Jan 17 2026 Fedora Release Engineering <releng@fedoraproject.org> - 0.16.0-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_44_Mass_Rebuild
+
 * Mon Dec 01 2025 Gwyn Ciesla <gwync@protonmail.com> - 0.16.0-1
 - 0.16.0
 

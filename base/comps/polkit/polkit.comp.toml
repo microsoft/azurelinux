@@ -1,0 +1,9 @@
+[components.polkit]
+release = { calculation = "manual" }
+
+[[components.polkit.overlays]]
+description = "Keep the security-fixed build newer than the published 126-9.azl4 release"
+type = "spec-set-tag"
+tag = "Release"
+value = "10%{?dist}"
+metadata = { category = "azl-release-management", upstream-status = "inapplicable" }

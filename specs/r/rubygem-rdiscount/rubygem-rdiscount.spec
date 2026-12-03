@@ -4,8 +4,8 @@
 %global gem_name rdiscount
 
 Name: rubygem-%{gem_name}
-Version: 2.2.7.1
-Release: 11%{?dist}
+Version: 2.2.7.4
+Release: 13%{?dist}
 Summary: Fast Implementation of Gruber's Markdown in C
 License: BSD-3-Clause
 URL: http://dafoster.net/projects/rdiscount/
@@ -99,6 +99,8 @@ popd
 %{gem_instdir}/man
 %{gem_instdir}/rdiscount.gemspec
 %{gem_instdir}/test
+
+%doc %{gem_instdir}/CHANGELOG.md
 
 %changelog
 * Fri Jul 25 2025 Fedora Release Engineering <releng@fedoraproject.org> - 2.2.7.1-8

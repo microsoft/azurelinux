@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Route packages from one or more upstream RPM repos into the standard
-Azure Linux per-channel/per-arch layout.
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT License.
+"""Route upstream RPM packages into the standard Azure Linux layout.
 
 Reads multiple input RPM repositories (with `$basearch` expansion), unions
 their packages, asks `azldev package list --rpm-file ...` to assign each
@@ -49,9 +50,9 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from http import HTTPStatus
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol, cast
 
-import createrepo_c as cr
+import createrepo_c as cr  # pyright: ignore[reportMissingImports]  # Native module is absent from the Pyright environment.
 
 # `_repo_layout` is a sibling module in this directory.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -63,9 +64,10 @@ from _repo_layout import (
     KIND_SRPMS,
     SUBREPOS,
 )
+from _url_utils import build_repository_url_opener, validate_repository_url
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Sequence
 
 # Repo root: this file lives at <repo>/scripts/repo/<name>.py, so the
 # project root is three parents up.
@@ -121,14 +123,17 @@ INHERITANCE_TIE_BREAK_DEFAULT = "base"
 
 
 def log(msg: str) -> None:
+    """Write an informational message to standard error."""
     print(msg, file=sys.stderr, flush=True)
 
 
 def warn(msg: str) -> None:
+    """Write a warning message to standard error."""
     print(f"WARN: {msg}", file=sys.stderr, flush=True)
 
 
 def fatal(msg: str) -> int:
+    """Write an error message and return a failure status."""
     print(f"ERROR: {msg}", file=sys.stderr, flush=True)
     return 1
 
@@ -148,25 +153,28 @@ class InputRepo:
     origin: str  # 'prefix' (404 silent) | 'explicit' (404 fatal)
 
     def cache_key(self) -> str:
+        """Return a stable filesystem-safe cache key."""
         # Stable, filesystem-safe; uniqueness comes from the full URL.
         safe = self.url.replace("://", "_").replace("/", "_").replace(":", "_")
         return f"{self.kind}-{self.arch}-{safe}"
 
 
 def expand_repo_prefix(prefix: str, arches: Iterable[str]) -> list[InputRepo]:
+    """Expand a standard repository prefix into concrete input repos."""
+    validate_repository_url(prefix, context="--repo-prefix URL")
     base = prefix.rstrip("/")
     out: list[InputRepo] = []
     for sub in SUBREPOS:
         if sub.per_arch:
-            for arch in arches:
-                out.append(
-                    InputRepo(
-                        sub.kind,
-                        arch,
-                        f"{base}/{sub.subpath.replace('$basearch', arch)}",
-                        "prefix",
-                    )
+            out.extend(
+                InputRepo(
+                    sub.kind,
+                    arch,
+                    f"{base}/{sub.subpath.replace('$basearch', arch)}",
+                    "prefix",
                 )
+                for arch in arches
+            )
         else:
             out.append(
                 InputRepo(
@@ -198,21 +206,22 @@ def parse_explicit_repo(spec: str, arches: Iterable[str]) -> list[InputRepo]:
     url = url.strip()
     if kind not in ALL_KINDS:
         raise ValueError(f"--repo {spec!r}: unknown TYPE {kind!r}; expected one of {{{', '.join(ALL_KINDS)}}}")
+    validate_repository_url(url, context=f"--repo {kind} URL")
     if kind == KIND_SRPMS:
         if "$basearch" in url:
             raise ValueError(f"--repo {spec!r}: srpms repos are arch-agnostic; `$basearch` is not allowed in the URL")
         return [InputRepo(KIND_SRPMS, SRPM_ARCH, url.rstrip("/"), "explicit")]
     out: list[InputRepo] = []
     if "$basearch" in url:
-        for arch in arches:
-            out.append(
-                InputRepo(
-                    kind,
-                    arch,
-                    url.replace("$basearch", arch).rstrip("/"),
-                    "explicit",
-                )
+        out.extend(
+            InputRepo(
+                kind,
+                arch,
+                url.replace("$basearch", arch).rstrip("/"),
+                "explicit",
             )
+            for arch in arches
+        )
     else:
         # No $basearch: caller is asserting "this URL is for one specific
         # arch". We can't tell which from the URL alone, so we infer from the
@@ -234,9 +243,10 @@ def parse_explicit_repo(spec: str, arches: Iterable[str]) -> list[InputRepo]:
 
 
 def dedup_input_repos(repos: Iterable[InputRepo]) -> list[InputRepo]:
-    """Drop duplicate (kind, arch, url) entries, preserving order. Explicit
-    origin wins over prefix origin so 404s remain fatal where the user asked
-    for them explicitly.
+    """Drop duplicate input repositories while preserving order.
+
+    Explicit origin wins over prefix origin so 404s remain fatal where the
+    user asked for them explicitly.
     """
     seen: dict[tuple[str, str, str], InputRepo] = {}
     for r in repos:
@@ -268,21 +278,20 @@ def _http_get(
     URLs that point at a missing file) so the caller can react
     (e.g. silently skip 404 / ENOENT from a prefix-derived sub-repo).
     """
+    validate_repository_url(url)
     dest.parent.mkdir(parents=True, exist_ok=True)
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    req = urllib.request.Request(  # noqa: S310 - repository scheme validated above
+        url, headers={"User-Agent": USER_AGENT}
+    )
+    opener = build_repository_url_opener(ssl_context=ssl_context)
     last_exc: BaseException | None = None
     for attempt in range(retries):
         try:
             with (
-                urllib.request.urlopen(
-                    req,
-                    timeout=timeout,
-                    context=ssl_context,
-                ) as resp,
-                open(dest, "wb") as fh,
+                opener.open(req, timeout=timeout) as resp,
+                dest.open("wb") as fh,
             ):
                 shutil.copyfileobj(resp, fh)
-            return
         except urllib.error.HTTPError as e:
             if HTTP_SERVER_ERROR_MIN <= e.code < HTTP_SERVER_ERROR_MAX and attempt < retries - 1:
                 last_exc = e
@@ -306,6 +315,7 @@ def _http_get(
                 time.sleep(HTTP_BACKOFF_BASE * (2**attempt))
                 continue
             raise
+        return
     # Defensive: loop only exits via return/raise above.
     if last_exc is not None:
         raise last_exc
@@ -316,9 +326,10 @@ def _http_get(
 # ---------------------------------------------------------------------------
 
 
-def build_ssl_context(ca_bundle: Path | None, insecure: bool) -> ssl.SSLContext | None:
-    """Return an SSLContext honouring --ca-bundle / --insecure, or None for
-    Python's default behaviour.
+def build_ssl_context(ca_bundle: Path | None, *, insecure: bool) -> ssl.SSLContext | None:
+    """Build an SSL context for the requested verification settings.
+
+    Return ``None`` when Python's default verification behavior is sufficient.
     """
     if insecure:
         ctx = ssl.create_default_context()
@@ -413,15 +424,13 @@ UniverseKey = tuple[str, str, str, str, str, str, str]
 
 @dataclass
 class UniverseEntry:
-    """One NEVRA slot in the unioned package universe (one entry per
-    distinct package version).
-    """
+    """Represent one distinct package version in the package universe."""
 
     repo: InputRepo
     source_pkg_name: str  # extracted from rpm_sourcerpm (or pkg name for srpms)
 
 
-def _pkg_identity(pkg) -> tuple[str, str, str, str, str]:
+def _pkg_identity(pkg: cr.Package) -> tuple[str, str, str, str, str]:
     """Return the package's NEVRA tuple (name, epoch, version, release, arch).
 
     Epoch is normalised to '0' when missing/empty so two records that differ
@@ -430,7 +439,7 @@ def _pkg_identity(pkg) -> tuple[str, str, str, str, str]:
     return (pkg.name, pkg.epoch or "0", pkg.version, pkg.release, pkg.arch)
 
 
-def _format_nevra(pkg) -> str:
+def _format_nevra(pkg: cr.Package) -> str:
     """Return a human-readable NEVRA string, suitable for log/warn messages."""
     epoch = pkg.epoch or "0"
     epoch_prefix = f"{epoch}:" if epoch != "0" else ""
@@ -455,9 +464,7 @@ def _strip_srpm_suffix(rpm_sourcerpm: str | None) -> str:
 
 
 def _find_metadata_path(repo_dir: Path, kind: str) -> str:
-    """Return the absolute path of *kind* (primary|filelists|other) for the
-    cached repo at *repo_dir*.
-    """
+    """Return the cached repository's absolute metadata path for *kind*."""
     repomd = cr.Repomd()
     cr.xml_parse_repomd(str(repo_dir / "repodata" / "repomd.xml"), repomd, lambda *_: True)
     for rec in repomd.records:
@@ -472,9 +479,7 @@ def build_package_universe(
     dict[UniverseKey, UniverseEntry],
     list[dict],
 ]:
-    """First pass: scan only primary.xml of each repo to build the
-    package universe (one entry per distinct NEVRA) and the rpm_source_map
-    for azldev.
+    """Build the package universe from each repository's primary metadata.
 
     Returns (universe, rpm_source_map) where:
       universe[(kind, arch, name, epoch, version, release, pkg_arch)]
@@ -494,8 +499,8 @@ def build_package_universe(
         primary = _find_metadata_path(repo_dir, "primary")
         log(f"  scanning {repo.kind}/{repo.arch}: {repo.url}")
 
-        def pkgcb(pkg, *, _repo=repo):
-            key: UniverseKey = (_repo.kind, _repo.arch) + _pkg_identity(pkg)
+        def pkgcb(pkg: cr.Package, *, _repo: InputRepo = repo) -> None:
+            key: UniverseKey = (_repo.kind, _repo.arch, *_pkg_identity(pkg))
             if _repo.kind == KIND_SRPMS:
                 source_name = pkg.name
             else:
@@ -585,6 +590,7 @@ def query_azldev(
     scratch_dir: Path,
     known_components: set[str],
 ) -> AzldevRouting:
+    """Resolve package routing through azldev."""
     map_path = scratch_dir / "rpm_source_map.json"
     map_path.write_text(json.dumps(rpm_source_map, indent=2))
 
@@ -637,9 +643,7 @@ def query_azldev(
 
 @dataclass
 class RoutingDecision:
-    """Per-universe-entry decision: where the package should land, or why
-    it was excluded.
-    """
+    """Record where a package should land or why it was excluded."""
 
     dest_channel: str | None = None  # 'base' | 'sdk' | None (=excluded)
     reason: str = ""  # human-readable provenance
@@ -675,7 +679,7 @@ def _inherit_channel(
     tied = [ch for ch, n in ranked if n == top_count]
 
     if len(tied) > 1:
-        picked = tie_break_default if tie_break_default in tied else sorted(tied)[0]
+        picked = tie_break_default if tie_break_default in tied else min(tied)
         reason = (
             f"inherited from sibling rpms (component={component}, "
             f"channels={dict(ranked)}, tied at {top_count}, picked "
@@ -716,7 +720,7 @@ def decide_routing(
     """
     decisions: dict[UniverseKey, RoutingDecision] = {}
     tied_components_warned: set[str] = set()
-    for key, entry in universe.items():
+    for key in universe:
         kind = key[0]
         name = key[2]
         # Foreign packages (azldev fell back to project defaults for an
@@ -728,10 +732,7 @@ def decide_routing(
                 "component is not a legitimate Azure Linux component",
             )
             continue
-        if kind == KIND_SRPMS:
-            row = routing.srpm.get(name)
-        else:
-            row = routing.rpm.get(name)
+        row = routing.srpm.get(name) if kind == KIND_SRPMS else routing.rpm.get(name)
         if row is None:
             decisions[key] = RoutingDecision(None, "no azldev entry for package")
             continue
@@ -784,11 +785,14 @@ def decide_routing(
 
 @dataclass(frozen=True)
 class Destination:
+    """One channel, package kind, and architecture output repository."""
+
     channel: str  # 'base' | 'sdk'
     kind: str  # main | debuginfo | srpms
     arch: str  # x86_64 | aarch64 | src
 
     def relpath(self) -> str:
+        """Return the destination path relative to the repository root."""
         if self.kind == KIND_MAIN:
             return f"{self.channel}/{self.arch}"
         if self.kind == KIND_DEBUGINFO:
@@ -796,6 +800,26 @@ class Destination:
         if self.kind == KIND_SRPMS:
             return f"{self.channel}/srpms"
         raise ValueError(f"unknown kind: {self.kind}")
+
+
+class _XmlWriter(Protocol):
+    """XML writer operations used by the repository synthesizer."""
+
+    def set_num_of_pkgs(self, count: int) -> None: ...
+
+    def add_pkg(self, package: cr.Package) -> None: ...
+
+    def close(self) -> None: ...
+
+
+class _SqliteWriter(Protocol):
+    """SQLite writer operations used by the repository synthesizer."""
+
+    def add_pkg(self, package: cr.Package) -> None: ...
+
+    def dbinfo_update(self, checksum: str) -> None: ...
+
+    def close(self) -> None: ...
 
 
 class _RepoWriter:
@@ -808,19 +832,19 @@ class _RepoWriter:
         ("other", "other_db", cr.OtherXmlFile, cr.OtherSqlite),
     )
 
-    def __init__(self, dest: Destination, output_dir: Path, pkg_count: int):
+    def __init__(self, dest: Destination, output_dir: Path, pkg_count: int) -> None:
         self.dest = dest
         self.repodata_dir = output_dir / dest.relpath() / "repodata"
         if self.repodata_dir.exists():
             shutil.rmtree(self.repodata_dir)
         self.repodata_dir.mkdir(parents=True, exist_ok=True)
 
-        self._streams: list[tuple[str, str, str, str, object, object]] = []
+        self._streams: list[tuple[str, str, str, str, _XmlWriter, _SqliteWriter]] = []
         for xml_name, db_name, xml_cls, db_cls in self._STREAMS:
             xml_path = str(self.repodata_dir / f"{xml_name}.xml.gz")
             db_path = str(self.repodata_dir / f"{xml_name}.sqlite")
-            xml = xml_cls(xml_path)
-            db = db_cls(db_path)
+            xml = cast("_XmlWriter", xml_cls(xml_path))
+            db = cast("_SqliteWriter", db_cls(db_path))
             xml.set_num_of_pkgs(pkg_count)
             self._streams.append((xml_name, db_name, xml_path, db_path, xml, db))
         self.added = 0
@@ -858,36 +882,21 @@ class _RepoWriter:
 # ---------------------------------------------------------------------------
 
 
-def emit_repos(
-    repo_to_dir: dict[InputRepo, Path],
+def _collect_emission_plan(
     universe: dict[UniverseKey, UniverseEntry],
     decisions: dict[UniverseKey, RoutingDecision],
-    output_dir: Path,
-) -> tuple[dict[Destination, int], list[dict], list[dict]]:
-    """Second pass over each input repo: stream every package, decide its
-    destination, set its absolute location_href, hand it to the writer.
-
-    Returns (per_destination_counts, unpublished_records, fallback_records).
-
-    Counts are per NEVRA. The unpublished and fallback reports both dedupe
-    by (kind, arch, name) since the routing reason is name-based and
-    listing every NEVRA of an affected name would just be noise.
-    """
-    # Precompute counts per destination (for XML headers), unpublished
-    # records (excluded from output), and fallback records (routed via
-    # Phase-4 inheritance rather than an explicit publishChannel).
+) -> tuple[Counter[Destination], list[dict], list[dict]]:
+    """Collect destination counts and deduplicated routing reports."""
     dest_counts: Counter[Destination] = Counter()
     unpublished: list[dict] = []
     unpub_seen: set[tuple[str, str, str]] = set()
     fallbacks: list[dict] = []
     fb_seen: set[tuple[str, str, str]] = set()
     for key, decision in decisions.items():
-        kind = key[0]
-        arch = key[1]
-        name = key[2]
+        kind, arch, name = key[:3]
         entry = universe[key]
+        nameslot = (kind, arch, name)
         if decision.dest_channel is None:
-            nameslot = (kind, arch, name)
             if nameslot not in unpub_seen:
                 unpub_seen.add(nameslot)
                 unpublished.append(
@@ -903,73 +912,108 @@ def emit_repos(
             continue
         dest = Destination(decision.dest_channel, kind, arch)
         dest_counts[dest] += 1
-        if decision.inherited:
-            nameslot = (kind, arch, name)
-            if nameslot not in fb_seen:
-                fb_seen.add(nameslot)
-                fallbacks.append(
-                    {
-                        "name": name,
-                        "kind": kind,
-                        "arch": arch,
-                        "source_repo": entry.repo.url,
-                        "source_package": entry.source_pkg_name,
-                        "dest_channel": decision.dest_channel,
-                        "reason": decision.reason,
-                        "tie_break_used": decision.tie_break_used,
-                    }
-                )
+        if decision.inherited and nameslot not in fb_seen:
+            fb_seen.add(nameslot)
+            fallbacks.append(
+                {
+                    "name": name,
+                    "kind": kind,
+                    "arch": arch,
+                    "source_repo": entry.repo.url,
+                    "source_package": entry.source_pkg_name,
+                    "dest_channel": decision.dest_channel,
+                    "reason": decision.reason,
+                    "tie_break_used": decision.tie_break_used,
+                }
+            )
+    return dest_counts, unpublished, fallbacks
 
-    # Open writers up-front with correct counts.
-    writers: dict[Destination, _RepoWriter] = {d: _RepoWriter(d, output_dir, n) for d, n in dest_counts.items()}
 
-    # Iterate each input repo's full metadata and route packages.
-    emitted: set[UniverseKey] = set()
-    for repo, repo_dir in repo_to_dir.items():
-        primary = _find_metadata_path(repo_dir, "primary")
-        filelists = _find_metadata_path(repo_dir, "filelists")
-        other = _find_metadata_path(repo_dir, "other")
+@dataclass
+class _EmissionContext:
+    """Mutable state shared while routing input repository packages."""
 
-        repo_base = repo.url.rstrip("/") + "/"
-        pkg_iter = cr.PackageIterator(
-            primary_path=primary,
-            filelists_path=filelists,
-            other_path=other,
-            warningcb=lambda *_: True,
-        )
-        for pkg in pkg_iter:
-            key: UniverseKey = (repo.kind, repo.arch) + _pkg_identity(pkg)
-            entry = universe.get(key)
-            if entry is None or entry.repo.url != repo.url:
-                # Either filtered out earlier (shouldn't happen) or this is
-                # the cross-repo duplicate copy already warned about during
-                # the first pass; skip silently.
-                continue
-            if key in emitted:
-                # Same NEVRA appearing twice within this repo: already
-                # logged in build_package_universe; skip silently so writer
-                # counts stay consistent with the XML headers.
-                continue
-            decision = decisions[key]
-            if decision.dest_channel is None:
-                continue
-            dest = Destination(decision.dest_channel, repo.kind, repo.arch)
-            # Rewrite location_href to an absolute upstream URL so consumers
-            # download from the source repo. urljoin honors absolute hrefs
-            # in the input (in case the input repo already published one)
-            # and respects any xml:base on the input package.
-            input_base = pkg.location_base or repo_base
-            absolute_href = urllib.parse.urljoin(input_base, pkg.location_href or "")
-            pkg.location_href = absolute_href
-            pkg.location_base = ""
-            writers[dest].add_pkg(pkg)
-            emitted.add(key)
+    universe: dict[UniverseKey, UniverseEntry]
+    decisions: dict[UniverseKey, RoutingDecision]
+    writers: dict[Destination, _RepoWriter]
+    emitted: set[UniverseKey] = field(default_factory=set)
 
+
+def _emit_repo_packages(
+    repo: InputRepo,
+    repo_dir: Path,
+    context: _EmissionContext,
+) -> None:
+    """Route packages from one input repository into destination writers."""
+    primary = _find_metadata_path(repo_dir, "primary")
+    filelists = _find_metadata_path(repo_dir, "filelists")
+    other = _find_metadata_path(repo_dir, "other")
+
+    repo_base = repo.url.rstrip("/") + "/"
+    pkg_iter = cr.PackageIterator(
+        primary_path=primary,
+        filelists_path=filelists,
+        other_path=other,
+        warningcb=lambda *_: True,
+    )
+    for pkg in pkg_iter:
+        key: UniverseKey = (repo.kind, repo.arch, *_pkg_identity(pkg))
+        entry = context.universe.get(key)
+        if entry is None or entry.repo.url != repo.url:
+            # Ignore filtered entries and cross-repo duplicate copies.
+            continue
+        if key in context.emitted:
+            # Ignore duplicate copies within the same repository.
+            continue
+        decision = context.decisions[key]
+        if decision.dest_channel is None:
+            continue
+        dest = Destination(decision.dest_channel, repo.kind, repo.arch)
+        # Preserve absolute input hrefs and resolve relative ones against
+        # xml:base or the source repository URL.
+        input_base = pkg.location_base or repo_base
+        pkg.location_href = urllib.parse.urljoin(input_base, pkg.location_href or "")
+        pkg.location_base = ""
+        context.writers[dest].add_pkg(pkg)
+        context.emitted.add(key)
+
+
+def _finish_writers(
+    writers: dict[Destination, _RepoWriter],
+    dest_counts: Counter[Destination],
+) -> None:
+    """Finish destination writers and report count mismatches."""
     for dest, writer in writers.items():
         writer.finish()
         if writer.added != dest_counts[dest]:
             warn(f"writer for {dest.relpath()} expected {dest_counts[dest]} pkgs but emitted {writer.added}")
 
+
+def emit_repos(
+    repo_to_dir: dict[InputRepo, Path],
+    universe: dict[UniverseKey, UniverseEntry],
+    decisions: dict[UniverseKey, RoutingDecision],
+    output_dir: Path,
+) -> tuple[dict[Destination, int], list[dict], list[dict]]:
+    """Route each package from the input repositories to its destination.
+
+    Returns (per_destination_counts, unpublished_records, fallback_records).
+
+    Counts are per NEVRA. The unpublished and fallback reports both dedupe
+    by (kind, arch, name) since the routing reason is name-based and
+    listing every NEVRA of an affected name would just be noise.
+    """
+    dest_counts, unpublished, fallbacks = _collect_emission_plan(universe, decisions)
+
+    # Open writers up-front with correct counts.
+    writers: dict[Destination, _RepoWriter] = {d: _RepoWriter(d, output_dir, n) for d, n in dest_counts.items()}
+    context = _EmissionContext(universe, decisions, writers)
+
+    # Iterate each input repo's full metadata and route packages.
+    for repo, repo_dir in repo_to_dir.items():
+        _emit_repo_packages(repo, repo_dir, context)
+
+    _finish_writers(writers, dest_counts)
     return dict(dest_counts), unpublished, fallbacks
 
 
@@ -979,6 +1023,7 @@ def emit_repos(
 
 
 def write_unpublished_report(unpublished: list[dict], output_dir: Path) -> tuple[Path, Path]:
+    """Write JSON and text reports for unpublished packages."""
     json_path = output_dir / "unpublished-packages.json"
     txt_path = output_dir / "unpublished-packages.txt"
     json_path.write_text(json.dumps(unpublished, indent=2))
@@ -1006,13 +1051,13 @@ def write_unpublished_report(unpublished: list[dict], output_dir: Path) -> tuple
 
 
 def write_fallback_report(fallbacks: list[dict], output_dir: Path) -> tuple[Path, Path]:
-    """Mirror :func:`write_unpublished_report` for inheritance-fallback
-    routings. These packages WERE routed (so they appear in the published
-    repos) but only because Phase-4 inferred a channel from sibling rpms
-    rather than reading an explicit ``publishChannel`` from azldev. Once
-    the underlying TOML config publishes srpm/debuginfo channels
-    explicitly the fallback path goes away and these reports should
-    shrink to zero.
+    """Write reports for packages routed through channel inheritance.
+
+    These packages appear in the published repositories, but only because
+    Phase 4 inferred a channel from sibling RPMs rather than reading an
+    explicit ``publishChannel`` from azldev. Once the underlying TOML config
+    publishes srpm/debuginfo channels explicitly, these reports should shrink
+    to zero.
     """
     json_path = output_dir / "fallback-channel-packages.json"
     txt_path = output_dir / "fallback-channel-packages.txt"
@@ -1051,15 +1096,23 @@ def write_fallback_report(fallbacks: list[dict], output_dir: Path) -> tuple[Path
 
 
 class _OrderedRepoSourceAction(argparse.Action):
-    """Append (option_string, value) into a single shared list across
-    --repo-prefix and --repo, preserving CLI order.
+    """Preserve the relative order of repository source arguments.
 
-    This matters because cross-repo NEVRA dedup keeps the first repo
-    seen, so command-line order is the user's only knob to control
-    which input wins for an overlapping NEVRA.
+    Append ``(option_string, value)`` into a shared list across
+    ``--repo-prefix`` and ``--repo``. Cross-repository NEVRA deduplication
+    keeps the first repository seen, so command-line order controls which
+    input wins for an overlapping NEVRA.
     """
 
-    def __call__(self, parser, namespace, values, option_string=None):
+    def __call__(
+        self,
+        parser: argparse.ArgumentParser,
+        namespace: argparse.Namespace,
+        values: str | Sequence[object] | None,
+        option_string: str | None = None,
+    ) -> None:
+        del parser
+
         items = getattr(namespace, self.dest, None)
         if items is None:
             items = []
@@ -1068,6 +1121,7 @@ class _OrderedRepoSourceAction(argparse.Action):
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    """Parse repository synthesis command-line arguments."""
     parser = argparse.ArgumentParser(
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -1144,13 +1198,82 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def _resolve_input_repos(
+    repo_sources: list[tuple[str, str]],
+    arches: tuple[str, ...],
+) -> tuple[list[InputRepo], str | None]:
+    """Expand, validate, and deduplicate input repository arguments."""
+    repos: list[InputRepo] = []
+    try:
+        for option, value in repo_sources:
+            if option == "--repo-prefix":
+                repos.extend(expand_repo_prefix(value, arches))
+            else:
+                repos.extend(parse_explicit_repo(value, arches))
+    except ValueError as exc:
+        return [], str(exc)
+
+    repos = dedup_input_repos(repos)
+    log(f"    {len(repos)} candidate input repo(s) after dedup")
+    return repos, None
+
+
+def _download_input_repos(
+    repos: list[InputRepo],
+    cache_root: Path,
+    ssl_context: ssl.SSLContext | None,
+) -> tuple[dict[InputRepo, Path], str | None]:
+    """Download usable repository metadata and return any fatal error."""
+    repo_to_dir: dict[InputRepo, Path] = {}
+    for repo in repos:
+        try:
+            cache_dir = download_repo_metadata(repo, cache_root, ssl_context)
+        except urllib.error.HTTPError as exc:
+            return {}, f"HTTP {exc.code} fetching {repo.url}/repodata/repomd.xml (origin={repo.origin})"
+        except ValueError as exc:
+            return {}, f"{exc} while fetching {repo.url} (origin={repo.origin})"
+        if cache_dir is not None:
+            repo_to_dir[repo] = cache_dir
+    log(f"    {len(repo_to_dir)} repo(s) successfully downloaded ({len(repos) - len(repo_to_dir)} skipped)")
+    return repo_to_dir, None
+
+
+def _write_routing_reports(
+    unpublished: list[dict],
+    fallbacks: list[dict],
+    output_dir: Path,
+) -> None:
+    """Write and log unpublished and fallback-channel reports."""
+    log("==> Writing unpublished-packages report ...")
+    json_path, txt_path = write_unpublished_report(unpublished, output_dir)
+    log(f"    -> {json_path.name}, {txt_path.name}")
+
+    log("==> Writing fallback-channel-packages report ...")
+    fallback_json, fallback_txt = write_fallback_report(fallbacks, output_dir)
+    log(f"    -> {fallback_json.name}, {fallback_txt.name}")
+
+
+def _log_output_summary(
+    dest_counts: dict[Destination, int],
+    unpublished: list[dict],
+    fallbacks: list[dict],
+) -> None:
+    """Log emitted package counts by destination."""
+    log("\n==> Summary")
+    for dest in sorted(dest_counts, key=lambda item: (item.channel, item.kind, item.arch)):
+        log(f"    {dest.relpath():35s}  {dest_counts[dest]:6d} pkg(s)")
+    log(f"    {'(unpublished)':35s}  {len(unpublished):6d} pkg(s)")
+    log(f"    {'(fallback-channel)':35s}  {len(fallbacks):6d} pkg(s)")
+
+
 def main(argv: list[str] | None = None) -> int:
+    """Synthesize routed Azure Linux repositories."""
     args = parse_args(argv)
     arches = tuple(args.arch) if args.arch else DEFAULT_ARCHES
 
     if args.ca_bundle is not None and not args.ca_bundle.is_file():
         return fatal(f"--ca-bundle path does not exist: {args.ca_bundle}")
-    ssl_context = build_ssl_context(args.ca_bundle, args.insecure)
+    ssl_context = build_ssl_context(args.ca_bundle, insecure=args.insecure)
 
     repo_sources: list[tuple[str, str]] = args.repo_sources or []
     if not repo_sources:
@@ -1163,30 +1286,15 @@ def main(argv: list[str] | None = None) -> int:
 
     # ---- Resolve the InputRepo list ------------------------------------
     log("==> Resolving input repos ...")
-    repos: list[InputRepo] = []
-    for option, value in repo_sources:
-        if option == "--repo-prefix":
-            repos.extend(expand_repo_prefix(value, arches))
-        else:  # --repo
-            try:
-                repos.extend(parse_explicit_repo(value, arches))
-            except ValueError as e:
-                return fatal(str(e))
-    repos = dedup_input_repos(repos)
-    log(f"    {len(repos)} candidate input repo(s) after dedup")
+    repos, error = _resolve_input_repos(repo_sources, arches)
+    if error is not None:
+        return fatal(error)
 
     # ---- Phase 1: download repodata ------------------------------------
     log("==> Downloading repodata ...")
-    repo_to_dir: dict[InputRepo, Path] = {}
-    for repo in repos:
-        try:
-            cache_dir = download_repo_metadata(repo, cache_root, ssl_context)
-        except urllib.error.HTTPError as e:
-            return fatal(f"HTTP {e.code} fetching {repo.url}/repodata/repomd.xml (origin={repo.origin})")
-        if cache_dir is not None:
-            repo_to_dir[repo] = cache_dir
-    log(f"    {len(repo_to_dir)} repo(s) successfully downloaded ({len(repos) - len(repo_to_dir)} skipped)")
-
+    repo_to_dir, error = _download_input_repos(repos, cache_root, ssl_context)
+    if error is not None:
+        return fatal(error)
     if not repo_to_dir:
         return fatal("no input repos with usable repodata; nothing to route")
 
@@ -1217,21 +1325,8 @@ def main(argv: list[str] | None = None) -> int:
     log("==> Writing per-destination repos ...")
     dest_counts, unpublished, fallbacks = emit_repos(repo_to_dir, universe, decisions, output_dir)
 
-    # ---- Phase 7: unpublished + fallback reports -----------------------
-    log("==> Writing unpublished-packages report ...")
-    json_path, txt_path = write_unpublished_report(unpublished, output_dir)
-    log(f"    -> {json_path.name}, {txt_path.name}")
-
-    log("==> Writing fallback-channel-packages report ...")
-    fb_json, fb_txt = write_fallback_report(fallbacks, output_dir)
-    log(f"    -> {fb_json.name}, {fb_txt.name}")
-
-    # ---- Summary -------------------------------------------------------
-    log("\n==> Summary")
-    for dest in sorted(dest_counts, key=lambda d: (d.channel, d.kind, d.arch)):
-        log(f"    {dest.relpath():35s}  {dest_counts[dest]:6d} pkg(s)")
-    log(f"    {'(unpublished)':35s}  {len(unpublished):6d} pkg(s)")
-    log(f"    {'(fallback-channel)':35s}  {len(fallbacks):6d} pkg(s)")
+    _write_routing_reports(unpublished, fallbacks, output_dir)
+    _log_output_summary(dest_counts, unpublished, fallbacks)
 
     if not args.keep_cache:
         with contextlib.suppress(FileNotFoundError):

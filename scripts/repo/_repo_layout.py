@@ -1,4 +1,5 @@
-# SPDX-License-Identifier: MIT
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT License.
 """Standard Azure Linux Repo Layout.
 
 Defines the fixed `channel x kind x arch` matrix that every published
@@ -36,19 +37,34 @@ class SubrepoSpec:
 
 
 SUBREPOS: tuple[SubrepoSpec, ...] = (
-    SubrepoSpec("base", "base", KIND_MAIN, True, "base/$basearch"),
-    SubrepoSpec("base-debuginfo", "base", KIND_DEBUGINFO, True, "base/debuginfo/$basearch"),
-    SubrepoSpec("base-srpms", "base", KIND_SRPMS, False, "base/srpms"),
-    SubrepoSpec("sdk", "sdk", KIND_MAIN, True, "sdk/$basearch"),
-    SubrepoSpec("sdk-debuginfo", "sdk", KIND_DEBUGINFO, True, "sdk/debuginfo/$basearch"),
-    SubrepoSpec("sdk-srpms", "sdk", KIND_SRPMS, False, "sdk/srpms"),
+    SubrepoSpec(name="base", channel="base", kind=KIND_MAIN, per_arch=True, subpath="base/$basearch"),
+    SubrepoSpec(
+        name="base-debuginfo",
+        channel="base",
+        kind=KIND_DEBUGINFO,
+        per_arch=True,
+        subpath="base/debuginfo/$basearch",
+    ),
+    SubrepoSpec(name="base-srpms", channel="base", kind=KIND_SRPMS, per_arch=False, subpath="base/srpms"),
+    SubrepoSpec(name="sdk", channel="sdk", kind=KIND_MAIN, per_arch=True, subpath="sdk/$basearch"),
+    SubrepoSpec(
+        name="sdk-debuginfo",
+        channel="sdk",
+        kind=KIND_DEBUGINFO,
+        per_arch=True,
+        subpath="sdk/debuginfo/$basearch",
+    ),
+    SubrepoSpec(name="sdk-srpms", channel="sdk", kind=KIND_SRPMS, per_arch=False, subpath="sdk/srpms"),
 )
 
 
-# A handful of light invariants asserted at import time. These can
-# never fire with the constant above unmodified, but they guard
-# against typos in any future edit.
-assert all(s.channel in CHANNELS for s in SUBREPOS)
-assert all(s.kind in ALL_KINDS for s in SUBREPOS)
-assert all(s.per_arch == ("$basearch" in s.subpath) for s in SUBREPOS)
-assert len({s.name for s in SUBREPOS}) == len(SUBREPOS)
+# Validate the fixed table at import time so future edits fail immediately,
+# including when Python runs with assertions disabled.
+if not all(s.channel in CHANNELS for s in SUBREPOS):
+    raise ValueError("SUBREPOS contains an unsupported channel")
+if not all(s.kind in ALL_KINDS for s in SUBREPOS):
+    raise ValueError("SUBREPOS contains an unsupported kind")
+if not all(s.per_arch == ("$basearch" in s.subpath) for s in SUBREPOS):
+    raise ValueError("SUBREPOS contains inconsistent architecture paths")
+if len({s.name for s in SUBREPOS}) != len(SUBREPOS):
+    raise ValueError("SUBREPOS contains duplicate names")

@@ -5,9 +5,11 @@
         <profile name="DistrolessCore" description="Minimal distroless container packages" import="false" />
         <profile name="DistrolessBase" description="Base distroless runtime packages" import="false">
             <requires profile="DistrolessCore" />
+            <requires profile="FirstPartyOpenSSLProvider" />
         </profile>
         <profile name="core" description="Azure Linux Container Base Image" import="false">
             <requires profile="PackageManagement" />
+            <requires profile="FirstPartyOpenSSLProvider" />
             <requires profile="ContainerCore" />
         </profile>
         <profile name="distroless-minimal" description="Azure Linux Distroless Minimal Container Image" import="false">
@@ -25,6 +27,11 @@
         <packagemanager>dnf5</packagemanager>
     </preferences>
     <preferences profiles="core">
+        <!-- post-bootstrap re-install needs release version -->
+        <release-version>4.0</release-version>
+        <rpm-locale-filtering>true</rpm-locale-filtering>
+        <rpm-excludedocs>true</rpm-excludedocs>
+        <locale>C,en_US</locale>
         <type image="oci">
             <containerconfig name="microsoft/azurelinux/base/core" tag="4.0" additionalnames=":latest" workingdir="/">
                 <subcommand execute="/bin/bash" />
@@ -56,18 +63,29 @@
         <package name="azurelinux-release-container" />
         <package name="filesystem" />
     </packages>
+    <!-- Select minimal providers before bootstrap dependency resolution. -->
+    <packages type="bootstrap" profiles="core,distroless-minimal,distroless-base,distroless-debug">
+        <package name="coreutils-single" />
+        <package name="libcurl-minimal" />
+    </packages>
+    <packages type="image" profiles="core">
+        <file name="compact-rpmdb.sh" target="/image/images.sh" permissions="0755" />
+    </packages>
     <packages type="image" profiles="ContainerCore">
         <package name="azurelinux-release-container" />
         <package name="bash" />
         <package name="filesystem" />
     </packages>
     <packages type="bootstrap" profiles="DistrolessCore">
+        <file name="generate-package-manifest.py" target="/image/generate-package-manifest.py" permissions="0644" />
         <package name="azurelinux-release-container" />
         <package name="busybox" />
         <package name="filesystem" />
+        <package name="python3" />
     </packages>
     <packages type="image" profiles="DistrolessCore">
         <file name="config-container-base.sh" target="/image/config-container-base.sh" permissions="0755" />
+        <file name="container-exclude-files.yaml" target="/image/exclude_files.yaml" permissions="0644" />
         <package name="azurelinux-release-container" />
         <package name="filesystem" />
         <package name="tzdata" />

@@ -1,7 +1,7 @@
 # This spec file has been modified by azldev to include build configuration overlays.
 # Do not edit manually; changes may be overwritten.
 
-%global glibcsrcdir glibc-2.42-55-gebd45473f5
+%global glibcsrcdir glibc-2.42-100-gc7169c0684
 %global glibcversion 2.42
 # Pre-release tarballs are pulled in from git using a command that is
 # effectively:
@@ -155,7 +155,7 @@ Version: %{glibcversion}
 # - It allows using the Release number without the %%dist tag in the dependency
 #   generator to make the generated requires interchangeable between Rawhide
 #   and ELN (.elnYY < .fcXX).
-%global baserelease 11
+%global baserelease 18
 Release: %{baserelease}%{?dist}
 
 # Licenses:
@@ -310,12 +310,13 @@ rpm.define("__debug_install_post bash " .. wrapper
 # Variant of %%dist that contains just the distribution release, no affixes.
 %{?fedora:%global sysroot_dist fc%{fedora}}
 %{?rhel:%global sysroot_dist el%{rhel}}
+%{?azurelinux:%global sysroot_dist azl%{azurelinux}}
 %{?!sysroot_dist:%global sysroot_dist root}
 # The name of the sysroot package.
 %global sysroot_package_arch sysroot-%{_arch}-%{sysroot_dist}-%{name}
 # Installed path for the sysroot tree.  Must contain /sys-root/, which
 # triggers filtering.
-%global sysroot_prefix /usr/%{_arch}-redhat-linux/sys-root/%{sysroot_dist}
+%global sysroot_prefix /usr/%{_arch}-%{_vendor}-linux/sys-root/%{sysroot_dist}
 
 # The wrapper script relies on the fact that debugedit does not change
 # build IDs.
@@ -497,7 +498,6 @@ Recommends: glibc-gconv-extra%{_isa} = %{version}-%{release}
 # unconditionally pull in glibc-gconv-extra in that case.
 Requires: (glibc-gconv-extra%{_isa} = %{version}-%{release} if redhat-rpm-config)
 
-Patch25: glibc-open-tree-guards.patch
 %description
 The glibc package contains standard libraries which are used by
 multiple programs on the system. In order to save disk space and
@@ -2392,6 +2392,103 @@ update_gconv_modules_cache ()
 %endif
 
 %changelog
+* Tue Nov 03 2026 Dan Streetman <ddstreet@ieee.org> - 2.42-18
+- Use Azure Linux sysroot package names and paths.
+
+* Tue Sep 29 2026 Frédéric Bérat <fberat@redhat.com> - 2.42-17
+- Auto-sync with upstream branch release/2.42/master,
+  commit c7169c068453a95f104f47a4eb79a902721712dd:
+- stdlib: Don't call clearenv from __libc_setenv_freemem (Mark Wielaard)
+- resolv: Fix assertion failure on search list truncation [BZ 31026, CVE-2026-8674] (Adhemerval Zanella)
+- zic: keep needed last transition to new type (bug 34618) (Paul Eggert)
+- nptl: Skip pretty-printer tests without python3 [BZ #34507] (Hemanth Kumar M D)
+- hesiod: use booleans in parser macro calls (Adhemerval Zanella)
+- hesiod: fix swapped arguments in service parser (Adhemerval Zanella)
+- nss_files: use booleans in parser macro calls (Andreas Schwab)
+- nss_files: fix swapped arguments in service parser (Andreas Schwab)
+- libio: Add test for fopen with an empty ", ccs=" value [BZ #34574] (Shamil Abdulaev)
+- libio: Fix CVE-2026-18374 heap buffer overflow in ccs= handling (Dongkyun Son)
+- iconvdata: Test case for bug 34556, bug 34568 (Florian Weimer)
+- iconvdata: EUC_JISX0213 decoding lacks pending character reset (CVE-2026-80489) (Florian Weimer)
+- iconvdata: SHIFT_JISX0213 decoding lacks pending character reset (CVE-2026-77117) (Florian Weimer)
+- stdlib: Fix right-justification in strfmon (bug 34510, CVE-2026-19499) (Florian Weimer)
+- posix: Remove unnecessary overflow check in wordexp (BZ 34090) (Adhemerval Zanella)
+- misc: Fix out-of-bounds array write in tdelete (bug 34506) (Florian Weimer)
+- posix: Fix wordexp WRDE_APPEND to preserve state on non-NOSPACE errors (BZ 34090, CVE-2026-6368) (Adhemerval Zanella)
+- posix: Fix stack overflow in wordexp tilde expansion (BZ 34091, CVE-2026-6791) (Adhemerval Zanella)
+- resolv: Add test case tst-ns_sprintrr (bug 34033, bug 34069) (Florian Weimer)
+- resolv: Fix buffer overreads in ns_sprintrrf (CVE-2026-6238) (Florian Weimer)
+- resolv: More types as unknown in ns_sprintrrf (CVE-2026-5435) (Florian Weimer)
+- resolv: Check for inet_ntop failure in ns_sprintrrf (Florian Weimer)
+- resolv: Improve formatting of unknown records in ns_sprintrrf (Florian Weimer)
+- resolv: Fix ns_sprintrrf formatting of class, type values (bug 34289) (Florian Weimer)
+- resolv: Declare __p_class_syms, __p_type_syms for internal use (Florian Weimer)
+- Remove applied or redundant patches:
+  - glibc-RHEL-172425-1.patch
+  - glibc-RHEL-172425-2.patch
+  - glibc-RHEL-172425-3.patch
+  - glibc-RHEL-172425-4.patch
+
+* Tue Aug 04 2026 Frédéric Bérat <fberat@redhat.com> - 2.42-16
+- Auto-sync with upstream branch release/2.42/master,
+  commit 54929540335ef339ac66a8c28e3f4c22ebae2630:
+- rtld: cache cpuid results on the stack for intel (Fabian Rast)
+
+* Tue Jul 07 2026 Frédéric Bérat <fberat@redhat.com> - 2.42-15
+- Auto-sync with upstream branch release/2.42/master,
+  commit 0be5a6a72a4a3132bc211720d2b6949a84f54dc3:
+- hppa: Fix missing call to __feraiseexcept (BZ 34306) (John David Anglin)
+- arm: Save/restore VFP registers in PLT trampolines (BZ 34144, BZ 15792) (Adhemerval Zanella)
+- iconv: Suppress intermediate errors with //TRANSLIT (bug 34236) (Florian Weimer)
+- elf: don't clobber ld.so.conf in tst-glibc-hwcaps-prepend-cache [BZ #34210] (Sam James)
+- stdio-common: Allow partially-filled %mc buffers [BZ #12701] (DJ Delorie)
+- stdio-common: Reject insufficient character data in scanf [BZ #12701] (Maciej W. Rozycki)
+- support: Implement 'xfmemopen' for seamless 'fmemopen' use (Maciej W. Rozycki)
+
+* Thu Jun 04 2026 Frédéric Bérat <fberat@redhat.com> - 2.42-14
+- Auto-sync with upstream branch release/2.42/master,
+  commit 6cebb0b80fd783e442a8ad27c3f52cde52a9cac7:
+- stdio-common: Allow partially-filled %mc buffers [BZ #12701] (DJ Delorie)
+- stdio-common: Reject insufficient character data in scanf [BZ #12701] (Maciej W. Rozycki)
+- support: Implement 'xfmemopen' for seamless 'fmemopen' use (Maciej W. Rozycki)
+
+- stdio-common: Allow partially-filled %mc buffers [BZ #12701] (DJ Delorie)
+- stdio-common: Reject insufficient character data in scanf [BZ #12701] (Maciej W. Rozycki)
+- support: Implement 'xfmemopen' for seamless 'fmemopen' use (Maciej W. Rozycki)
+
+* Tue May 12 2026 Frédéric Bérat <fberat@redhat.com> - 2.42-13
+- Auto-sync with upstream branch release/2.42/master,
+  commit 4ebd33dd77eabe8d4c45232bed4b42a31d2f9edc:
+- stdio-common: Fix buffer overflow in scanf %mc [BZ #34008] (Rocket Ma)
+- libio: Fix ungetwc operating on byte stream [BZ #33998] (Rocket Ma)
+- abilist.awk: Handle weak unversioned defined symbols (H.J. Lu)
+- Linux: Only define OPEN_TREE_* macros in <sys/mount.h> if undefined (bug 33921) (Florian Weimer)
+- include: isolate __O_CLOEXEC flag for sys/mount.h and fcntl.h (DJ Delorie)
+- Remove applied or redundant patches:
+  - glibc-RHEL-172420.patch
+  - glibc-RHEL-172421.patch
+
+* Thu Apr 30 2026 Florian Weimer <fweimer@redhat.com> - 2.42-12
+- Add downstream patches with fixes for vulnerabilities.
+- Fix buffer overflow in scanf %%mc (CVE-2026-5450)
+- Fix ns_sprintrrf buffer overreads (CVE-2026-6238)
+- Fix ns_sprintrrf buffer overflow in TSIG record processing (CVE-2026-5435)
+- Fix memory corruption in ungetwc (CVE-2026-5928)
+- Auto-sync with upstream branch release/2.42/master,
+  commit f13c1bb0f97fbc12a6ba1ab5669ce561ea32b80a:
+- iconv: Use pending character state in IBM1390, IBM1399 character sets
+  (CVE-2026-4046)
+
+* Tue Apr 07 2026 Frédéric Bérat <fberat@redhat.com> - 2.42-11
+- Auto-sync with upstream branch release/2.42/master,
+  commit a56a2943d2ce541102c630142c2eae0fbfc5886b:
+- tests: fix tst-rseq with Linux 7.0 (Michael Jeanson)
+- elf: parse /proc/self/maps as the last resort to find the gap for tst-link-map-contiguous-ldso (Xi Ruoyao)
+- resolv: Check hostname for validity (CVE-2026-4438) (Carlos O'Donell)
+- resolv: Count records correctly (CVE-2026-4437) (Carlos O'Donell)
+- posix: Run tst-wordexp-reuse-mem test (Florian Weimer)
+- iconvdata: Fix invalid pointer arithmetic in ANSI_X3.110 module (Florian Weimer)
+
 * Wed Feb 18 2026 Frédéric Bérat <fberat@redhat.com> - 2.42-10
 - Auto-sync with upstream branch release/2.42/master,
   commit ebd45473f5421e0fced5ba2cde0f1aaa36e79b61:

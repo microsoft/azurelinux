@@ -1,3 +1,6 @@
+# Pin to Fedora f43 freeipa-4.13.7-1.fc43 for upstream security fixes.
+# https://src.fedoraproject.org/rpms/freeipa/c/c28a3c422f3acc25752863fa68e9d9e37f5fd72c
 [components.freeipa]
-# Release: 5%{?rc_version:.%rc_version}%{?dist}
+spec = { type = "upstream", upstream-commit = "c28a3c422f3acc25752863fa68e9d9e37f5fd72c" }
+# Keep the pinned Fedora release; the new version supersedes 4.13.4-4.
 release = { calculation = "manual" }

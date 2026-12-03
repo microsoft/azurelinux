@@ -1,0 +1,58 @@
+--- astral_async_zip-0.0.21/Cargo.toml	2006-07-24T01:21:28+00:00
++++ astral_async_zip-0.0.21/Cargo.toml	2026-09-05T07:56:19.497028+00:00
+@@ -15,7 +15,7 @@
+ version = "0.0.21"
+ authors = ["Harry [hello@majored.pw]"]
+ build = false
+-exclude = ["rustfmt.toml"]
++exclude = ["rustfmt.toml", "/scripts/"]
+ autolib = false
+ autobins = false
+ autoexamples = false
+@@ -80,10 +80,6 @@
+ path = "src/lib.rs"
+ 
+ [[example]]
+-name = "actix_multipart"
+-path = "examples/actix_multipart.rs"
+-
+-[[example]]
+ name = "cli_compress"
+ path = "examples/cli_compress.rs"
+ 
+@@ -135,21 +131,8 @@
+ features = ["compat"]
+ optional = true
+ 
+-[dev-dependencies.actix-multipart]
+-version = "0.7"
+-
+-[dev-dependencies.actix-web]
+-version = "4"
+-
+ [dev-dependencies.anyhow]
+ version = "1"
+-
+-[dev-dependencies.derive_more]
+-version = "2.0"
+-features = [
+-    "display",
+-    "error",
+-]
+ 
+ [dev-dependencies.env_logger]
+ version = "0.11.2"
+@@ -168,13 +151,6 @@
+ version = "0.7"
+ features = ["compat"]
+ 
+-[dev-dependencies.uuid]
+-version = "1"
+-features = [
+-    "v4",
+-    "serde",
+-]
+-
+ [dev-dependencies.zip]
+ version = "8"
+ default-features = false

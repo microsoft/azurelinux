@@ -4,8 +4,8 @@
 %define soversion 6
 
 Name:           assimp
-Version:        6.0.4
-Release: 4%{?dist}
+Version:        6.0.6
+Release: 6%{?dist}
 Summary:        Library to import various 3D model formats into applications
 
 # Assimp is BSD
@@ -34,8 +34,10 @@ Patch2:         %{name}-nozlib.patch
 # Fix HTML_OUTPUT dir in doxyfile
 # Fix installing images from doc/architecture
 Patch3:         %{name}-docs.patch
-# Enable ctest
+# Enable ctest and fix test build
 Patch4:         %{name}-tests.patch
+# https://github.com/assimp/assimp/pull/6885
+Patch5:        CVE-2026-19967.patch
 
 
 BuildRequires:  boost-devel
@@ -81,6 +83,7 @@ Summary: Header files and libraries for assimp
 Requires: %{name}%{?_isa} = %{version}-%{release}
 Requires: poly2tri-devel
 Requires: pugixml-devel
+Requires: zlib-devel
 
 %description devel
 This package contains the header files and libraries
@@ -163,7 +166,7 @@ exclude="utMD5Importer.importBoarMan|utMD5Importer.importBob|utMD2Importer.impor
 %doc Readme.md CREDITS
 %{_bindir}/assimp
 %{_libdir}/libassimp.so.6
-%{_libdir}/libassimp.so.6.0.4
+%{_libdir}/libassimp.so.6.0.6
 
 %files devel
 %{_includedir}/assimp/
@@ -180,6 +183,28 @@ exclude="utMD5Importer.importBoarMan|utMD5Importer.importBob|utMD2Importer.impor
 
 
 %changelog
+* Tue Nov 10 2026 Sandro Mani <manisandro@gmail.com> - 6.0.6-1
+- Update to 6.0.6
+
+* Sun Oct 18 2026 Sandro Mani <manisandro@gmail.com> - 6.0.5-6
+- Backport fixes for CVE-2026-19967,  CVE-2026-19969
+
+* Fri Sep 18 2026 Sandro Mani <manisandro@gmail.com> - 6.0.5-5
+- Add fixes for CVE-2026-14610, CVE-2026-19968, CVE-2026-19999, CVE-2026-14604,
+  CVE-2025-15666
+
+* Wed Jul 15 2026 Fedora Release Engineering <releng@fedoraproject.org> - 6.0.5-4
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_45_Mass_Rebuild
+
+* Thu Jun 04 2026 Python Maint <python-maint@redhat.com> - 6.0.5-3
+- Rebuilt for Python 3.15
+
+* Thu May 14 2026 Scott K Logan <logans@cottsay.net> - 6.0.5-2
+- Add missing dependency from assimp-devel on zlib-devel
+
+* Fri May 01 2026 Sandro Mani <manisandro@gmail.com> - 6.0.5-1
+- Update to 6.0.5
+
 * Tue Jan 27 2026 Sandro Mani <manisandro@gmail.com> - 6.0.4-1
 - Update to 6.0.4
 

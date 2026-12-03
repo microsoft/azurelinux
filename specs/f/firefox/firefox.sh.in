@@ -63,11 +63,11 @@ fi
 MOZ_DIST_BIN="$MOZ_LIB_DIR/firefox"
 MOZ_LANGPACKS_DIR="$MOZ_DIST_BIN/langpacks"
 if [ -d "$HOME/.mozilla" ]; then
-  MOZ_CONFIG_DIR=".mozilla"
+  MOZ_CONFIG_DIR="$HOME/.mozilla"
 else
-  MOZ_CONFIG_DIR=".config/mozilla"
+  MOZ_CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/mozilla"
 fi
-MOZ_EXTENSIONS_PROFILE_DIR="$HOME/$MOZ_CONFIG_DIR/extensions/{ec8030f7-c20a-464f-9b0e-13a3a9e97384}"
+MOZ_EXTENSIONS_PROFILE_DIR="$MOZ_CONFIG_DIR/extensions/{ec8030f7-c20a-464f-9b0e-13a3a9e97384}"
 MOZ_PROGRAM="$MOZ_DIST_BIN/$MOZ_FIREFOX_FILE"
 GETENFORCE_FILE="/usr/sbin/getenforce"
 
@@ -122,7 +122,7 @@ fi
 # (rhbz#1731371)
 if [ $MOZILLA_DOWN -ne 0 ]; then
   if [ -x $GETENFORCE_FILE ] && [ `$GETENFORCE_FILE` != "Disabled" ]; then
-    (restorecon -vr ~/$MOZ_CONFIG_DIR/firefox/*/gmp-widevinecdm/* &)
+    (restorecon -vr $MOZ_CONFIG_DIR/firefox/*/gmp-widevinecdm/* &)
   fi
 fi
 

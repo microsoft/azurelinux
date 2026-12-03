@@ -1,0 +1,5 @@
+# Pin to Fedora f44 tesseract-5.5.5-1 for the nine upstream security advisories fixed in 5.5.5.
+# The f44 spec only bumps Version from the f43 one; 5.5.5 already includes 8a2cc748 (ResizeNoInit fix).
+# https://src.fedoraproject.org/rpms/tesseract/c/94c3c38d83c9656870337f8b8fe64d5dff5c72c2
+[components.tesseract]
+spec = { type = "upstream", upstream-distro = { name = "fedora", version = "44" }, upstream-commit = "94c3c38d83c9656870337f8b8fe64d5dff5c72c2" }

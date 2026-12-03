@@ -1,6 +1,6 @@
-diff -rupN --no-dereference assimp-6.0.4/contrib/zlib/CMakeLists.txt assimp-6.0.4-new/contrib/zlib/CMakeLists.txt
---- assimp-6.0.4/contrib/zlib/CMakeLists.txt	2026-01-24 21:57:37.000000000 +0100
-+++ assimp-6.0.4-new/contrib/zlib/CMakeLists.txt	2026-01-27 13:39:45.210518736 +0100
+diff -rupN --no-dereference assimp-6.0.6/contrib/zlib/CMakeLists.txt assimp-6.0.6-new/contrib/zlib/CMakeLists.txt
+--- assimp-6.0.6/contrib/zlib/CMakeLists.txt	2026-11-09 21:32:25.000000000 +0100
++++ assimp-6.0.6-new/contrib/zlib/CMakeLists.txt	2026-11-13 11:46:44.297473133 +0100
 @@ -196,7 +196,7 @@ if(MINGW)
      set(ZLIB_DLL_SRCS ${CMAKE_CURRENT_BINARY_DIR}/zlib1rc.obj)
  endif(MINGW)

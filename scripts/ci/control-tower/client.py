@@ -1,3 +1,5 @@
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT License.
 """Shared HTTP client for Azure Linux Control Tower scenario calls.
 
 Provides:
@@ -26,6 +28,7 @@ from http import HTTPStatus
 from typing import TYPE_CHECKING, cast
 
 import requests
+from azure.core.exceptions import AzureError
 from azure.identity import AzureCliCredential, AzurePipelinesCredential
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
@@ -33,7 +36,7 @@ from urllib3.util.retry import Retry
 if TYPE_CHECKING:
     from azure.core.credentials import TokenCredential
 
-type JsonValue = None | bool | int | float | str | Sequence[JsonValue] | Mapping[str, JsonValue]
+type JsonValue = bool | int | float | str | Sequence[JsonValue] | Mapping[str, JsonValue] | None
 type JsonObject = dict[str, JsonValue]
 
 # JobStatus values from the Control Tower service
@@ -63,6 +66,17 @@ class TokenHolder:
     """Mutable bearer-token holder so helpers can observe in-place refreshes."""
 
     token: str
+
+
+@dataclass(frozen=True)
+class RequestContext:
+    """Shared transport and authentication state for Control Tower requests."""
+
+    session: requests.Session
+    base_url: str
+    credential: TokenCredential
+    audience: str
+    token_holder: TokenHolder
 
 
 def make_credential() -> TokenCredential:
@@ -120,6 +134,19 @@ def make_session() -> requests.Session:
 def get_token(credential: TokenCredential, audience: str) -> str:
     """Acquire a bearer token for the given audience."""
     return credential.get_token(f"{audience}/.default").token
+
+
+def make_request_context(base_url: str, audience: str) -> RequestContext:
+    """Create shared request state for one Control Tower operation."""
+    credential = make_credential()
+    token_holder = TokenHolder(token=get_token(credential, audience))
+    return RequestContext(
+        session=make_session(),
+        base_url=base_url,
+        credential=credential,
+        audience=audience,
+        token_holder=token_holder,
+    )
 
 
 def _auth_headers(token: str) -> dict[str, str]:
@@ -195,20 +222,17 @@ def format_error(response: requests.Response) -> str:
 
 
 def _request_with_refresh(
-    session: requests.Session,
+    request_context: RequestContext,
     method: str,
     url: str,
-    credential: TokenCredential,
-    audience: str,
-    token_holder: TokenHolder,
     *,
     json_payload: JsonObject | None = None,
 ) -> requests.Response:
     """Issue a request. On a 401, refresh the bearer token once and retry."""
-    response = session.request(
+    response = request_context.session.request(
         method,
         url,
-        headers=_auth_headers(token_holder.token),
+        headers=_auth_headers(request_context.token_holder.token),
         json=json_payload,
         timeout=(10, 60),
     )
@@ -217,11 +241,14 @@ def _request_with_refresh(
             "Bearer token rejected (401) — refreshing and retrying once...",
             flush=True,
         )
-        token_holder.token = get_token(credential, audience)
-        response = session.request(
+        request_context.token_holder.token = get_token(
+            request_context.credential,
+            request_context.audience,
+        )
+        response = request_context.session.request(
             method,
             url,
-            headers=_auth_headers(token_holder.token),
+            headers=_auth_headers(request_context.token_holder.token),
             json=json_payload,
             timeout=(10, 60),
         )
@@ -245,12 +272,8 @@ def _parse_json_object(response: requests.Response, context: str) -> JsonObject:
 
 
 def post_scenario(
-    session: requests.Session,
-    base_url: str,
+    request_context: RequestContext,
     path: str,
-    credential: TokenCredential,
-    audience: str,
-    token_holder: TokenHolder,
     payload: JsonObject,
     *,
     context: str,
@@ -263,14 +286,11 @@ def post_scenario(
     """
     if not path.startswith("/"):
         path = "/" + path
-    url = f"{base_url}{path}"
+    url = f"{request_context.base_url}{path}"
     response = _request_with_refresh(
-        session,
+        request_context,
         "POST",
         url,
-        credential,
-        audience,
-        token_holder,
         json_payload=payload,
     )
     if not response.ok:
@@ -279,19 +299,46 @@ def post_scenario(
 
 
 def get_job_status(
-    session: requests.Session,
-    base_url: str,
-    credential: TokenCredential,
-    audience: str,
-    token_holder: TokenHolder,
+    request_context: RequestContext,
     job_id: str,
 ) -> JsonObject:
     """GET the job status. Refreshes the bearer token on 401 and retries once."""
-    url = f"{base_url}/api/Workflow/jobs/status/{job_id}"
-    response = _request_with_refresh(session, "GET", url, credential, audience, token_holder)
+    url = f"{request_context.base_url}/api/Workflow/jobs/status/{job_id}"
+    response = _request_with_refresh(request_context, "GET", url)
     if not response.ok:
         raise RuntimeError("Control Tower job status request failed.\n" + format_error(response))
     return _parse_json_object(response, "Control Tower job status")
+
+
+def get_koji_task_numbers(
+    request_context: RequestContext,
+    job_id: str,
+) -> tuple[set[int], bool]:
+    """Return assigned Koji task numbers and whether every build task has one."""
+    url = f"{request_context.base_url}/api/Results/jobs/{job_id}/koji"
+    response = _request_with_refresh(request_context, "GET", url)
+    if not response.ok:
+        raise RuntimeError("Control Tower Koji results request failed.\n" + format_error(response))
+    results = _parse_json_object(response, "Control Tower Koji results")
+    tasks = results.get("buildTasks")
+    if not isinstance(tasks, list) or not tasks:
+        return set(), False
+    numbers: set[int] = set()
+    all_assigned = True
+    for task in tasks:
+        if not isinstance(task, dict):
+            all_assigned = False
+            continue
+        koji_info = task.get("kojiInfo")
+        if not isinstance(koji_info, dict):
+            all_assigned = False
+            continue
+        number = koji_info.get("kojiTaskNumber")
+        if not isinstance(number, int) or isinstance(number, bool) or number <= 0:
+            all_assigned = False
+            continue
+        numbers.add(number)
+    return numbers, all_assigned
 
 
 def _summarize_tasks(tasks: object) -> str:
@@ -330,15 +377,14 @@ def _poll_interval_seconds(elapsed_seconds: float) -> int:
 
 
 def poll_until_terminal(
-    session: requests.Session,
-    base_url: str,
-    credential: TokenCredential,
-    audience: str,
-    token_holder: TokenHolder,
+    request_context: RequestContext,
     job_id: str,
     poll_timeout_seconds: int,
 ) -> tuple[JsonObject, bool]:
     """Poll the job status until it reaches a terminal state or the timeout expires.
+
+    Print newly assigned Koji task numbers as they become available. Stop looking
+    once every task has a number or a lookup raises an exception.
 
     Returns ``(last_status_dict, timed_out)``:
       - ``timed_out == False``: the job reached a terminal state, last_status_dict
@@ -351,9 +397,22 @@ def poll_until_terminal(
     deadline = start + poll_timeout_seconds
     previous_status: str | None = None
     job_status_object: JsonObject = {}
+    logged_koji_task_numbers: set[int] = set()
+    koji_task_lookup_complete = False
 
     while True:
-        job_status_object = get_job_status(session, base_url, credential, audience, token_holder, job_id)
+        job_status_object = get_job_status(request_context, job_id)
+        if not koji_task_lookup_complete:
+            try:
+                koji_task_numbers, koji_task_lookup_complete = get_koji_task_numbers(request_context, job_id)
+            except (RuntimeError, requests.RequestException, AzureError) as exc:
+                koji_task_lookup_complete = True
+                print(f"##[error]Failed to get Koji task ID for job {job_id}: {exc}", flush=True)
+            else:
+                new_numbers = koji_task_numbers - logged_koji_task_numbers
+                if new_numbers:
+                    print(f"Job {job_id} Koji task IDs: {new_numbers}", flush=True)
+                    logged_koji_task_numbers.update(new_numbers)
         raw_status = job_status_object.get("status")
         current_status = raw_status if isinstance(raw_status, str) else "Unknown"
         elapsed = int(time.monotonic() - start)

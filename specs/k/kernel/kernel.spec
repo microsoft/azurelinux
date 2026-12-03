@@ -20,9 +20,19 @@
 # When rebuilding without a version change, bump azl_pkgrelease (manual release).
 # This corresponds to upstream Fedora's %{pkgrelease} macro; we use it in the
 # %{specrelease} macro below instead of a hardcoded value.
-%define azl_pkgrelease 2
+%define azl_pkgrelease 1
 # NVIDIA open GPU kernel module version (built as a kmod subpackage).
-%define nvidia_open_version 610.57.04
+%define nvidia_open_version 610.43.02
+%define gdrcopy_version 2.6
+# AZL: MLNX OFED kernel modules (mlnx-ofa_kernel), built as kmod subpackages.
+# ofa_bundle_version/ofa_vendor_release name the MLNX_OFED_SRC bundle (Source6100).
+# ofa_release matches the mlnx-ofa_kernel SRPM inside it: NVIDIA re-spun that
+# SRPM as 0.8.5.1 without renaming the 0.8.5.0 bundle.
+%define ofa_version 26.04
+%define ofa_bundle_version 26.04
+%define ofa_vendor_release 0.8.5.0
+%define ofa_srpm_release 0.8.5.1
+%define ofa_release OFED.%{ofa_bundle_version}.%{ofa_srpm_release}
 
 # All Global changes to build and install go here.
 # Per the below section about __spec_install_pre, any rpm
@@ -200,7 +210,7 @@ Summary: The Linux kernel
 #  the --with-release option overrides this setting.)
 %define debugbuildsenabled 1
 # define buildid .local
-%define specrpmversion 6.18.50
+%define specrpmversion 6.18.64
 %define specversion %{specrpmversion}
 %define patchversion 6.18
 %define pkgrelease %{azl_pkgrelease}
@@ -674,6 +684,8 @@ Provides: installonlypkg(kernel)
 #
 BuildRequires: kmod, bash, coreutils, tar, git-core, which
 BuildRequires: bzip2, xz, findutils, m4, perl-interpreter, perl-Carp, perl-devel, perl-generators, make, diffutils, gawk, %compression
+# AZL: mlnx-ofa_kernel regenerates its compat configure script (autogen.sh).
+BuildRequires: autoconf, automake, libtool
 # Kernel EFI/Compression set by CONFIG_KERNEL_ZSTD
 %ifarch x86_64 aarch64
 BuildRequires: zstd
@@ -1025,6 +1037,19 @@ Source5002: azurelinux-ca-20230216.pem
 Source6000: open-gpu-kernel-modules-%{nvidia_open_version}.tar.gz
 Source6001: kmod-nvidia-open-modprobe.conf
 Source6002: kmod-nvidia-open.inc
+# AZL: lets the nvidia-peermem conftest find the in-tree MLNX OFED build.
+Source6003: nvidia-conftest-allow-mlnx-ofed-kernel-dir.patch
+Source6010: gdrcopy-%{gdrcopy_version}.tar.gz
+Source6011: gdrcopy.inc
+# AZL: MLNX OFED source bundle and kmod include (mlnx-ofa_kernel).
+Source6100: MLNX_OFED_SRC-%{ofa_bundle_version}-%{ofa_vendor_release}.tgz
+Source6101: mlnx-ofa_kernel.inc
+Source6102: kmod-iser.inc
+Source6103: kmod-isert.inc
+Source6104: kmod-mft.inc
+Source6105: kmod-mlnx-nfsrdma.inc
+Source6106: kmod-srp.inc
+Source6107: xpmem.inc
 
 ## Patches needed for building this package
 
@@ -1075,6 +1100,39 @@ AutoProv: yes\
 %global _kmod_phase package
 %global _kmod_name nvidia-open
 %include %{_sourcedir}/kmod-nvidia-open.inc
+
+# AZL: kmod subpackage declarations (mlnx-ofa_kernel)
+%global _kmod_phase package
+%global _kmod_name mlnx-ofa_kernel
+%include %{_sourcedir}/mlnx-ofa_kernel.inc
+
+%global _kmod_phase package
+%global _kmod_name srp
+%include %{_sourcedir}/kmod-srp.inc
+
+%global _kmod_phase package
+%global _kmod_name iser
+%include %{_sourcedir}/kmod-iser.inc
+
+%global _kmod_phase package
+%global _kmod_name isert
+%include %{_sourcedir}/kmod-isert.inc
+
+%global _kmod_phase package
+%global _kmod_name gdrcopy
+%include %{_sourcedir}/gdrcopy.inc
+
+%global _kmod_phase package
+%global _kmod_name mlnx-nfsrdma
+%include %{_sourcedir}/kmod-mlnx-nfsrdma.inc
+
+%global _kmod_phase package
+%global _kmod_name mft
+%include %{_sourcedir}/kmod-mft.inc
+
+%global _kmod_phase package
+%global _kmod_name xpmem
+%include %{_sourcedir}/xpmem.inc
 
 # AZL-KMOD-PACKAGE-ANCHOR — do not remove (kmod overlays chain here)
 %package doc
@@ -2057,6 +2115,39 @@ cd ../..
 %global _kmod_name nvidia-open
 %include %{_sourcedir}/kmod-nvidia-open.inc
 
+# AZL: Prepare kmod subpackage sources (mlnx-ofa_kernel)
+%global _kmod_phase prep
+%global _kmod_name mlnx-ofa_kernel
+%include %{_sourcedir}/mlnx-ofa_kernel.inc
+
+%global _kmod_phase prep
+%global _kmod_name srp
+%include %{_sourcedir}/kmod-srp.inc
+
+%global _kmod_phase prep
+%global _kmod_name iser
+%include %{_sourcedir}/kmod-iser.inc
+
+%global _kmod_phase prep
+%global _kmod_name isert
+%include %{_sourcedir}/kmod-isert.inc
+
+%global _kmod_phase prep
+%global _kmod_name gdrcopy
+%include %{_sourcedir}/gdrcopy.inc
+
+%global _kmod_phase prep
+%global _kmod_name mlnx-nfsrdma
+%include %{_sourcedir}/kmod-mlnx-nfsrdma.inc
+
+%global _kmod_phase prep
+%global _kmod_name mft
+%include %{_sourcedir}/kmod-mft.inc
+
+%global _kmod_phase prep
+%global _kmod_name xpmem
+%include %{_sourcedir}/xpmem.inc
+
 # AZL-KMOD-PREP-ANCHOR — do not remove (kmod overlays chain here)
 %build
 %{log_msg "Start of build stage"}
@@ -2631,9 +2722,11 @@ BuildKernel() {
            --logfile=$(mktemp) \
 	   $KernelUnifiedInitrd
 
+	# AZL: the generic initrd has a passwordless root account and Secure Boot
+	# locks this command line, so disable dracut's emergency shell here.
 	ukify build --linux $(realpath $KernelImage) --initrd $KernelUnifiedInitrd \
 	   --sbat @uki.sbat --os-release @/etc/os-release --uname $KernelVer \
-	   --cmdline 'console=tty0 console=ttyS0' --output $KernelUnifiedImage
+	   --cmdline 'console=tty0 console=ttyS0 rd.shell=0' --output $KernelUnifiedImage
 
 	rm -f $KernelUnifiedInitrd
 
@@ -3132,10 +3225,45 @@ find Documentation -type d | xargs chmod u+w
 %{log_msg "end install docs"}
 %endif
 
+# AZL: Build MLNX OFED before NVIDIA so nvidia-peermem can consume its symbols.
+%global _kmod_phase build
+%global _kmod_name mlnx-ofa_kernel
+%include %{_sourcedir}/mlnx-ofa_kernel.inc
+
 # AZL: Build kmod subpackage modules (nvidia-open)
 %global _kmod_phase build
 %global _kmod_name nvidia-open
 %include %{_sourcedir}/kmod-nvidia-open.inc
+
+%global _kmod_phase build
+%global _kmod_name srp
+%include %{_sourcedir}/kmod-srp.inc
+
+%global _kmod_phase build
+%global _kmod_name iser
+%include %{_sourcedir}/kmod-iser.inc
+
+%global _kmod_phase build
+%global _kmod_name isert
+%include %{_sourcedir}/kmod-isert.inc
+
+# AZL: gdrdrv needs the NVIDIA open-gpu-kernel-modules source tree, so build
+# it after nvidia-open.
+%global _kmod_phase build
+%global _kmod_name gdrcopy
+%include %{_sourcedir}/gdrcopy.inc
+
+%global _kmod_phase build
+%global _kmod_name mlnx-nfsrdma
+%include %{_sourcedir}/kmod-mlnx-nfsrdma.inc
+
+%global _kmod_phase build
+%global _kmod_name mft
+%include %{_sourcedir}/kmod-mft.inc
+
+%global _kmod_phase build
+%global _kmod_name xpmem
+%include %{_sourcedir}/xpmem.inc
 
 # AZL-KMOD-BUILD-ANCHOR — do not remove (kmod overlays chain here)
 
@@ -3639,6 +3767,39 @@ popd
 %global _kmod_phase install
 %global _kmod_name nvidia-open
 %include %{_sourcedir}/kmod-nvidia-open.inc
+
+# AZL: Install kmod subpackage files (mlnx-ofa_kernel)
+%global _kmod_phase install
+%global _kmod_name mlnx-ofa_kernel
+%include %{_sourcedir}/mlnx-ofa_kernel.inc
+
+%global _kmod_phase install
+%global _kmod_name srp
+%include %{_sourcedir}/kmod-srp.inc
+
+%global _kmod_phase install
+%global _kmod_name iser
+%include %{_sourcedir}/kmod-iser.inc
+
+%global _kmod_phase install
+%global _kmod_name isert
+%include %{_sourcedir}/kmod-isert.inc
+
+%global _kmod_phase install
+%global _kmod_name gdrcopy
+%include %{_sourcedir}/gdrcopy.inc
+
+%global _kmod_phase install
+%global _kmod_name mlnx-nfsrdma
+%include %{_sourcedir}/kmod-mlnx-nfsrdma.inc
+
+%global _kmod_phase install
+%global _kmod_name mft
+%include %{_sourcedir}/kmod-mft.inc
+
+%global _kmod_phase install
+%global _kmod_name xpmem
+%include %{_sourcedir}/xpmem.inc
 
 # AZL-KMOD-INSTALL-ANCHOR — do not remove (kmod overlays chain here)
 
@@ -4284,8 +4445,107 @@ fi\
 %global _kmod_name nvidia-open
 %include %{_sourcedir}/kmod-nvidia-open.inc
 
+# AZL: kmod subpackage file lists and scriptlets (mlnx-ofa_kernel)
+%global _kmod_phase files
+%global _kmod_name mlnx-ofa_kernel
+%include %{_sourcedir}/mlnx-ofa_kernel.inc
+
+%global _kmod_phase files
+%global _kmod_name srp
+%include %{_sourcedir}/kmod-srp.inc
+
+%global _kmod_phase files
+%global _kmod_name iser
+%include %{_sourcedir}/kmod-iser.inc
+
+%global _kmod_phase files
+%global _kmod_name isert
+%include %{_sourcedir}/kmod-isert.inc
+
+%global _kmod_phase files
+%global _kmod_name gdrcopy
+%include %{_sourcedir}/gdrcopy.inc
+
+%global _kmod_phase files
+%global _kmod_name mlnx-nfsrdma
+%include %{_sourcedir}/kmod-mlnx-nfsrdma.inc
+
+%global _kmod_phase files
+%global _kmod_name mft
+%include %{_sourcedir}/kmod-mft.inc
+
+%global _kmod_phase files
+%global _kmod_name xpmem
+%include %{_sourcedir}/xpmem.inc
+
 # AZL-KMOD-FILES-ANCHOR — do not remove (kmod overlays chain here)
 %changelog
+* Fri Nov 20 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.64-1.1
+- Update kernel and kernel-headers to 6.18.64.1.
+- Refresh Azure Linux configs for removed SATA and renamed Lenovo WMI symbols.
+- Build ARM64 ACPI TAD in to preserve built-in EFI RTC and boot-time clock initialization.
+
+* Tue Nov 17 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.62-1.1
+- feat(kernel): update kernel and kernel-headers to 6.18.62.1
+
+* Thu Nov 12 2026 Elaheh Dehghani <edehghani@microsoft.com> - 6.18.57-1.12
+- Add XPMEM userspace libraries and kernel module from the MLNX OFED source bundle
+
+* Thu Nov 12 2026 Elaheh Dehghani <edehghani@microsoft.com> - 6.18.57-1.11
+- Add Mellanox Firmware Tools (kernel-mft) kernel modules from the MLNX OFED source bundle
+
+* Thu Nov 12 2026 Elaheh Dehghani <edehghani@microsoft.com> - 6.18.57-1.10
+- Add Mellanox NFS/RDMA kernel modules from the MLNX OFED source bundle
+
+* Thu Nov 12 2026 Elaheh Dehghani <edehghani@microsoft.com> - 6.18.57-1.9
+- Add GDRCopy userspace, development, service, and kernel module packages
+
+* Thu Nov 12 2026 Elaheh Dehghani <edehghani@microsoft.com> - 6.18.57-1.8
+- Add iSER target (iSERT) kernel modules from the MLNX OFED source bundle
+
+* Thu Nov 12 2026 Elaheh Dehghani <edehghani@microsoft.com> - 6.18.57-1.7
+- Add iSER kernel modules from the MLNX OFED source bundle
+
+* Tue Nov 10 2026 Thien Trung Vuong <tvuong@microsoft.com> - 6.18.57-1.6
+- Add rd.shell=0 to the kernel-uki-virt command line to disable the
+  unauthenticated dracut emergency shell
+
+* Mon Nov 09 2026 Elaheh Dehghani <edehghani@microsoft.com> - 6.18.57-1.5
+- Add Mellanox SRP kernel modules from the MLNX OFED source bundle
+
+* Fri Nov 06 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.57-1.4
+- Enable CONFIG_DRM_VGEM=m and CONFIG_USB_TMC=m on x86_64
+- Disable CONFIG_USB_HIDDEV and CONFIG_USB_SERIAL_CH341 on aarch64 to match x86_64
+
+* Thu Nov 05 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.57-1.3
+- Build x86 and ARM64 AES and GHASH implementations into the kernel for early FIPS self-tests
+
+* Sun Nov 01 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.57-1.2
+- Enable CONFIG_BLK_CGROUP_IOLATENCY=y on both architectures
+- Enable CONFIG_HSA_AMD=y, CONFIG_HSA_AMD_SVM=y, and CONFIG_HSA_AMD_P2P=y
+  on x86_64
+- Enable CONFIG_DMI_SYSFS=m on x86_64
+- Disable CONFIG_SECURITY_SMACK, CONFIG_ROSE, CONFIG_SMB_SERVER, and
+  CONFIG_XFS_SUPPORT_V4 on both architectures
+
+* Thu Oct 29 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.57-1.1
+- feat(kernel): update kernel and kernel-headers to 6.18.57.1
+
+* Wed Oct 28 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.50-1.5
+- Build required crypto algorithms and userspace interfaces into both architectures
+- Disable CONFIG_CRYPTO_ECRDSA on both architectures
+
+* Wed Oct 21 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.50-1.4
+- Disable CONFIG_OBJTOOL_WERROR in the x86_64 config while keeping objtool enabled
+
+* Mon Oct 05 2026 Elaheh Dehghani <edehghani@microsoft.com> - 6.18.50-1.3
+- Add mlnx-ofa_kernel
+- Rebuild the initramfs when mlnx-ofa_kernel-modules is installed or removed
+- Build nvidia-peermem against MLNX OFED
+- Ship nvidia-peermem in opt-in kmod-nvidia-open-peermem so the GPU driver
+  does not pull in MLNX OFED
+- Move kmod-nvidia-open to 610.43.02
+
 * Fri Oct 02 2026 Chris Co <chrco@microsoft.com> - 6.18.50-1.2
 - feat(kernel): enable PCIe EDR for DPC
 

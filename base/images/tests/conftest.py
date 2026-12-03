@@ -1,9 +1,10 @@
-# SPDX-License-Identifier: MIT
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT License.
 """Root conftest — fixtures for image validation.
 
 CLI options (``--image-path``, ``--image-ref``, ``--image-name``,
-``--image-type``, ``--capabilities``, ``--workdir``) are registered
-in :mod:`utils.pytest_plugin` (loaded early via entry point).
+``--image-type``, ``--capabilities``, ``--properties``, ``--workdir``)
+are registered in :mod:`utils.pytest_plugin` (loaded early via entry point).
 """
 
 from __future__ import annotations
@@ -50,10 +51,11 @@ from utils.pytest_plugin import (
     derive_image_type_from_capabilities,
     detect_image_type,
     parse_capabilities,
+    parse_properties,
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Callable, Iterator
 
     from python_on_whales import DockerClient
     from utils.types import DiskInfo, PartitionInfo
@@ -81,6 +83,14 @@ def capabilities(request: pytest.FixtureRequest) -> set[str]:
     caps = parse_capabilities(request.config.getoption("--capabilities"))
     logger.info("Capabilities: %s", sorted(caps) if caps else "(none)")
     return caps
+
+
+@pytest.fixture(scope="session")
+def properties(request: pytest.FixtureRequest) -> dict[str, str]:
+    """Image properties from ``--properties``."""
+    props = parse_properties(request.config.getoption("--properties"))
+    logger.info("Properties: %s", props or "(none)")
+    return props
 
 
 @pytest.fixture(scope="session")
@@ -178,12 +188,8 @@ def workdir(request: pytest.FixtureRequest) -> Iterator[Path]:
             )
             cleanup_failed = rc.returncode != 0
         if cleanup_failed:
-            # Fall back to plain rm; if that also fails, log and move on
-            # rather than failing the test session at teardown.
-            try:
-                shutil.rmtree(p, ignore_errors=True)
-            except Exception as exc:  # pragma: no cover
-                logger.warning("Failed to remove work dir %s: %s", p, exc)
+            # Fall back to best-effort cleanup without failing test teardown.
+            shutil.rmtree(p, ignore_errors=True)
 
 
 @pytest.fixture(scope="session")
@@ -307,13 +313,39 @@ def partition_table(disk_info: DiskInfo | None, image_type: str) -> list[Partiti
     return disk_info.partitions
 
 
+@pytest.fixture(scope="session")
+def boot_entry_option_lines(rootfs: Path) -> dict[Path, list[str]]:
+    """Raw kernel option lines keyed by BLS boot entry path."""
+    entries_dirs = (
+        rootfs / "boot" / "loader" / "entries",
+        rootfs / "boot" / "efi" / "loader" / "entries",
+    )
+    entries = sorted(
+        {
+            entry
+            for entries_dir in entries_dirs
+            for entry in entries_dir.glob("*.conf")
+        }
+    )
+    option_lines_by_entry: dict[Path, list[str]] = {}
+    for entry in entries:
+        option_lines: list[str] = []
+        relative_entry = entry.relative_to(rootfs).as_posix()
+        for line in read_text_confined(rootfs, relative_entry).splitlines():
+            fields = line.split(maxsplit=1)
+            if fields and fields[0] == "options":
+                option_lines.append(fields[1] if len(fields) > 1 else "")
+        option_lines_by_entry[entry] = option_lines
+    return option_lines_by_entry
+
+
 # ---------------------------------------------------------------------------
 # Container runtime fixtures
 # ---------------------------------------------------------------------------
 
 
 @pytest.fixture(scope="session")
-def podman_client(image_type: str):
+def podman_client(image_type: str) -> Iterator[DockerClient | None]:
     """Session-scoped python-on-whales Podman client; skips for non-container images."""
     if image_type != "container":
         yield None
@@ -363,7 +395,7 @@ def _effective_image(podman_client: DockerClient, container_image_ref: str, requ
 def running_container(
     podman_client: DockerClient, image_type: str,
     container_image_ref: str | None, request: pytest.FixtureRequest,
-):
+) -> Iterator[ContainerInstance]:
     """Fresh container per test with guaranteed teardown.
 
     If marked with ``@pytest.mark.dockerfile()``, builds a custom
@@ -388,7 +420,10 @@ def running_container(
 
 
 @pytest.fixture
-def container_exec(podman_client: DockerClient, running_container: ContainerInstance):
+def container_exec(
+    podman_client: DockerClient,
+    running_container: ContainerInstance,
+) -> Callable[[list[str]], ContainerExecResult]:
     """Callable to execute commands in the running test container.
 
     Usage::
@@ -398,7 +433,7 @@ def container_exec(podman_client: DockerClient, running_container: ContainerInst
             assert result.exit_code == 0
             assert "hello" in result.output
     """
-    def _exec(command: list[str]):
+    def _exec(command: list[str]) -> ContainerExecResult:
         return exec_in_container(
             podman_client,
             running_container.container_name,
@@ -418,7 +453,7 @@ def container_exec_shell(podman_client: DockerClient, running_container: Contain
             assert result.exit_code == 0
             assert "hello" in result.output
     """
-    def _exec_shell(command: str, *, shell: str = "bash"):
+    def _exec_shell(command: str, *, shell: str = "bash") -> ContainerExecResult:
         return exec_in_container(
             podman_client,
             running_container.container_name,
@@ -442,7 +477,7 @@ def write_file_in_container(container_exec_shell: ExecShell) -> WriteFile:
             assert result.exit_code == 0
     """
 
-    def _write(path: str, content: str):
+    def _write(path: str, content: str) -> ContainerExecResult:
         normalized_content = content.rstrip("\n") + "\n"
         write_cmd = (
             f"printf %s {shlex.quote(normalized_content)} > "
@@ -527,7 +562,7 @@ def wait_for_http(container_exec_shell: ExecShell) -> WaitForHttp:
         delay: float = 1.0,
         connect_timeout: float = 2.0,
         max_time: float = 5.0,
-    ):
+    ) -> ContainerExecResult:
         result = None
         for _ in range(retries):
             result = container_exec_shell(
@@ -570,7 +605,7 @@ def assert_http_server(container_exec_shell: ExecShell, wait_for_http: WaitForHt
         *,
         retries: int = 5,
         delay: float = 1.0,
-    ):
+    ) -> ContainerExecResult:
         start = container_exec_shell(start_command)
         assert start.exit_code == 0, f"failed to start server: {start.output}"
 

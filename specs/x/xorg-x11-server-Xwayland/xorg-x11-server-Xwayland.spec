@@ -11,8 +11,8 @@
 
 Summary:   Xwayland
 Name:      xorg-x11-server-Xwayland
-Version:   24.1.9
-Release:   2%{?gitdate:.%{gitdate}git%{shortcommit}}%{?dist}
+Version:   24.1.15
+Release:   1%{?gitdate:.%{gitdate}git%{shortcommit}}%{?dist}
 
 URL:       http://www.x.org
 %if 0%{?gitdate}
@@ -136,6 +136,46 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/*.desktop
 %{_libdir}/pkgconfig/xwayland.pc
 
 %changelog
+* Tue Nov 10 2026 Olivier Fourdan <ofourdan@redhat.com> - 24.1.15-1
+- Update to xwayland 24.1.15
+  CVE fix for:
+  CVE-2026-109092, CVE-2026-109093, CVE-2026-109904, CVE-2026-109094,
+  CVE-2026-109095, CVE-2026-109096, CVE-2026-109903
+
+* Tue Oct 27 2026 Olivier Fourdan <ofourdan@redhat.com> - 24.1.14-2
+- Backport a couple of fixups from upstream
+
+* Wed Oct 07 2026 Olivier Fourdan <ofourdan@redhat.com> - 24.1.14-1
+- Update to xwayland 24.1.14
+  CVE fix for: CVE-2026-88812, CVE-2026-93515, CVE-2026-93516
+               CVE-2026-93517, CVE-2026-93518, CVE-2026-93519,
+               CVE-2026-93520, CVE-2026-93521, CVE-2026-93522,
+               CVE-2026-93523, CVE-2026-93524, CVE-2026-93536
+
+* Fri Jul 17 2026 Fedora Release Engineering <releng@fedoraproject.org> - 24.1.13-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_45_Mass_Rebuild
+
+* Wed Jul 08 2026 Peter Hutterer <peter.hutterer@redhat.com> - 24.1.13-1
+- Update to xwayland 24.1.13
+  Security fixes for: CVE-2026-55999, CVE-2026-56000
+
+* Sat Jun 13 2026 Yaakov Selkowitz <yselkowi@redhat.com> - 24.1.12-2
+- Rebuilt for openssl 4.0
+
+* Tue Jun 02 2026 Peter Hutterer <peter.hutterer@redhat.com> - 24.1.12-1
+- Update to xwayland 24.1.12
+  Security fixes for: ZDI-CAN-30136, ZDI-CAN-30159, ZDI-CAN-30160,
+                      ZDI-CAN-30161, ZDI-CAN-30163, ZDI-CAN-30164,
+                      ZDI-CAN-30165, ZDI-CAN-30168
+
+* Mon Apr 27 2026 Olivier Fourdan <ofourdan@redhat.com> -  24.1.11-1
+- Update to xwayland 24.1.11
+
+* Tue Apr 14 2026 Olivier Fourdan <ofourdan@redhat.com> -  24.1.10-1
+- Update to xwayland 24.1.10
+- CVE fix for: CVE-2026-33999, CVE-2026-34000, CVE-2026-34001,
+               CVE-2026-34002, CVE-2026-34003
+
 * Sat Jan 17 2026 Fedora Release Engineering <releng@fedoraproject.org> - 24.1.9-2
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_44_Mass_Rebuild
 

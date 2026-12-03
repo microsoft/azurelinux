@@ -1,0 +1,42 @@
+From f941b31cf19ef3614379e78cc6393abecc1ae654 Mon Sep 17 00:00:00 2001
+From: Tomasz Bojanowski <tomasz@bojanowski.me>
+Date: Wed, 25 Nov 2026 21:37:30 +0100
+Subject: [PATCH] command-not-found: Don't recurse when gettext is not in PATH
+
+The non-interactive fallback in command_not_found_handle runs
+"$(gettext PackageKit 'command not found')". If gettext cannot be found
+in PATH, that lookup calls the handler again from the command
+substitution, which takes the same branch and forks again, with nothing
+to stop it. A single missing command in a non-interactive bash is then
+enough to exhaust memory.
+
+Only call gettext if "type -P" finds an executable in PATH, and print
+the untranslated message otherwise. "type -P" does not go through the
+handler and, unlike "command -v", ignores aliases.
+
+Fixes: https://github.com/PackageKit/PackageKit/issues/1000
+Fixes: https://github.com/PackageKit/PackageKit/issues/1026
+---
+ contrib/command-not-found/PackageKit.sh.in | 9 ++++++++-
+ 1 file changed, 8 insertions(+), 1 deletion(-)
+
+diff --git a/contrib/command-not-found/PackageKit.sh.in b/contrib/command-not-found/PackageKit.sh.in
+index ed0391f89..49d26f409 100644
+--- a/contrib/command-not-found/PackageKit.sh.in
++++ b/contrib/command-not-found/PackageKit.sh.in
+@@ -30,7 +30,14 @@ command_not_found_handle () {
+ 		'@LIBEXECDIR@/pk-command-not-found' "$@"
+ 		retval=$?
+ 	elif [[ -n "${BASH_VERSION-}" ]]; then
+-		printf >&2 'bash: %s%s\n' "${1:+$1: }" "$(gettext PackageKit 'command not found')"
++		# gettext may be missing from PATH; running it then would
++		# re-enter this function from the command substitution, forever.
++		# type -P, because command -v also reports aliases
++		if type -P gettext >/dev/null 2>&1; then
++			printf >&2 'bash: %s%s\n' "${1:+$1: }" "$(gettext PackageKit 'command not found')"
++		else
++			printf >&2 'bash: %s%s\n' "${1:+$1: }" 'command not found'
++		fi
+ 	fi
+ 
+ 	# return success or failure

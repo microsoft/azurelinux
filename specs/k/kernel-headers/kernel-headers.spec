@@ -29,8 +29,8 @@
 %define azl_pkgrelease 1
 
 # define buildid .local
-%define specversion 6.18.50
-%define tarfile_release 6.18.50
+%define specversion 6.18.64
+%define tarfile_release 6.18.64
 # This is needed to do merge window version magic
 # This allows pkg_release to have configurable %%{?dist} tag
 %define specrelease %{kextraversion}.%{azl_pkgrelease}%{?buildid}%{?dist}
@@ -122,6 +122,18 @@ done
 %{_prefix}/*-linux-gnu/*
 
 %changelog
+* Fri Nov 20 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.64-1.1
+- Update kernel and kernel-headers to 6.18.64.1.
+
+* Tue Nov 17 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.62-1.1
+- feat(kernel): update kernel and kernel-headers to 6.18.62.1
+
+* Thu Oct 29 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.57-1.1
+- feat(kernel): update kernel and kernel-headers to 6.18.57.1
+
+* Wed Oct 28 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.50-1.5
+- chore(kernel-headers): bump release to stay aligned with kernel spec
+
 * Thu Sep 24 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.50-1.1
 - feat(kernel): update kernel and kernel-headers to 6.18.50.1
 

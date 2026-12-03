@@ -11,24 +11,6 @@
 # distro builds.
 # ============================================================================
 
-# ---- vm-base -----------------------------------------------------------
-
-[images.vm-base]
-description = "VM Base Image"
-definition = { type = "kiwi", path = "AzureLinux.kiwi", profile = "vm-base" }
-architectures = ["x86_64", "aarch64"]
-tests.tests = [
-  { name = "static-image-checks" },
-  { group = "vm-base-functional" },
-  { group = "vm-base-performance" },
-]
-
-[images.vm-base.capabilities]
-machine-bootable = true
-container = false
-systemd = true
-runtime-package-management = true
-
 [images.container-base]
 description = "Container Base Image"
 definition = { type = "kiwi", path = "AzureLinux.kiwi", profile = "core" }
@@ -44,6 +26,9 @@ container = true
 systemd = false
 runtime-package-management = true
 
+[images.container-base.properties]
+openssl-fips-provider = "symcrypt"
+
 [images.container-distroless-minimal]
 description = "Container Distroless Minimal Image"
 definition = { type = "kiwi", path = "AzureLinux.kiwi", profile = "distroless-minimal" }
@@ -55,6 +40,9 @@ machine-bootable = false
 container = true
 systemd = false
 runtime-package-management = false
+
+[images.container-distroless-minimal.properties]
+openssl-fips-provider = "none"
 
 [images.container-distroless-base]
 description = "Container Distroless Base Image"
@@ -68,6 +56,9 @@ container = true
 systemd = false
 runtime-package-management = false
 
+[images.container-distroless-base.properties]
+openssl-fips-provider = "symcrypt"
+
 [images.container-distroless-debug]
 description = "Container Distroless Debug Image"
 definition = { type = "kiwi", path = "AzureLinux.kiwi", profile = "distroless-debug" }
@@ -80,13 +71,152 @@ container = true
 systemd = false
 runtime-package-management = false
 
+[images.container-distroless-debug.properties]
+openssl-fips-provider = "symcrypt"
+
+# ---- single-purpose workload containers ---------------------------------
+#
+# One well-known package (or small package family) per image, defined in
+# containers-workloads.xml. Shared package requirements across these images
+# are hoisted into workload-specific kiwi profiles (e.g. PythonCore) rather
+# than duplicated.
+
+[images.container-busybox]
+description = "Busybox Container Image"
+definition = { type = "kiwi", path = "AzureLinux.kiwi", profile = "busybox-workload" }
+architectures = ["x86_64", "aarch64"]
+tests.tests = [
+    { name = "static-image-checks" },
+    { name = "runtime-container-tests" },
+]
+
+[images.container-busybox.capabilities]
+machine-bootable = false
+container = true
+systemd = false
+runtime-package-management = false
+
+[images.container-busybox.properties]
+openssl-fips-provider = "none"
+
+[images.container-nginx]
+description = "Nginx Container Image"
+definition = { type = "kiwi", path = "AzureLinux.kiwi", profile = "nginx-workload" }
+architectures = ["x86_64", "aarch64"]
+tests.tests = [
+    { name = "static-image-checks" },
+    { name = "runtime-container-tests" },
+]
+
+[images.container-nginx.capabilities]
+machine-bootable = false
+container = true
+systemd = false
+runtime-package-management = false
+
+[images.container-nginx.properties]
+openssl-fips-provider = "symcrypt"
+
+[images.container-postgres]
+description = "PostgreSQL Container Image"
+definition = { type = "kiwi", path = "AzureLinux.kiwi", profile = "postgres-workload" }
+architectures = ["x86_64", "aarch64"]
+tests.tests = [
+    { name = "static-image-checks" },
+    { name = "runtime-container-tests" },
+]
+
+[images.container-postgres.capabilities]
+machine-bootable = false
+container = true
+systemd = false
+runtime-package-management = false
+
+[images.container-postgres.properties]
+openssl-fips-provider = "symcrypt"
+
+[images.container-telegraf]
+description = "Telegraf Container Image"
+definition = { type = "kiwi", path = "AzureLinux.kiwi", profile = "telegraf-workload" }
+architectures = ["x86_64", "aarch64"]
+tests.tests = [
+    { name = "static-image-checks" },
+    { name = "runtime-container-tests" },
+]
+
+[images.container-telegraf.capabilities]
+machine-bootable = false
+container = true
+systemd = false
+runtime-package-management = false
+
+[images.container-telegraf.properties]
+openssl-fips-provider = "symcrypt"
+
+[images.container-python]
+description = "Python Container Image"
+definition = { type = "kiwi", path = "AzureLinux.kiwi", profile = "python-workload" }
+architectures = ["x86_64", "aarch64"]
+tests.tests = [
+    { name = "static-image-checks" },
+    { name = "runtime-container-tests" },
+]
+
+[images.container-python.capabilities]
+machine-bootable = false
+container = true
+systemd = false
+runtime-package-management = false
+
+[images.container-python.properties]
+openssl-fips-provider = "symcrypt"
+
+[images.container-nodejs]
+description = "Node.js Container Image"
+definition = { type = "kiwi", path = "AzureLinux.kiwi", profile = "nodejs-workload" }
+architectures = ["x86_64", "aarch64"]
+tests.tests = [
+    { name = "static-image-checks" },
+    { name = "runtime-container-tests" },
+]
+
+[images.container-nodejs.capabilities]
+machine-bootable = false
+container = true
+systemd = false
+runtime-package-management = false
+
+[images.container-nodejs.properties]
+openssl-fips-provider = "symcrypt"
+
+[images.container-pytorch]
+description = "PyTorch Container Image"
+definition = { type = "kiwi", path = "AzureLinux.kiwi", profile = "pytorch-workload" }
+architectures = ["x86_64", "aarch64"]
+tests.tests = [
+    { name = "static-image-checks" },
+    { name = "runtime-container-tests" },
+]
+
+[images.container-pytorch.capabilities]
+machine-bootable = false
+container = true
+systemd = false
+runtime-package-management = false
+
+[images.container-pytorch.properties]
+openssl-fips-provider = "symcrypt"
+
 # ---- wsl ---------------------------------------------------------------
 
 [images.wsl]
 description = "WSL Image"
 definition = { type = "kiwi", path = "AzureLinux.kiwi", profile = "wsl" }
 architectures = ["x86_64", "aarch64"]
-tests.tests = [{ name = "static-image-checks" }]
+tests.tests = [
+    { name = "static-image-checks" },
+    { name = "wsl-runtime-validation" },
+]
 
 [images.wsl.capabilities]
 machine-bootable = false
@@ -94,6 +224,9 @@ container = false
 systemd = true
 runtime-package-management = true
 wsl = true
+
+[images.wsl.properties]
+openssl-fips-provider = "symcrypt"
 
 [images.vm-iso-installer]
 description = "VM ISO Installer"
@@ -103,6 +236,9 @@ architectures = ["x86_64", "aarch64"]
 
 [images.vm-iso-installer.capabilities]
 installer-media = true
+
+[images.vm-iso-installer.properties]
+openssl-fips-provider = "symcrypt"
 
 [images.minimal-os]
 description = "Minimal OS Image"
@@ -115,6 +251,9 @@ machine-bootable = true
 container = false
 systemd = true
 runtime-package-management = true
+
+[images.minimal-os.properties]
+openssl-fips-provider = "symcrypt"
 
 [images.1p-vm-base-gen1]
 description = "1P VM Base Gen1 Image (BIOS)"
@@ -131,6 +270,28 @@ machine-bootable = true
 container = false
 systemd = true
 runtime-package-management = true
+
+[images.1p-vm-base-gen1.properties]
+openssl-fips-provider = "symcrypt"
+
+[images.1p-vm-base-gen2]
+description = "1P VM Base Gen2 Image (UEFI)"
+definition = { type = "kiwi", path = "AzureLinux.kiwi", profile = "1p-vm-base-gen2" }
+architectures = ["x86_64", "aarch64"]
+tests.tests = [
+  { name = "static-image-checks" },
+  { group = "vm-base-functional" },
+  { group = "vm-base-performance" },
+]
+
+[images.1p-vm-base-gen2.capabilities]
+machine-bootable = true
+container = false
+systemd = true
+runtime-package-management = true
+
+[images.1p-vm-base-gen2.properties]
+openssl-fips-provider = "symcrypt"
 
 [images.1p-vm-base-gen1-fips]
 description = "1P VM Base Gen1 FIPS Image (BIOS)"
@@ -149,6 +310,10 @@ container = false
 systemd = true
 runtime-package-management = true
 fips-enabled = true
+
+[images.1p-vm-base-gen1-fips.properties]
+openssl-fips-provider = "symcrypt"
+
 [images.1p-vm-base-gen2-fips]
 description = "1P VM Base Gen2 FIPS Image (UEFI)"
 definition = { type = "kiwi", path = "AzureLinux.kiwi", profile = "1p-vm-base-gen2-fips" }
@@ -166,6 +331,10 @@ container = false
 systemd = true
 runtime-package-management = true
 fips-enabled = true
+
+[images.1p-vm-base-gen2-fips.properties]
+openssl-fips-provider = "symcrypt"
+
 [images.marketplace-gen2]
 description = "Marketplace Gen2 Image"
 definition = { type = "kiwi", path = "AzureLinux.kiwi", profile = "marketplace-gen2" }
@@ -173,7 +342,10 @@ architectures = ["x86_64", "aarch64"]
 tests.tests = [
   { name = "static-image-checks" },
   { group = "vm-base-functional" },
+  { group = "vm-extension-tests" },
   { group = "vm-base-performance" },
+  { group = "multi-sku-tests", sku-groups = ["multi-sku-amd64", "multi-sku-arm64"] },
+  { group = "multi-sku-nvme-tests", sku-groups = ["multi-sku-nvme"] },
 ]
 
 [images.marketplace-gen2.capabilities]
@@ -181,6 +353,9 @@ machine-bootable = true
 container = false
 systemd = true
 runtime-package-management = true
+
+[images.marketplace-gen2.properties]
+openssl-fips-provider = "symcrypt"
 
 [images.marketplace-gen2-fips]
 description = "Marketplace Gen2 FIPS Image"
@@ -199,3 +374,6 @@ container = false
 systemd = true
 runtime-package-management = true
 fips-enabled = true
+
+[images.marketplace-gen2-fips.properties]
+openssl-fips-provider = "symcrypt"

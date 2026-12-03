@@ -8,8 +8,8 @@
 %global tarball_name %{name}-%{version}
 
 Name: libabigail
-Version: 2.9
-Release: 5%{?dist}
+Version: 2.10
+Release: 8%{?dist}
 Summary: Set of ABI analysis tools
 
 License: Apache-2.0 WITH LLVM-exception
@@ -41,7 +41,6 @@ BuildRequires: python3-koji
 %endif
 BuildRequires: wget
 
-Patch0: tests-drop-PR30329-fixture-entries.patch
 %description
 The libabigail package comprises seven command line utilities:
 abidiff, kmidiff, abipkgdiff, abicompat, abidw, and abilint.
@@ -148,8 +147,8 @@ time make %{?_smp_mflags} check check-self-compare || (cat tests/test-suite.log 
 %if %{with abidb}
 %{_bindir}/abidb
 %endif
-%{_libdir}/libabigail.so.8
-%{_libdir}/libabigail.so.8.0.0
+%{_libdir}/libabigail.so.9
+%{_libdir}/libabigail.so.9.0.0
 %{_libdir}/libabigail/default.abignore
 %doc README AUTHORS ChangeLog
 %license LICENSE.txt license-change-2020.txt
@@ -173,6 +172,10 @@ time make %{?_smp_mflags} check check-self-compare || (cat tests/test-suite.log 
 %endif
 
 %changelog
+* Thu Apr 30 2026 Dodji Seketeli <dodji@redhat.com> - 2.10-1
+- Update to upstream 2.10 tarball
+- Bump to libabigail.so.9.0.0 SONAME
+
 * Thu Nov 06 2025 Dodji Seketeli <dodji@redhat.com> - 2.9-1
 - Update to upstream 2.9 tarball
 - Support new libabigail.so.8.0.0 SONAME

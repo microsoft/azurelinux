@@ -58,7 +58,7 @@
 
 Name:          gdal
 Version:       3.11.5
-Release: 5%{?dist}
+Release: 7%{?dist}
 Summary:       GIS file format library
 License:       MIT
 URL:           http://www.gdal.org
@@ -478,7 +478,7 @@ done
 
 %if 0%{run_tests}
 %check
-# Check section disabled: gcore tests are causing the build POD to be OOM killed.
+# Check section disabled: Disabling checks for initial set of failures.
 exit 0
 
 %ctest || :

@@ -1,0 +1,5 @@
+[components.tzdata]
+# Import Fedora 43's native 2026f packaging instead of overriding its version.
+# Drop this pin once the default snapshot includes this revision.
+# https://src.fedoraproject.org/rpms/tzdata/c/ef2b90dab18424bf734601d8a54b9c42b4e6daa8
+spec = { type = "upstream", upstream-distro = { name = "fedora", version = "43" }, upstream-commit = "ef2b90dab18424bf734601d8a54b9c42b4e6daa8" }

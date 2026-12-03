@@ -1,15 +1,18 @@
 # This spec file has been modified by azldev to include build configuration overlays.
 # Do not edit manually; changes may be overwritten.
 
-%define release_name Four
-# Let's remove this prerelease_name before release, and next time we
-# can use the built-in prerelease logic (based on release number < 1)
-%define prerelease_name Beta
+%define release_name Core
 %define is_evergreen 0
 
 # Define this to 1 for Branched releases prior to RC
 # or 0 for RC and stable releases
-%define is_development 1
+%define is_development 0
+
+%if %{is_development}
+%global release_type development
+%else
+%global release_type stable
+%endif
 
 %define dist_version_major 4
 %define dist_version_minor 0
@@ -32,14 +35,11 @@
 %bcond container 1
 %bcond wsl 1
 
-# TODO(azl): review how this will get resolved
-# ...global dist
-
 Summary:        Azure Linux release files
 Name:           azurelinux-release
 Version:        4.0
 # TODO(azl): Review whether we can move back to autorelease (with conditional -p)
-Release:        31%{?dist}
+Release:        38%{?dist}
 License:        MIT
 URL:            https://aka.ms/azurelinux
 
@@ -67,6 +67,8 @@ Source30:       azurelinux-sshd-cis.conf
 Source31:       60-azurelinux-cis-module-denylist.conf
 Source32:       azurelinux-cis-shell-timeout.sh
 Source33:       00-rsyslog_filecreatemode.conf
+Source34:       azurelinux-cis-umask.sh
+Source35:       90-azurelinux-pwquality.conf
 
 BuildArch:      noarch
 
@@ -229,7 +231,7 @@ Summary:        Package providing the identity for Azure Linux WSL.
 RemovePathPostfixes: .wsl
 Provides:       azurelinux-release-identity = %{version}-%{release}
 Conflicts:      azurelinux-release-identity
-Requires(meta): azurelinux-release-container = %{version}-%{release}
+Requires(meta): azurelinux-release-wsl = %{version}-%{release}
 
 
 %description identity-wsl
@@ -262,8 +264,6 @@ ln -s azurelinux-release %{buildroot}%{_sysconfdir}/system-release
 %define starts_with(str,prefix) (%{expand:%%{lua:print(starts_with(%1, %2) and "1" or "0")}})
 %if %{starts_with "a%{release}" "a0"}
   %global prerelease \ Prerelease
-%elif "0%{?prerelease_name}" != "0"
-  %global prerelease \ %{prerelease_name}
 %endif
 
 # -------------------------------------------------------------------------
@@ -297,11 +297,10 @@ ln -s azurelinux-release %{buildroot}%{_sysconfdir}/system-release
 %global dist_debuginfod_url %{nil}
 # -------------------------------------------------------------------------
 
-# TODO(azl): review; dynamically generate RELEASE_TYPE from release_type macro
 cat <<EOF >os-release
 NAME="%{dist_name}"
 VERSION="%{dist_version} (%{release_name}%{?prerelease})"
-RELEASE_TYPE=development
+RELEASE_TYPE=%{release_type}
 ID=azurelinux
 ID_LIKE=fedora
 VERSION_ID=%{dist_version}
@@ -356,6 +355,9 @@ install -Dm0600 %{SOURCE23} -t %{buildroot}%{_sysconfdir}/ssh/sshd_config.d/
 install -Dm0600 %{SOURCE30} %{buildroot}%{_sysconfdir}/ssh/sshd_config.d/30-azurelinux-cis.conf
 install -Dm0644 %{SOURCE32} %{buildroot}%{_sysconfdir}/profile.d/99-azurelinux-cis-shell-timeout.sh
 install -Dm0644 %{SOURCE33} -t %{buildroot}%{_sysconfdir}/rsyslog.d/
+install -Dm0644 %{SOURCE34} %{buildroot}%{_sysconfdir}/profile.d/99-azurelinux-cis-umask.sh
+install -Dm0644 %{SOURCE31} -t %{buildroot}%{_prefix}/lib/modprobe.d/
+install -Dm0644 %{SOURCE35} -t %{buildroot}%{_sysconfdir}/security/pwquality.conf.d/
 
 install -Dm0644 %{SOURCE25} -t %{buildroot}%{_sysconfdir}/cloud/cloud.cfg.d/
 %endif
@@ -427,9 +429,6 @@ install -Dm0644 %{SOURCE16} -t %{buildroot}%{_prefix}/share/dnf5/libdnf.conf.d/
 
 # Install sysctl configuration
 install -Dm0644 %{SOURCE22} -t %{buildroot}%{_sysctldir}/
-# Install CIS network protocol module policy.
-install -Dm0644 %{SOURCE31} -t %{buildroot}%{_prefix}/lib/modprobe.d/
-
 
 
 # Install CIS privileged-command policy and audit-log lifecycle files.
@@ -437,6 +436,21 @@ install -Dm0440 %{SOURCE26} %{buildroot}%{_sysconfdir}/sudoers.d/10-azurelinux-c
 install -Dm0644 %{SOURCE27} %{buildroot}%{_prefix}/lib/tmpfiles.d/azurelinux-sudo.conf
 install -Dm0644 %{SOURCE28} %{buildroot}%{_sysconfdir}/logrotate.d/azurelinux-sudo
 install -Dm0644 %{SOURCE29} %{buildroot}%{_prefix}/lib/sysusers.d/azurelinux-sugroup.conf
+%check
+check_umask() {
+    initial_umask="$1"
+    expected_umask="$2"
+    actual_umask="$(/bin/sh -c "umask $initial_umask; . %{SOURCE34}; umask")"
+    test "$actual_umask" = "$expected_umask"
+}
+
+grep -Fx 'umask g-w,o-rwx' %{SOURCE34}
+check_umask 0002 0027
+check_umask 0022 0027
+check_umask 0077 0077
+test "$(/bin/sh -c 'umask 0022; . %{SOURCE34}; umask 0077; umask')" = 0077
+
+
 %files common
 %license licenses/LICENSE
 %{_prefix}/lib/azurelinux-release
@@ -463,7 +477,6 @@ install -Dm0644 %{SOURCE29} %{buildroot}%{_prefix}/lib/sysusers.d/azurelinux-sug
 %{_sysconfdir}/swid/swidtags.d
 %{_prefix}/share/dnf5/libdnf.conf.d/20-azurelinux-defaults.conf
 %{_sysctldir}/70-azurelinux-hardening.conf
-%{_prefix}/lib/modprobe.d/60-azurelinux-cis-module-denylist.conf
 %attr(0440,root,root) %config(noreplace) %{_sysconfdir}/sudoers.d/10-azurelinux-cis
 %attr(0644,root,root) %{_prefix}/lib/tmpfiles.d/azurelinux-sudo.conf
 %config(noreplace) %{_sysconfdir}/logrotate.d/azurelinux-sudo
@@ -482,7 +495,10 @@ install -Dm0644 %{SOURCE29} %{buildroot}%{_prefix}/lib/sysusers.d/azurelinux-sug
 %files cloud
 %attr(0600,root,root) %config(noreplace) %{_sysconfdir}/ssh/sshd_config.d/30-azurelinux-cis.conf
 %attr(0644,root,root) %config(noreplace) %{_sysconfdir}/profile.d/99-azurelinux-cis-shell-timeout.sh
+%attr(0644,root,root) %config(noreplace) %{_sysconfdir}/profile.d/99-azurelinux-cis-umask.sh
 %attr(0644,root,root) %config(noreplace) %{_sysconfdir}/rsyslog.d/00-rsyslog_filecreatemode.conf
+%{_prefix}/lib/modprobe.d/60-azurelinux-cis-module-denylist.conf
+%attr(0644,root,root) %config(noreplace) %{_sysconfdir}/security/pwquality.conf.d/90-azurelinux-pwquality.conf
 
 %files identity-cloud
 %{_prefix}/lib/os-release.cloud
@@ -514,6 +530,28 @@ install -Dm0644 %{SOURCE29} %{buildroot}%{_prefix}/lib/sysusers.d/azurelinux-sug
 
 
 %changelog
+* Tue Nov 03 2026 Lynsey Rydberg <lyrydber@microsoft.com> - 4.0-38
+- Configure password complexity for cloud systems
+
+* Tue Nov 03 2026 Tobias Brick <tobiasb@microsoft.com> - 4.0-37
+- Change the Azure Linux 4.0 release name from Four to Core
+
+* Thu Oct 29 2026 Chris Co <chrco@microsoft.com> - 4.0-36
+- Remove Beta branding and identify Azure Linux 4.0 as stable
+
+* Fri Oct 23 2026 Tobias Brick <tobiasb@microsoft.com> - 4.0-35
+- Disable jffs2 in cloud images for CIS 1.1.1.5
+
+* Thu Oct 15 2026 Muhammad Falak R Wani <falakreyaz@gmail.com> - 4.0-34
+- Require azurelinux-release-wsl instead of azurelinux-release-container in identity-wsl
+
+* Wed Oct 14 2026 Lynsey Rydberg <lyrydber@microsoft.com> - 4.0-33
+- Deny usb-storage in cloud images for CIS GRID NIX-00000009
+- Move the CIS module denylist from common to the cloud package
+
+* Mon Oct 05 2026 Tobias Brick <tobiasb@microsoft.com> - 4.0-32
+- Configure secure root and default login-shell umasks for cloud systems
+
 * Thu Sep 24 2026 Tobias Brick <tobiasb@microsoft.com> - 4.0-31
 - Configure secure rsyslog log file creation mode for cloud systems
 

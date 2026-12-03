@@ -15,21 +15,37 @@ release = { calculation = "manual" }
 
 # Azure Linux kernel source tarball (rolling-lts/azl4).
 [[components.kernel.source-files]]
-filename = "kernel-6.18.50.1.tar.gz"
-hash = "ee637a6cf497ee0a3e05de4b49af087921af336f5d0dac2a2feb955e7e1ebd5b531bd5389cca2060a3583e1f2e791382fada30e2fde49b8555cc5da1beb6b63b"
+filename = "kernel-6.18.64.1.tar.gz"
+hash = "ee30627957346f0ad78bfc9a1cf0188d3ce97fefcf3ed9b9991fcdb5e3aad62de7f834edac46d55feb57d7b880ea542aa9a81735fdcc55c6b84b6dbb17d06ae9"
 hash-type = "SHA512"
-origin = { type = "download", uri = "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/azl4/6.18.50.1.tar.gz" }
+origin = { type = "download", uri = "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/azl4/6.18.64.1.tar.gz" }
 replace-upstream = true
 replace-reason = "The local spec vendors the rendered sources manifest; this declaration supplies the download URI for the same pinned source and intentionally replaces the duplicate manifest entry."
 
 # NVIDIA open GPU kernel module source tarball (kmod-nvidia-open subpackage).
 [[components.kernel.source-files]]
-filename = "open-gpu-kernel-modules-610.57.04.tar.gz"
-hash = "08d905b0eff99741cb9fa94109d71d73e477ece2ea888cce206644859ae84b6930ff96cde10c9c6a1dcfaa79d4de7fca2df2a56534b77f3b02c431276365d2c3"
+filename = "open-gpu-kernel-modules-610.43.02.tar.gz"
+hash = "7049f394a7084544fbfea415b5d24c285fe529002cd21fc8b5c81a15468ccf07473b619070997fb04d016d114577d23e69b0a73f8a98e60a1819a07735e50830"
 hash-type = "SHA512"
-origin = { type = "download", uri = "https://github.com/NVIDIA/open-gpu-kernel-modules/archive/refs/tags/610.57.04.tar.gz" }
+origin = { type = "download", uri = "https://github.com/NVIDIA/open-gpu-kernel-modules/archive/refs/tags/610.43.02.tar.gz" }
 replace-upstream = true
 replace-reason = "The local spec vendors the rendered sources manifest; this declaration supplies the download URI for the same pinned source and intentionally replaces the duplicate manifest entry."
+
+# GDRCopy userspace and gdrdrv kernel module sources.
+[[components.kernel.source-files]]
+filename = "gdrcopy-2.6.tar.gz"
+hash = "3653881de4380ecf85d26a93d9e4ce66679001c9901189707fb13cb98f2ff841eb6d67b63784d1e048db7f7c1975052f22fea0f7813233d96fded2bd39031342"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/NVIDIA/gdrcopy/archive/refs/tags/v2.6.tar.gz" }
+
+# Download the NVIDIA MLNX_OFED source bundle. We don't need the entire bundle
+# — only the mlnx-ofa_kernel SRPM (and its inner tarball) inside it — but NVIDIA
+# does not host mlnx-ofa_kernel as a standalone download.
+[[components.kernel.source-files]]
+filename = "MLNX_OFED_SRC-26.04-0.8.5.0.tgz"
+hash = "0a13d0377cb029f322cd29a3b716a2ef499fa16e6a19764e13c7a185eca8c4ad20cf313fad197659e995d3dc6c516459ff74a184159bd2c7b7386bd8978b7ae4"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://linux.mellanox.com/public/repo/doca/3.4.0/SOURCES/mlnx_ofed/MLNX_OFED_SRC-26.04-0.8.5.0.tgz" }
 
 # kABI reference tarballs (Source300/Source301). kABI checking is disabled in
 # Azure Linux, but the spec still declares these sources, so they must be present

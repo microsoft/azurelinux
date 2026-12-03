@@ -50,7 +50,7 @@
 Name:             ghostscript
 Summary:          Interpreter for PostScript language & PDF
 Version:          10.05.1
-Release: 9%{?dist}
+Release: 13%{?dist}
 
 License:          AGPL-3.0-or-later
 
@@ -128,6 +128,14 @@ Patch002: 0001-pdfwrite-avoid-buffer-overrun.patch
 Patch003: 0001-pdfwrite-bounds-check-some-strings.patch
 # https://cgit.ghostscript.com/cgi-bin/cgit.cgi/ghostpdl.git/commit/?id=176cf0188a22
 Patch004: 0001-PDF-OCR-8-bit-device-avoid-overflow.patch
+Patch005: 0001-OpenJPEG-Fix-overreading-bytes-in-some-conditions.patch
+Patch006: 0001-PostScript-interpreter-don-t-permit-local-inside-glo.patch
+Patch007: 0001-graphics-library-Shadings-with-arrays-of-Functions-v.patch
+Patch008: 0001-PostScript-interpreter-procedural-data-sink-filter-d.patch
+Patch009: 0001-pdfwrite-bound-check-control-stack-in-type-1-2-font-.patch
+Patch010: 0001-PS-interpreter-validate-operands-to-.putgstringcopy.patch
+Patch011: 0001-Bug-709573-Disable-the-old-TTF-bytecode-interpreter.patch
+Patch012: 0001-graphcis-library-add-bounds-check.patch
 
 
 # Downstream patches -- these should be always included when doing rebase:
@@ -266,7 +274,9 @@ git add --all --force .
 git commit --all --amend --no-edit > /dev/null
 
 %if %{with pdf2dsc}
-%patch -p1 1
+%autopatch
+%else
+%autopatch -m 2
 %endif
 # ---------------
 
@@ -493,6 +503,18 @@ done
 # =============================================================================
 
 %changelog
+* Wed Nov 25 2026 Zdenek Dohnal <zdohnal@redhat.com> - 10.05.1-8
+- CVE-2026-112922 ghostscript: Out-of-bounds read in ghostscript shade_next_color (fedora#2563297)
+- CVE-2026-110133 ghostscript: Heap buffer overflow in Ghostscript TrueType outliner (fedora#2563298)
+- CVE-2026-125396 ghostscript: Ghostscript: Arbitrary code execution via SAFER sandbox bypass  (fedora#2581641)
+
+* Fri Oct 16 2026 Zdenek Dohnal <zdohnal@redhat.com> - 10.05.1-7
+- CVE-2026-39919 ghostscript: Heap buffer overflow in JPEG 2000 JPXDecode output adapter
+- CVE-2026-101258 ghostscript: ghostscript: -dSAFER sandbox bypass via Type 5 shading OOB write and procedure-stream use-after-free
+  bypass via Type 5 shading OOB write and procedure-stream use-after-free
+- CVE-2026-103226 ghostscript: ghostscript: stack-based buffer overflow
+  in pdfwrite via crafted font data
+
 * Wed Jan 21 2026 Zdenek Dohnal <zdohnal@redhat.com> - 10.05.1-6
 - security fix for CVE-2025-59798, CVE-2025-59799, CVE-2025-59800 (fedora#2431544, fedora#2431548, fedora#2431546)
 

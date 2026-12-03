@@ -38,10 +38,10 @@ Name: ca-certificates
 # to have increasing version numbers. However, the new scheme will work, 
 # because all future versions will start with 2013 or larger.)
 
-Version: 2025.2.80_v9.0.304
+Version: 2026.2.92_v9.0.319
 # for Rawhide, please always use release >= 2
 # for Fedora release branches, please use release < 2 (1.0, 1.1, ...)
-Release: 1.1%{?dist}
+Release: 4%{?dist}
 License: MIT AND GPL-2.0-or-later
 
 URL: https://fedoraproject.org/wiki/CA-Certificates
@@ -65,6 +65,12 @@ Source16: README.pem
 Source17: README.edk2
 Source18: README.src
 Source19: README.etcssl
+Source20: check_certificate_exclusions.py
+Source21: excluded-certificates.json
+
+Patch0: remove-aaa-certificate-services.patch
+Patch1: remove-emsign-ecc-root-ca-g3.patch
+Patch2: remove-emsign-root-cs-ca-g3.patch
 
 BuildArch: noarch
 
@@ -89,6 +95,7 @@ BuildRequires: openssl
 BuildRequires: asciidoc
 BuildRequires: xmlto
 
+Patch3: remove-emsign-roots.patch
 %description
 This package contains the set of CA certificates chosen by the
 Mozilla Foundation for use with the Internet PKI.
@@ -100,11 +107,15 @@ mkdir %{name}/certs
 mkdir %{name}/certs/legacy-default
 mkdir %{name}/certs/legacy-disable
 mkdir %{name}/java
+cp %{SOURCE0} %{name}/certs/certdata.txt
+%patch -P 0 -p0 -d %{name}/certs
+%patch -P 1 -p0 -d %{name}/certs
+%patch -P 2 -p0 -d %{name}/certs
 
+%patch -P 3 -p1 -d %{name}/certs
 %build
 pushd %{name}/certs
  pwd
- cp %{SOURCE0} .
  python3 %{SOURCE4} >c2p.log 2>c2p.err
 popd
 pushd %{name}
@@ -319,6 +330,13 @@ ln -s %{catrustdir}/extracted/pem/tls-ca-bundle.pem \
 ln -s %{catrustdir}/extracted/openssl/%{openssl_format_trust_bundle} \
     $RPM_BUILD_ROOT%{pkidir}/tls/certs/%{openssl_format_trust_bundle}
 
+%check
+# Self-check: intentionally excluded certificates must not be present in the generated stores.
+python3 %{SOURCE20} --policy %{SOURCE21} \
+    %{buildroot}%{_datadir}/pki/ca-trust-source/%{p11_format_bundle} \
+    %{buildroot}%{_datadir}/pki/ca-trust-legacy/%{legacy_default_bundle} \
+    %{buildroot}%{_datadir}/pki/ca-trust-legacy/%{legacy_disable_bundle}
+
 %clean
 /usr/bin/chmod u+w $RPM_BUILD_ROOT%{catrustdir}/extracted/pem/directory-hash
 rm -rf $RPM_BUILD_ROOT
@@ -461,6 +479,58 @@ fi
 %ghost %{catrustdir}/extracted/edk2/cacerts.bin
 
 %changelog
+*Thu Oct 22 2026 Krenželok František <fkrenzel@redhat.com> - 2026.2.92_v9.0.319-2
+- Removing: emSign Root CS CA - G3 from Microsoft Code Signing certificates
+
+*Wed Oct 21 2026 Krenželok František <fkrenzel@redhat.com> - 2026.2.92_v9.0.319-1
+- Update to CKBI 2.92_v9.0.319 from NSS 3.131.1
+  Removing:
+  - emSign Root CA - C1
+  
+  Adding:
+  - Actalis Code Signing ECC Root CA 2025
+  - Actalis Code Signing RSA Root CA 2025
+  - emSign Root CS CA - G2
+  - emSign Root CS CA - G3
+  - IdenTrust Commercial Root Code Signing RSA CA 2
+  - e-Szigno CodeSigning Root CA 2024
+
+*Tue Sep 01 2026 Krenželok František <fkrenzel@redhat.com> - 2026.2.90_v9.0.317-1
+- Update to CKBI 2.90_v9.0.317 from NSS 3.126
+  Removing:
+  - XRamp Global CA Root
+  - ePKI Root Certification Authority
+  - certSIGN ROOT CA
+  - Explicitly Distrust DigiNotar Root CA
+  - CommScope Public Trust ECC Root-01
+  - CommScope Public Trust ECC Root-02
+  - CommScope Public Trust RSA Root-01
+  - CommScope Public Trust RSA Root-02
+  - FIRMAPROFESIONAL CA ROOT-A WEB
+  - SecureSign Root CA12
+  
+  Adding:
+  - OISTE Client Root ECC G1
+  - OISTE Client Root RSA G1
+  - OISTE Server Root ECC G1
+  - OISTE Server Root RSA G1
+  - e-Szigno TLS Root CA 2023
+  - SecureSign Root CA16
+  - SECOM TLS RSA Root CA 2024
+  - SECOM TLS ECC Root CA 2024
+  - SECOM SMIME RSA Root CA 2024
+  - Telia EC Email Root CA v3
+  - Telia EC TLS Root CA v3
+  - Telia RSA Email Root CA v3
+  - Telia RSA TLS Root CA v3
+  - certSIGN
+  - Chunghwa Telecom Co., Ltd.
+  - XRamp Global Certification Authority
+
+* Tue Jan 20 2026 Frantisek Krenzelok <fkrenzel@redhat.com> - 2025.2.80_v9.0.304-1.2
+- update documentation of update-ca-trust.8.txt
+- remove ca-legacy script dependence on /dev/null
+
 * Tue Aug 26 2025 Frantisek Krenzelok <fkrenzel@redhat.com> - 2025.2.80_v9.0.304-1.1
 - Revert the "Dropping of cert.pem file" change to restore legacy CA symlinks
 - https://fedoraproject.org/wiki/Changes/droppingOfCertPemFile

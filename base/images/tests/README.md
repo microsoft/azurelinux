@@ -13,8 +13,8 @@ referenced by each image's `tests.tests` in `base/images/images.toml`
 The standard entry point is:
 
 ```bash
-azldev image build vm-base
-azldev image test  vm-base
+azldev image build 1p-vm-base-gen2
+azldev image test  1p-vm-base-gen2
 
 azldev image build container-base
 azldev image test  container-base
@@ -46,7 +46,7 @@ configuration because the package uses `%config(noreplace)`.
 
 `azldev` creates a per-suite Python venv, installs this directory's
 `pyproject.toml`, and invokes pytest with the right `--image-path`,
-`--image-name`, and `--capabilities` arguments.
+`--image-name`, `--capabilities`, and `--properties` arguments.
 
 ## Test suites
 
@@ -63,32 +63,37 @@ cd base/images/tests
 # Static tests — VM image
 uv run pytest cases/static/ \
     --image-path /path/to/image.raw \
-    --image-name vm-base \
-    --capabilities machine-bootable,systemd,runtime-package-management
+    --image-name 1p-vm-base-gen2 \
+    --capabilities machine-bootable,systemd,runtime-package-management \
+    --properties '{"openssl-fips-provider":"symcrypt","release-channel":"preview"}'
 
 # Static tests — Container image
 uv run pytest cases/static/ \
     --image-path /path/to/image.oci.tar.xz \
     --image-name container-base \
-    --capabilities container,runtime-package-management
+    --capabilities container,runtime-package-management \
+    --properties '{"openssl-fips-provider":"symcrypt"}'
 
 # Static tests — WSL image (plain rootfs tarball)
 uv run pytest cases/static/ \
     --image-path /path/to/image.wsl \
     --image-name wsl \
-    --capabilities systemd,runtime-package-management
+    --capabilities systemd,runtime-package-management \
+    --properties '{"openssl-fips-provider":"symcrypt"}'
 
 # Runtime tests — Container image (requires podman)
 uv run pytest cases/runtime/ \
     --image-path /path/to/image.oci.tar.xz \
     --image-name container-base \
-    --capabilities container,runtime-package-management
+    --capabilities container,runtime-package-management \
+    --properties '{"openssl-fips-provider":"symcrypt"}'
 
 # Runtime tests — from a registry reference
 uv run pytest cases/runtime/ \
-    --image-ref mcr.microsoft.com/azurelinux/base/core:4.0 \
+    --image-ref mcr.microsoft.com/azurelinux/core:4 \
     --image-name container-base \
-    --capabilities container,runtime-package-management
+    --capabilities container,runtime-package-management \
+    --properties '{"openssl-fips-provider":"symcrypt"}'
 ```
 
 Test selection follows standard pytest positional arguments. Tests
@@ -145,9 +150,8 @@ base/images/
         │   ├── test_os_release.py       # Shared: /etc/os-release
         │   ├── test_oci_config.py       # Shared (container): OCI Config.User unset
         │   ├── test_packages.py         # Shared: rpm-db checks (capability-gated)
-        │   ├── vm-base/                 # VM-specific static tests
-        │   │   ├── test_kernel.py
-        │   │   └── test_partitions.py
+        │   ├── test_kernel.py           # Shared: kernel modules/config (require_capability("machine-bootable"))
+        │   ├── test_partitions.py       # Shared: partition layout (require_capability("machine-bootable"))
         │   └── container-base/          # Container-specific static tests
         │       └── test_container.py
         └── runtime/                     # Live container tests (via podman exec)
@@ -168,6 +172,7 @@ base/images/
 | `image_name` | session | `str \| None` | From `--image-name` |
 | `image_type` | session | `str` | `"vm"` or `"container"` (explicit / capabilities / extension) |
 | `capabilities` | session | `set[str]` | Parsed `--capabilities` |
+| `properties` | session | `dict[str, str]` | Parsed JSON object from `--properties` |
 | `workdir` | session | `Path` | Working directory for mounts/extractions |
 | `rootfs` | session | `Path` | Mounted/extracted root filesystem |
 | `oci_image_config` | session | `dict[str, object]` | Parsed `skopeo inspect --config` output (use with `@pytest.mark.require_capability("container")`) |
@@ -176,6 +181,7 @@ base/images/
 | `installed_package_sizes` | session | `dict[str, int]` | Installed RPM name → on-disk size in bytes (`rpm --root`, `%{SIZE}`) |
 | `disk_info` | session | `DiskInfo \| None` | VM only |
 | `partition_table` | session | `list[PartitionInfo]` | VM only — auto-skips on containers |
+| `boot_entry_option_lines` | session | `dict[Path, list[str]]` | BLS boot entry path → raw kernel option lines |
 | `podman_client` | session | `DockerClient \| None` | python-on-whales Podman client; None for non-container images |
 | `container_image_ref` | session | `str \| None` | Loaded image ID (cached); None for non-container |
 | `running_container` | function | `ContainerInstance` | Fresh container per test — auto-skips on VMs |

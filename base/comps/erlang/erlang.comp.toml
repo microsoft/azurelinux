@@ -1,6 +1,10 @@
 # fop (Apache FOP) is not packaged in Azure Linux. It's only needed to build
 # the erlang-doc subpackage (PDF documentation). Disable doc generation.
+
+# Pin to Fedora f43 erlang-26.2.5.21-13 for seven upstream security backports.
+# https://src.fedoraproject.org/rpms/erlang/c/cc89e67c6242a72b290d63f1b226b0353234bc92
 [components.erlang]
+spec = { type = "upstream", upstream-commit = "cc89e67c6242a72b290d63f1b226b0353234bc92" }
 
 [components.erlang.build]
 without = ["doc"]

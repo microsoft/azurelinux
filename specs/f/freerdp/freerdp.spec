@@ -11,29 +11,23 @@
 # or by globally setting:
 #global _opencl 1
 
-# Disable server support in RHEL
-# https://bugzilla.redhat.com/show_bug.cgi?id=1639165
-%if 0%{?fedora} || 0%{?rhel} >= 10
-%global _with_server 1
-%endif
-
 # Force uwac to be static to avoid conflicts with freerdp2
 # FIXME: Disable this once all freerdp2 consumers are ported to freerdp3
 %global _with_static_uwac 1
 
 # Disable unwanted dependencies for RHEL
+# AOM support is disabled because Azure Linux does not ship libaom.
 %{!?rhel:%global _with_openh264 1}
 %{!?rhel:%global _with_sdl_client 1}
 %{!?rhel:%global _with_soxr 1}
-%{!?rhel:%global _with_uriparser 1}
-
-# Disable support for AAD WebView popup since it uses webkit2gtk-4.0
-#global _with_webview 1
+%if 0%{?fedora} || 0%{?rhel} > 10
+%global _with_uriparser 1
+%endif
 
 Name:           freerdp
 Epoch:          2
-Version:        3.22.0
-Release: 6%{?dist}
+Version:        3.34.1
+Release: 12%{?dist}
 Summary:        Free implementation of the Remote Desktop Protocol (RDP)
 
 # The effective license is Apache-2.0 but:
@@ -59,6 +53,7 @@ BuildRequires:  gsm-devel
 BuildRequires:  lame-devel
 BuildRequires:  libicu-devel
 BuildRequires:  libjpeg-turbo-devel
+BuildRequires:  turbojpeg-devel
 BuildRequires:  libX11-devel
 BuildRequires:  libXcursor-devel
 BuildRequires:  libXdamage-devel
@@ -67,38 +62,42 @@ BuildRequires:  libXi-devel
 BuildRequires:  libXinerama-devel
 BuildRequires:  libxkbfile-devel
 BuildRequires:  libXrandr-devel
-%{?_with_server:BuildRequires:  libXtst-devel}
+BuildRequires:  libXtst-devel
 BuildRequires:  libXv-devel
 %{?_with_opencl:BuildRequires: opencl-headers >= 3.0}
 %{?_with_opencl:BuildRequires: ocl-icd-devel}
 %{?_with_openh264:BuildRequires:  pkgconfig(openh264)}
 %{?_with_x264:BuildRequires:  x264-devel}
-%{?_with_server:BuildRequires:  pam-devel}
-BuildRequires:  xmlto
+BuildRequires:  pam-devel
+BuildRequires:  python3-devel
 BuildRequires:  zlib-devel
-BuildRequires:  multilib-rpm-config
+%{!?rhel:BuildRequires:  multilib-rpm-config}
 
 BuildRequires:  cmake(json-c)
 # Packaging error led to cmake files in the wrong place
 # Fixed in https://src.fedoraproject.org/rpms/uriparser/c/1b07302bfc80983fbf84283783370e8338d36429
 %{?_with_uriparser:BuildRequires:  (cmake(uriparser) and uriparser-devel)}
 
+%{?_with_aom:BuildRequires:  pkgconfig(aom)}
 BuildRequires:  pkgconfig(cairo)
 BuildRequires:  pkgconfig(krb5)
 BuildRequires:  pkgconfig(fuse3)
+BuildRequires:  pkgconfig(libcbor)
+BuildRequires:  pkgconfig(libfido2)
 BuildRequires:  pkgconfig(libpcsclite)
 BuildRequires:  pkgconfig(libpulse)
 BuildRequires:  pkgconfig(libsystemd)
 BuildRequires:  pkgconfig(libusb-1.0)
 BuildRequires:  pkgconfig(libwebp)
+%{?_with_aom:BuildRequires:  pkgconfig(libyuv)}
 BuildRequires:  pkgconfig(openssl)
 %{?_with_sdl_client:BuildRequires:  cmake(SDL3)}
 %{?_with_sdl_client:BuildRequires:  cmake(SDL3_image)}
 %{?_with_sdl_client:BuildRequires:  cmake(SDL3_ttf)}
 %{?_with_soxr:BuildRequires:  pkgconfig(soxr)}
+BuildRequires:  pkgconfig(sso-mib)
 BuildRequires:  pkgconfig(wayland-client)
 BuildRequires:  pkgconfig(wayland-scanner)
-%{?_with_webview:BuildRequires:  pkgconfig(webkit2gtk-4.0)}
 BuildRequires:  pkgconfig(xkbcommon)
 
 %{?_with_ffmpeg:
@@ -110,6 +109,9 @@ BuildRequires:  pkgconfig(libswscale)
 Provides:       xfreerdp = %{?epoch}:%{version}-%{release}
 Requires:       %{name}-libs%{?_isa} = %{?epoch}:%{version}-%{release}
 Requires:       libwinpr%{?_isa} = %{?epoch}:%{version}-%{release}
+Requires:       python3
+Requires:       xdg-utils
+Requires:       desktop-file-utils
 
 %description
 The xfreerdp & wlfreerdp Remote Desktop Protocol (RDP) clients from the FreeRDP
@@ -141,7 +143,6 @@ Requires:       cmake >= 3.13
 The %{name}-devel package contains libraries and header files for developing
 applications that use %{name}-libs.
 
-%{?_with_server:
 %package        server
 Summary:        Server support for %{name}
 Requires:       libwinpr%{?_isa} = %{?epoch}:%{version}-%{release}
@@ -150,7 +151,6 @@ Requires:       %{name}-libs%{?_isa} = %{?epoch}:%{version}-%{release}
 %description    server
 The %{name}-server package contains servers which can export a desktop via
 the RDP protocol.
-}
 
 %package -n     libwinpr
 Summary:        Windows Portable Runtime
@@ -175,16 +175,20 @@ developing applications that use %{name}-libwinpr.
 %prep
 %autosetup -p1 -n FreeRDP-%{version}
 
+%py3_shebang_fix client/common/xdg-aad-helper/xdg-aad-helper.py client/common/xdg-aad-helper/freerdp_aad_handler.py
+
 # Rpmlint fixes
 find . -name "*.h" -exec chmod 664 {} \;
 find . -name "*.c" -exec chmod 664 {} \;
 
-%build
+%conf
 %cmake \
     -DBUILD_TESTING=ON \
     -DBUILD_TESTING_NO_H264=ON \
     -DCHANNEL_RDP2TCP=ON \
     -DCHANNEL_RDP2TCP_CLIENT=ON \
+    -DCHANNEL_RDPEWA=ON \
+    -DCHANNEL_RDPEWA_CLIENT=ON \
     -DCMAKE_SKIP_INSTALL_RPATH=ON \
     -DCMAKE_INSTALL_LIBDIR:PATH=%{_lib} \
     -DWITH_ALSA=ON \
@@ -200,6 +204,7 @@ find . -name "*.c" -exec chmod 664 {} \;
     -DWITH_FFMPEG=%{?_with_ffmpeg:ON}%{?!_with_ffmpeg:OFF} \
     -DWITH_FUSE=ON \
     -DWITH_GSM=ON \
+    -DWITH_GFX_AV1=%{?_with_aom:ON}%{?!_with_aom:OFF} \
     -DWITH_IPP=OFF \
     -DWITH_JPEG=ON \
     -DWITH_JSONC_REQUIRED=ON \
@@ -214,12 +219,14 @@ find . -name "*.c" -exec chmod 664 {} \;
     -DWITH_PCSC=ON \
     -DWITH_PKCS11=ON \
     -DWITH_PULSE=ON \
+    -DWITH_RDTK=ON \
     -DWITH_SAMPLE=OFF \
-    -DWITH_SERVER=%{?_with_server:ON}%{?!_with_server:OFF} \
-    -DWITH_SERVER_INTERFACE=%{?_with_server:ON}%{?!_with_server:OFF} \
-    -DWITH_SHADOW_X11=%{?_with_server:ON}%{?!_with_server:OFF} \
-    -DWITH_SHADOW_MAC=%{?_with_server:ON}%{?!_with_server:OFF} \
+    -DWITH_SERVER=ON \
+    -DWITH_SERVER_INTERFACE=ON \
+    -DWITH_SHADOW_X11=ON \
+    -DWITH_SHADOW_MAC=ON \
     -DWITH_SOXR=%{?_with_soxr:ON}%{?!_with_soxr:OFF} \
+    -DWITH_SSO_MIB=ON \
     -DWITH_SWSCALE=%{?_with_ffmpeg:ON}%{?!_with_ffmpeg:OFF} \
     -DWITH_TIMEZONE_COMPILED=OFF \
     -DWITH_TIMEZONE_FROM_FILE=ON \
@@ -227,15 +234,15 @@ find . -name "*.c" -exec chmod 664 {} \;
     -DWITH_VERBOSE_WINPR_ASSERT=OFF \
     -DWITH_VIDEO_FFMPEG=%{?_with_ffmpeg:ON}%{?!_with_ffmpeg:OFF} \
     -DWITH_WAYLAND=ON \
-    -DWITH_WEBVIEW=%{?_with_webview:ON}%{?!_with_webview:OFF} \
     -DWITH_X11=ON \
     -DWITH_XCURSOR=ON \
+    -DWITH_XDG_AAD_AUTH_HELPER=ON \
     -DWITH_XEXT=ON \
     -DWITH_XKBFILE=ON \
     -DWITH_XI=ON \
     -DWITH_XINERAMA=ON \
     -DWITH_XRENDER=ON \
-    -DWITH_XTEST=%{?_with_server:ON}%{?!_with_server:OFF} \
+    -DWITH_XTEST=ON \
     -DWITH_XV=ON \
     -DWITH_ZLIB=ON \
 %ifarch x86_64
@@ -262,6 +269,7 @@ find . -name "*.c" -exec chmod 664 {} \;
     -DWINPR_UTILS_IMAGE_JPEG=ON \
     %{nil}
 
+%build
 %cmake_build
 
 %check
@@ -273,7 +281,9 @@ export CTEST_OUTPUT_ON_FAILURE=1
 
 find %{buildroot} -name "*.a" -delete
 
+%if %{undefined rhel}
 %multilib_fix_c_header --file %{_includedir}/freerdp3/freerdp/build-config.h
+%endif
 
 %files
 %{?_with_sdl_client:
@@ -283,6 +293,8 @@ find %{buildroot} -name "*.a" -delete
 %{_bindir}/winpr-makecert
 %{_bindir}/wlfreerdp
 %{_bindir}/xfreerdp
+%{_libexecdir}/freerdp-aad-handler
+%{_libexecdir}/freerdp-xdg-aad-helper
 %{?_with_sdl_client:
 %{_mandir}/man1/sdl-freerdp.1*
 }
@@ -297,17 +309,16 @@ find %{buildroot} -name "*.a" -delete
 %{_datadir}/FreeRDP/
 %{_libdir}/freerdp3/
 %{_libdir}/libfreerdp-client3.so.*
-%{?_with_server:
 %{_libdir}/libfreerdp-server3.so.*
 %{_libdir}/libfreerdp-server-proxy3.so.*
 %{_libdir}/libfreerdp-shadow3.so.*
 %{_libdir}/libfreerdp-shadow-subsystem3.so.*
-}
 %{_libdir}/libfreerdp3.so.*
 %{?!_with_static_uwac:
 %{_libdir}/libuwac0.so.*
 }
 %{_libdir}/librdtk0.so.*
+%{_mandir}/man7/freerdp.*
 %{_mandir}/man7/wlog.*
 
 %files devel
@@ -318,22 +329,18 @@ find %{buildroot} -name "*.a" -delete
 %{_includedir}/rdtk0/
 %{_libdir}/cmake/FreeRDP3/
 %{_libdir}/cmake/FreeRDP-Client3/
-%{?_with_server:
 %{_libdir}/cmake/FreeRDP-Proxy3/
 %{_libdir}/cmake/FreeRDP-Server3/
 %{_libdir}/cmake/FreeRDP-Shadow3/
-}
 %{?!_with_static_uwac:
 %{_libdir}/cmake/uwac0/
 }
 %{_libdir}/cmake/rdtk0/
 %{_libdir}/libfreerdp-client3.so
-%{?_with_server:
 %{_libdir}/libfreerdp-server3.so
 %{_libdir}/libfreerdp-server-proxy3.so
 %{_libdir}/libfreerdp-shadow3.so
 %{_libdir}/libfreerdp-shadow-subsystem3.so
-}
 %{_libdir}/libfreerdp3.so
 %{?!_with_static_uwac:
 %{_libdir}/libuwac0.so
@@ -341,23 +348,19 @@ find %{buildroot} -name "*.a" -delete
 %{_libdir}/librdtk0.so
 %{_libdir}/pkgconfig/freerdp3.pc
 %{_libdir}/pkgconfig/freerdp-client3.pc
-%{?_with_server:
 %{_libdir}/pkgconfig/freerdp-server3.pc
 %{_libdir}/pkgconfig/freerdp-server-proxy3.pc
 %{_libdir}/pkgconfig/freerdp-shadow3.pc
-}
 %{?!_with_static_uwac:
 %{_libdir}/pkgconfig/uwac0.pc
 }
 %{_libdir}/pkgconfig/rdtk0.pc
 
-%{?_with_server:
 %files server
 %{_bindir}/freerdp-proxy
 %{_bindir}/freerdp-shadow-cli
 %{_mandir}/man1/freerdp-proxy.1*
 %{_mandir}/man1/freerdp-shadow-cli.1*
-}
 
 %files -n libwinpr
 %license LICENSE
@@ -376,6 +379,133 @@ find %{buildroot} -name "*.a" -delete
 %{_libdir}/pkgconfig/winpr-tools3.pc
 
 %changelog
+* Wed Dec 02 2026 Ondrej Holy <oholy@redhat.com> - 2:3.34.1-1
+- Update to 3.34.1
+  Resolves: rhbz#2586129
+
+* Wed Nov 18 2026 Ondrej Holy <oholy@redhat.com> - 2:3.33.1-2
+- Rebuild for libcbor 0.15.0
+
+* Wed Nov 11 2026 Ondrej Holy <oholy@redhat.com> - 2:3.33.1-1
+- Update to 3.33.1
+  Resolves: rhbz#2569312
+
+* Fri Nov 06 2026 Ondrej Holy <oholy@redhat.com> - 2:3.33.0-3
+- Fix build with SDL 3.4.20
+
+* Thu Nov 05 2026 Ondrej Holy <oholy@redhat.com> - 2:3.33.0-2
+- Enable the XDG AAD authentication helper
+  Resolves: rhbz#2520877
+
+* Mon Nov 02 2026 Ondrej Holy <oholy@redhat.com> - 2:3.33.0-1
+- Update to 3.33.0
+  Resolves: rhbz#2565203
+
+* Wed Oct 14 2026 Ondrej Holy <oholy@redhat.com> - 2:3.32.2-1
+- Update to 3.32.2
+  Resolves: rhbz#2549598
+
+* Tue Sep 29 2026 Ondrej Holy <oholy@redhat.com> - 2:3.32.1-1
+- Update to 3.32.1
+  Resolves: rhbz#2542379
+
+* Wed Sep 23 2026 Ondrej Holy <oholy@redhat.com> - 2:3.32.0-1
+- Update to 3.32.0
+  Resolves: rhbz#2539239
+
+* Wed Sep 02 2026 Ondrej Holy <oholy@redhat.com> - 2:3.31.1-1
+- Update to 3.31.1
+  Resolves: rhbz#2527242
+
+* Thu Aug 27 2026 Ondrej Holy <oholy@redhat.com> - 2:3.31.0-1
+- Update to 3.31.0
+  Resolves: rhbz#2524588
+
+* Thu Jul 16 2026 Ondrej Holy <oholy@redhat.com> - 2:3.30.0-1
+- Update to 3.30.0
+  Resolves: rhbz#2501274
+
+* Wed Jul 15 2026 Fedora Release Engineering <releng@fedoraproject.org> - 2:3.29.0-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_45_Mass_Rebuild
+
+* Wed Jul 15 2026 Ondrej Holy <oholy@redhat.com> - 2:3.29.0-1
+- Update to 3.29.0
+  Resolves: rhbz#2499994
+
+* Mon Jul 13 2026 Ondrej Holy <oholy@redhat.com> - 2:3.28.0-1
+- Update to 3.28.0 (CVE-2026-57156, CVE-2026-57157, CVE-2026-57158)
+  Resolves: rhbz#2497324
+
+* Thu Jun 18 2026 Yaakov Selkowitz <yselkowi@redhat.com> - 2:3.27.1-2
+- Rebuilt for openssl 4.0
+
+* Thu Jun 18 2026 Ondrej Holy <oholy@redhat.com> - 2:3.27.1-1
+- Update to 3.27.1 (CVE-2026-55191, CVE-2026-55192, CVE-2026-55193,
+  CVE-2026-55194, CVE-2026-55648, CVE-2026-55827)
+  Resolves: rhbz#2488900
+
+* Fri Jun 12 2026 Yaakov Selkowitz <yselkowi@redhat.com> - 2:3.26.0-8
+- Rebuilt for openssl 4.0
+
+* Mon Jun 08 2026 František Zatloukal <fzatlouk@redhat.com> - 2:3.26.0-7
+- Rebuilt for icu 78.3
+
+* Thu Jun 04 2026 Ondrej Holy <oholy@redhat.com> - 2:3.26.0-6
+- Enable uriparser support on RHEL
+
+* Tue May 26 2026 Yaakov Selkowitz <yselkowi@redhat.com> - 2:3.26.0-5
+- Drop multilib-rpm-config usage on RHEL
+
+* Sun May 10 2026 Neal Gompa <ngompa@fedoraproject.org> - 2:3.26.0-4
+- Enable WebAuthN/FIDO2 passthrough support
+
+* Sun May 10 2026 Shawn W Dunn <sfalken@kalpadesktop.org> - 2:3.26.0-3
+- Drop 0001-add-sso-mib-dependency-to-client-cmake.patch
+
+* Sun May 10 2026 Shawn W Dunn <sfalken@kalpadesktop.org> - 2:3.26.0-2
+- Add 0001-add-sso-mib-dependency-to-client-cmake.patch
+
+* Thu May 07 2026 Ondrej Holy <oholy@redhat.com> - 2:3.26.0-1
+- Update to 3.26.0
+  Resolves: rhbz#2467244
+
+* Tue Apr 28 2026 Yaakov Selkowitz <yselkowi@redhat.com> - 2:3.25.0-2
+- Disable AOM AV1 support on RHEL
+
+* Thu Apr 23 2026 Neal Gompa <ngompa@fedoraproject.org> - 2:3.25.0-1
+- Update to 3.25.0 (CVE-2026-40254)
+  Resolves: rhbz#2461094
+- Enable AV1 support
+
+* Sat Apr 4 2026 Luca Boccassi <luca.boccassi@gmail.com> - 2:3.24.2-2
+- Build with sso-mib support
+
+* Thu Mar 26 2026 Ondrej Holy <oholy@redhat.com> - 2:3.24.2-1
+- Update to 3.24.2 (CVE-2026-33952, CVE-2026-33977, CVE-2026-33982,
+  CVE-2026-33983, CVE-2026-33984, CVE-2026-33985, CVE-2026-33986,
+  CVE-2026-33987, CVE-2026-33995)
+  Resolves: rhbz#2448592
+
+* Tue Mar 17 2026 Adam Williamson <awilliam@redhat.com> - 2:3.24.0-2
+- Backport PR #12484 to fix NTLM auth broken in 3.24.0
+
+* Mon Mar 16 2026 Ondrej Holy <oholy@redhat.com> - 2:3.24.0-1
+- Update to 3.24.0 (CVE-2026-29774, CVE-2026-29775, CVE-2026-29776,
+  CVE-2026-31806, CVE-2026-31883, CVE-2026-31884, CVE-2026-31885,
+  CVE-2026-31897)
+  Resolves: rhbz#2447295, rhbz#2447393, rhbz#2447412, rhbz#2447415
+  Resolves: rhbz#2447417, rhbz#2447419, rhbz#2447423, rhbz#2447428
+  Resolves: rhbz#2447431
+
+* Wed Feb 25 2026 Neal Gompa <ngompa@fedoraproject.org> - 2:3.23.0-1
+- Update to 3.23.0 (CVE-2026-26965, CVE-2026-26955, CVE-2026-26271,
+  CVE-2026-25997, CVE-2026-25959, CVE-2026-25955, CVE-2026-25954,
+  CVE-2026-25953, CVE-2026-25952, CVE-2026-25942, CVE-2026-25941)
+  Resolves: rhbz#2442589
+- Small spec cleanups
+- Enable rdp2tcp channel support
+
+
 * Mon Feb 02 2026 Ondrej Holy <oholy@redhat.com> - 2:3.22.0-1
 - Update to 3.22.0 (CVE-2026-23948, CVE-2026-24682, CVE-2026-24683,
   CVE-2026-24676, CVE-2026-24677, CVE-2026-24678, CVE-2026-24684,

@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT License.
 """Check rendered specs for drift.
 
 Runs inside the render container: compares the committed specs tree against
@@ -21,7 +23,6 @@ from __future__ import annotations
 import argparse
 import difflib
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
@@ -60,7 +61,7 @@ def _resolve_head_blobs(paths: list[str]) -> dict[str, str]:
     for entry in raw.split("\0"):
         if not entry:
             continue
-        # Format: "<mode> <type> <sha>\t<path>"
+        # Format: "<mode> <type> <sha>\t<path>"  # noqa: ERA001 - documents git output
         meta, _, path = entry.partition("\t")
         try:
             _, kind, sha = meta.split(" ")
@@ -90,15 +91,15 @@ def component_from_path(file_path: str, specs_dir: Path) -> str:
     absolute path (azldev's `WithAbsolutePaths` resolves it during config
     dump) while `git diff --name-only` emits repo-relative paths. We use
     `.resolve()` on `specs_dir` to canonicalize that absolute path, and
-    `os.path.abspath` (lexical, does NOT follow symlinks) on `file_path`
+    `Path.absolute` (lexical, does NOT follow symlinks) on `file_path`
     so attacker-controlled symlinks under specs_dir can't escape the
     component-attribution check by resolving outside the tree or to a
     sibling component. The `is_symlink()` branch in `build_content_diffs`
     is the layer that actually refuses to read symlinks; this function
     just needs to label them correctly without crashing.
     """
-    file_abs = os.path.abspath(file_path)
-    specs_abs = str(specs_dir.resolve())
+    file_abs = Path(file_path).absolute()
+    specs_abs = specs_dir.resolve()
     rel = Path(file_abs).relative_to(specs_abs)
     if len(rel.parts) >= 2:  # noqa: PLR2004 - layout is prefix/component
         return rel.parts[1]
@@ -391,6 +392,7 @@ def generate_patch(
 
 
 def main() -> int:
+    """Check rendered specs and write the requested reports."""
     parser = argparse.ArgumentParser(
         description="Check rendered specs for drift. Outputs a JSON report and optional patch."
     )
@@ -429,7 +431,7 @@ def main() -> int:
 
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
-        with open(args.report, "w", encoding="utf-8") as f:
+        with args.report.open("w", encoding="utf-8") as f:
             json.dump(report, f, indent=2)
         print(f"Report written to {args.report}")
 

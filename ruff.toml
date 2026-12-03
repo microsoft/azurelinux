@@ -17,82 +17,32 @@ target-version = "py312"
 [lint]
 select = ["ALL"] # Everything
 ignore = [
-    # Existing repository debt. Remove codes from this baseline as focused
-    # cleanup changes make each rule green.
-    "ANN001",
-    "ANN201",
-    "ANN202",
-    "ANN204",
-    "ARG001",
-    "ARG002",
-    "B007",
-    "B904",
-    "BLE001",
-    "C901",
+    # Intentional repository policy exceptions. Do not add cleanup debt here.
     "COM812", # Conflicts with formatter.
-    "CPY001",
-    "D101",
-    "D102",
-    "D103",
-    "D104",
-    "D105",
-    "D205",
-    "D301",
-    "D401",
-    "E501",
-    "EM101",
-    "EM102",
-    "ERA001",
-    "EXE001",
-    "FBT001",
-    "FBT002",
-    "FBT003",
-    "FURB192",
-    "PERF102",
-    "PERF401",
-    "PLC0415",
-    "PLR0911",
-    "PLR0912",
-    "PLR0913",
-    "PLR0915",
-    "PLR0917",
-    "PLW0603",
-    "PLW1510",
-    "PLW2901",
-    "PTH100",
-    "PTH103",
-    "PTH112",
-    "PTH118",
-    "PTH119",
-    "PTH120",
-    "PTH123",
-    "RUF005",
-    "RUF036",
-    "S101",
-    "S104",
-    "S108",
-    "S110",
-    "S310",
+    "EM101",  # One-use message variables add indirection to short, script-local exceptions.
+    "EM102",  # Inline f-strings keep dynamic exception diagnostics beside their validation logic.
     "S603",   # Check for validation of input to subprocess calls, almost always a false positive
-    "S606",
     "S607",   # Requiring abspath for all binaries used is very restrictive
-    "S608",
-    "SIM102",
-    "SIM105",
-    "SIM108",
-    "SIM113",
     "T201",   # These scripts are fine to use `print` for output
-    "TRY003",
-    "TRY300",
-    "TRY301",
+    "TRY003", # Domain-specific exception classes are excessive for script-local validation errors.
 ]
 
 fixable = ["ALL"]
 
+[lint.flake8-copyright]
+notice-rgx = "(?m)^# Copyright \\(c\\) Microsoft Corporation\\.\\n# Licensed under the MIT License\\.$"
+
 [lint.per-file-ignores]
+"**/test_*.py" = ["S101"]
+"**/*_test.py" = ["S101"]
+# Pytest fixtures and helper modules use assertions as the framework's native
+# expectation mechanism, even when their filenames do not match test patterns.
+"**/tests/**/*.py" = ["S101"]
+
 # The image-test cases are a pytest filesystem hierarchy, not importable
-# packages. Only the sibling utils/ tree is packaged by pyproject.toml.
-"base/images/tests/cases/**/*.py" = ["INP001"]
+# packages, and use the repository-standard SPDX header without a separate
+# copyright line. Only the sibling utils/ tree is packaged by pyproject.toml.
+"base/images/tests/cases/**/*.py" = ["CPY001", "INP001"]
 "base/images/tests/conftest.py" = ["INP001"]
 
 # Helpers under scripts/ci/ are executed directly (python3 path/to/script.py)
@@ -102,7 +52,10 @@ fixable = ["ALL"]
 # These helpers and entry points are likewise used through direct execution
 # with sibling imports rather than as importable packages.
 "scripts/mcps/_mcp_utils.py" = ["INP001"]
+"scripts/mcps/fedora-distgit-mcp.py" = ["INP001"]
 "scripts/repo/_repo_layout.py" = ["INP001"]
+"scripts/repo/_url_utils.py" = ["INP001"]
+"scripts/repo/tests/**/*.py" = ["INP001"]
 
 [lint.isort]
 # Just force this, its better than dealing with a mishmash of modules that have annotations and those that don't

@@ -1,0 +1,4 @@
+# Pin to Fedora f43 ghostscript-10.05.1-8 for three upstream security backports.
+# https://src.fedoraproject.org/rpms/ghostscript/c/8312d2c71982e1249c401bcc3dbf30fcb51f3d5a
+[components.ghostscript]
+spec = { type = "upstream", upstream-commit = "8312d2c71982e1249c401bcc3dbf30fcb51f3d5a" }

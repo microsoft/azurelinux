@@ -26,8 +26,8 @@
 %endif
 
 Name:           %{upstream_name}%{?v2_suffix}
-Version:        2.15.2
-Release: 7%{?dist}
+Version:        2.15.4
+Release: 6%{?dist}
 Summary:        Module metadata manipulation library
 
 # COPYING:      MIT
@@ -43,9 +43,13 @@ URL:            https://github.com/fedora-modularity/libmodulemd
 Source0:        %{url}/releases/download/%{version}/modulemd-%{version}.tar.xz
 Source1:        %{url}/releases/download/%{version}/modulemd-%{version}.tar.xz.asc
 # Key exported from Petr Pisar's keyring
-Source2:        gpgkey-E3F42FCE156830A80358E6E94FD1AEC3365AF7BF.gpg
+Source2:        keyring-10E1B1BC73B4796EE25B9CA42D20EEFCA8895F65.pgp
 
+%if (0%{?rhel} && 0%{?rhel} <= 7)
 BuildRequires:  gnupg2
+%else
+BuildRequires:  openpgpverify
+%endif
 BuildRequires:  meson >= 0.47
 BuildRequires:  pkgconfig
 BuildRequires:  gcc
@@ -81,7 +85,6 @@ more details.
 Summary:        Python 2 bindings for %{name}
 Requires:       %{name}%{?_isa} = %{version}-%{release}
 Requires:       python-gobject-base
-Requires:       python-six
 
 %description -n python2-%{name}
 Python 2 bindings for %{name}.
@@ -93,12 +96,6 @@ Python 2 bindings for %{name}.
 Summary:        Python 3 bindings for %{name}
 Requires:       %{name}%{?_isa} = %{version}-%{release}
 Requires:       python%{python3_pkgversion}-gobject-base
-%if (0%{?rhel} && 0%{?rhel} <= 7)
-# The py3_dist macro on EPEL 7 doesn't work right at the moment
-Requires:       python3.6dist(six)
-%else
-Requires:       %{py3_dist six}
-%endif
 
 %description -n python%{python3_pkgversion}-%{name}
 Python %{python3_pkgversion} bindings for %{name}.
@@ -119,7 +116,11 @@ Development files for %{name}.
 
 
 %prep
+%if (0%{?rhel} && 0%{?rhel} <= 7)
 %{gpgverify} --keyring='%{SOURCE2}' --signature='%{SOURCE1}' --data='%{SOURCE0}'
+%else
+%{openpgpverify} --keyring='%{SOURCE2}' --signature='%{SOURCE1}' --data='%{SOURCE0}'
+%endif
 %autosetup -p1 -n modulemd-%{version}
 
 
@@ -192,6 +193,21 @@ mv %{buildroot}%{_mandir}/man1/modulemd-validator.1 \
 
 
 %changelog
+* Fri Nov 06 2026 Petr Pisar <ppisar@redhat.com> - 2.15.4-1
+- 2.15.4 bump
+
+* Mon Oct 12 2026 Jakub Jelen <jjelen@redhat.com> - 2.15.3-2
+- Verify upstream source signatures with openpgpverify
+
+* Fri Jun 12 2026 Petr Pisar <ppisar@redhat.com> - 2.15.3-1
+- 2.15.3 bump
+
+* Tue Feb 24 2026 Petr Pisar <ppisar@redhat.com> - 2.15.2-6
+- Adapt tests to pygobject 3.55.0 (bug #2440570)
+
+* Wed Jan 14 2026 Petr Pisar <ppisar@redhat.com> - 2.15.2-5
+- Adapt tests to glib2-2.87.0 (bug #2423153)
+
 * Fri Sep 19 2025 Python Maint <python-maint@redhat.com> - 2.15.2-4
 - Rebuilt for Python 3.14.0rc3 bytecode
 

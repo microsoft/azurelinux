@@ -1,0 +1,55 @@
+From 0e623dbd83b93bbbe70ebfe93431b5968e006789 Mon Sep 17 00:00:00 2001
+From: Chris Liddell <chris.liddell@artifex.com>
+Date: Tue, 28 Jul 2026 16:16:35 +0100
+Subject: [PATCH] Bug 709573: Disable the old TTF bytecode interpreter
+
+Pending removal of the code.
+
+It's very old code with many issues, and the instances where we really need
+the bytecode hinting, the font gets handled by Freetype via FAPI.
+---
+ base/gxttfb.c  | 4 ++--
+ base/ttfmain.c | 4 ++--
+ 2 files changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/base/gxttfb.c b/base/gxttfb.c
+index 9e8c7f4e2..a843d88ed 100644
+--- a/base/gxttfb.c
++++ b/base/gxttfb.c
+@@ -1,4 +1,4 @@
+-/* Copyright (C) 2001-2023 Artifex Software, Inc.
++/* Copyright (C) 2001-2026 Artifex Software, Inc.
+    All Rights Reserved.
+ 
+    This software is provided AS-IS with no warranty, either express or
+@@ -753,7 +753,7 @@ int gx_ttf_outline(ttfFont *ttf, gx_ttfReader *r, gs_font_type42 *pfont, int gly
+     /* so that TTC never comes here. */
+     FloatMatrix m1;
+     bool dg;
+-    uint gftt = gs_currentgridfittt(pfont->dir);
++    uint gftt = 2;
+     bool ttin = (gftt & 1);
+     int code;
+     /*	gs_currentgridfittt values (binary) :
+diff --git a/base/ttfmain.c b/base/ttfmain.c
+index 8c084ba71..a8a69cfbe 100644
+--- a/base/ttfmain.c
++++ b/base/ttfmain.c
+@@ -1,4 +1,4 @@
+-/* Copyright (C) 2001-2023 Artifex Software, Inc.
++/* Copyright (C) 2001-2026 Artifex Software, Inc.
+    All Rights Reserved.
+ 
+    This software is provided AS-IS with no warranty, either express or
+@@ -500,7 +500,7 @@ static FontError ttfOutliner__BuildGlyphOutlineAux(ttfOutliner *self, int glyphI
+     ttfSubGlyphUsage *usage = tti->usage + tti->usage_top;
+     const byte *glyph = NULL;
+     int glyph_size;
+-    bool execute_bytecode = true;
++    bool execute_bytecode = false;
+     int nPoints = 0;
+ 
+ retry:
+-- 
+2.56.1
+

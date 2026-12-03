@@ -45,6 +45,13 @@
 %global        chroot_create_directories /dev /run/named %{_localstatedir}/{log,named,tmp} \\\
                                          %{_sysconfdir}/{crypto-policies/back-ends,pki/dnssec-keys,named} \\\
                                          %{_libdir}/bind %{_libdir}/named %{_datadir}/{GeoIP,named} /proc/sys/net/ipv4
+%global        upstream_sources 0 2
+%global        pgp_signature_sources 2
+
+%global        git_commit d0a87358dad598e830664c78349c31cd0eafacbc
+%global        git_short %{sub %git_commit 1 8}
+# git log --format=%ai -1 $COMMIT | tr -d - | cut -d' ' -f1
+%global        git_date 20261003
 
 ## The order of libs is important. See lib/Makefile.in for details
 %define bind_export_libs isc dns isccfg irs
@@ -61,6 +68,10 @@
 
 # Upstream package name
 %global upname bind
+
+# Used on shared libraries, snapshot adds -dev suffix
+%global lib_version 9.18.51
+
 # Epoch is intentionally missing from Provides to be lower than bind package
 %define upname_compat() \
 %if "%{name}" != "%{upname}" \
@@ -88,14 +99,15 @@ License:  MPL-2.0 AND ISC AND MIT AND BSD-3-Clause AND BSD-2-Clause
 #
 # Before rebasing bind, ensure bind-dyndb-ldap is ready to be rebuild and use side-tag with it.
 # Updating just bind will cause freeipa-dns-server package to be uninstallable.
-Version:  9.18.44
-Release: 4%{?dist}
+Version:  %{lib_version}^git%{git_date}.%{git_short}
+Release: 7%{?dist}
 Epoch:    32
 Url:      https://www.isc.org/downloads/bind/
 #
-Source0:  https://downloads.isc.org/isc/bind9/%{version}/%{upname}-%{version}.tar.xz
+%dnl Source0:  https://downloads.isc.org/isc/bind9/%{version}/%{upname}-%{version}.tar.xz
+Source0:  https://gitlab.isc.org/isc-projects/bind9/-/archive/%{git_commit}/bind9-%{git_commit}.tar.bz2
 Source1:  named.sysconfig
-Source2:  https://downloads.isc.org/isc/bind9/%{version}/%{upname}-%{version}.tar.xz.asc
+%dnl Source2:  https://downloads.isc.org/isc/bind9/%{version}/%{upname}-%{version}.tar.xz.asc
 Source3:  named.logrotate
 Source4:  https://www.isc.org/docs/isc-keyblock.asc
 Source16: named.conf
@@ -114,12 +126,12 @@ Source37: named.service
 Source38: named-chroot.service
 Source41: setup-named-chroot.sh
 Source42: generate-rndc-key.sh
-Source43: named.rwtab
 Source44: named-chroot-setup.service
 Source46: named-setup-rndc.service
 Source48: setup-named-softhsm.sh
 Source49: named-chroot.files
 Source50: named.sysusers
+Source51: bind-chroot.tmpfiles.d
 
 # Common patches
 # FIXME: Is this still required?
@@ -145,6 +157,8 @@ Patch32: bind-9.18-partial-additional-records.patch
 Patch33: bind-9.18-dig-idn-input-always.patch
 # downstream only too
 Patch34: bind-9.18-dig-idn-input-always-test.patch
+# Downstream only, required on very long build paths.
+Patch37: bind-9.18-d-unittest-dnstap-relative.patch
 
 %{?systemd_ordering}
 # https://fedoraproject.org/wiki/Changes/RPMSuportForSystemdSysusers
@@ -187,6 +201,7 @@ BuildRequires:  softhsm
 BuildRequires:  perl(Net::DNS) perl(Net::DNS::Nameserver) perl(Time::HiRes) perl(Getopt::Long)
 BuildRequires:  perl(English)
 BuildRequires:  python3-dns
+BuildRequires:  python3-hypothesis
 # manual configuration requires this tool
 BuildRequires:  iproute
 %endif
@@ -336,11 +351,12 @@ in HTML and PDF format.
 %endif
 
 %prep
-%if 0%{?fedora}
+# no signatures for git snapshots
+%if 0%{?fedora} && 0%{?!git_date:1}
 # RHEL does not yet support this verification
 %{gpgverify} --keyring='%{SOURCE4}' --signature='%{SOURCE2}' --data='%{SOURCE0}'
 %endif
-%autosetup -n %{upname}-%{version} -p1
+%autosetup -n bind9-%{git_commit} -p1
 
 # Sparc and s390 arches need to use -fPIE
 %ifarch sparcv9 sparc64 s390 s390x
@@ -674,9 +690,7 @@ done
 
 mkdir -p ${RPM_BUILD_ROOT}%{_tmpfilesdir}
 install -p -m 644 %{SOURCE35} ${RPM_BUILD_ROOT}%{_tmpfilesdir}/named.conf
-
-mkdir -p ${RPM_BUILD_ROOT}%{_sysconfdir}/rwtab.d
-install -p -m 644 %{SOURCE43} ${RPM_BUILD_ROOT}%{_sysconfdir}/rwtab.d/named
+install -p -m 644 %{SOURCE51} ${RPM_BUILD_ROOT}%{_tmpfilesdir}/%{name}-chroot.conf
 
 %post
 %?ldconfig
@@ -771,7 +785,6 @@ fi;
 %config(noreplace) %attr(0644,root,named) %{_sysconfdir}/named.ca
 %config(noreplace) %{_sysconfdir}/logrotate.d/named
 %{_tmpfilesdir}/named.conf
-%{_sysconfdir}/rwtab.d/named
 %{_unitdir}/named.service
 %{_unitdir}/named-setup-rndc.service
 %{_sysusersdir}/named.conf
@@ -827,13 +840,13 @@ fi;
 %dir /run/named
 
 %files libs
-%{_libdir}/libbind9-%{version}*.so
-%{_libdir}/libisccc-%{version}*.so
-%{_libdir}/libns-%{version}*.so
-%{_libdir}/libdns-%{version}*.so
-%{_libdir}/libirs-%{version}*.so
-%{_libdir}/libisc-%{version}*.so
-%{_libdir}/libisccfg-%{version}*.so
+%{_libdir}/libbind9-%{lib_version}*.so
+%{_libdir}/libisccc-%{lib_version}*.so
+%{_libdir}/libns-%{lib_version}*.so
+%{_libdir}/libdns-%{lib_version}*.so
+%{_libdir}/libirs-%{lib_version}*.so
+%{_libdir}/libisc-%{lib_version}*.so
+%{_libdir}/libisccfg-%{lib_version}*.so
 %{!?_licensedir:%global license %%doc}
 %license COPYRIGHT
 
@@ -901,6 +914,7 @@ fi;
 %{_unitdir}/named-chroot.service
 %{_unitdir}/named-chroot-setup.service
 %{_libexecdir}/setup-named-chroot.sh
+%{_tmpfilesdir}/%{name}-chroot.conf
 %defattr(0664,root,named,-)
 %ghost %dev(c,1,3) %verify(not mtime) %{chroot_prefix}/dev/null
 %ghost %dev(c,1,8) %verify(not mtime) %{chroot_prefix}/dev/random
@@ -946,6 +960,33 @@ fi;
 %endif
 
 %changelog
+* Tue Aug 25 2026 Petr Menšík <pemensik@redhat.com> - 32:9.18.50-2
+- Potential wildcard CNAME RPZ policy bypass (CVE-2026-11331)
+- Key Record using PRIVATEDNS algorithm may lead to exit (CVE-2026-10822)
+- Record ordering based unexpected exit with CNAME or DNAME (CVE-2026-12617)
+- Potential memory usage beyond configured limits (CVE-2026-11622)
+- Cache poisoning via label count discrepancy, RRSIG, wildcards (CVE-2026-11721)
+- Incorrect acceptance of NSEC3 records (CVE-2026-10723)
+- Unexpected exit with NSEC and NSEC3 both present (CVE-2026-13204)
+- DNSSEC Validation Bypass via Out-of-Zone NSEC Next Field (CVE-2026-13321)
+
+* Wed Jun 17 2026 Petr Menšík <pemensik@redhat.com> - 32:9.18.50-1
+- Update to 9.18.50 (rhbz#2489833)
+- Remove rwtab files
+
+* Wed May 20 2026 Petr Menšík <pemensik@redhat.com> - 32:9.18.49-1
+- Update to 9.18.49 (rhbz#2480121)
+
+* Tue Apr 07 2026 Petr Menšík <pemensik@redhat.com> - 32:9.18.48-1
+- Update to 9.18.48 (rhbz#2453853)
+
+* Wed Mar 25 2026 Petr Menšík <pemensik@redhat.com> - 32:9.18.47-1
+- Update to 9.18.47 (rhbz#2440561)
+
+* Wed Jan 28 2026 Petr Menšík <pemensik@redhat.com> - 32:9.18.44-2
+- Create /var/named directories for bind-chroot (RHEL-132053)
+- Add forgotten _libdir/named into bind-chroot tmpfiles
+
 * Thu Jan 22 2026 Petr Menšík <pemensik@redhat.com> - 32:9.18.44-1
 - Update to 9.18.44 (rhbz#2431609)
 

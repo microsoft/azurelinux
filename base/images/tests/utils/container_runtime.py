@@ -1,4 +1,5 @@
-# SPDX-License-Identifier: MIT
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT License.
 """Container runtime orchestration using python-on-whales.
 
 Provides utilities for creating running containers with exec access
@@ -19,7 +20,7 @@ from python_on_whales.exceptions import DockerException, NoSuchContainer, NoSuch
 from .tools import NativeTool
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterator, Sequence
     from pathlib import Path
 
 logger = logging.getLogger(__name__)
@@ -34,6 +35,8 @@ PODMAN = NativeTool(
 
 _loaded_image_refs: set[str] = set()
 _built_image_cache: dict[tuple[Path, str], str] = {}
+
+_SLEEP_INFINITY = ("sleep", "infinity")
 
 
 class ContainerExecResult(NamedTuple):
@@ -51,13 +54,17 @@ class ContainerExecResult(NamedTuple):
 class ExecShell(Protocol):
     """Run a shell command string inside a test container."""
 
-    def __call__(self, command: str, *, shell: str = "bash") -> ContainerExecResult: ...
+    def __call__(self, command: str, *, shell: str = "bash") -> ContainerExecResult:
+        """Execute the command with the selected shell."""
+        ...
 
 
 class WriteFile(Protocol):
     """Write file content into a test container (trailing newline normalized)."""
 
-    def __call__(self, path: str, content: str) -> ContainerExecResult: ...
+    def __call__(self, path: str, content: str) -> ContainerExecResult:
+        """Write content to the container path."""
+        ...
 
 
 class WaitForHttp(Protocol):
@@ -71,7 +78,9 @@ class WaitForHttp(Protocol):
         delay: float = 1.0,
         connect_timeout: float = 2.0,
         max_time: float = 5.0,
-    ) -> ContainerExecResult: ...
+    ) -> ContainerExecResult:
+        """Wait for the URL to return a successful response."""
+        ...
 
 
 class AssertHttpServer(Protocol):
@@ -85,7 +94,9 @@ class AssertHttpServer(Protocol):
         *,
         retries: int = 5,
         delay: float = 1.0,
-    ) -> ContainerExecResult: ...
+    ) -> ContainerExecResult:
+        """Start the server and verify its response body."""
+        ...
 
 
 class ContainerInstance(NamedTuple):
@@ -227,23 +238,30 @@ def cleanup_test_images(client: DockerClient) -> None:
                 logger.debug("Image remove skipped (%s): %s", image_ref, exc)
 
 
-def create_container(
+def create_container(  # noqa: PLR0913 - explicit keyword-only options define the test API
     client: DockerClient,
     image_ref: str,
     container_name: str | None = None,
     *,
     networks: list[str] | None = None,
+    command: Sequence[str] | None = _SLEEP_INFINITY,
+    envs: dict[str, str] | None = None,
+    volumes: list[tuple[str, str, str]] | None = None,
 ) -> ContainerInstance:
     """Create and start a container with exec access.
 
     The container runs ``sleep infinity`` to stay alive for the duration
-    of the test, allowing repeated ``exec`` calls.
+    of the test, allowing repeated ``exec`` calls. Pass ``command=None``
+    to run the image's own default command instead.
 
     Args:
         client: Active python-on-whales Podman client.
         image_ref: Image ID or reference to run.
         container_name: Optional name; auto-generated if None.
         networks: Optional networks to attach the container to.
+        command: Command override; ``None`` uses the image's default command.
+        envs: Optional environment variables for the container.
+        volumes: Optional ``(source, destination, options)`` volume mounts.
 
     Returns:
         A ContainerInstance with the container's ID, name, and image ref.
@@ -255,24 +273,27 @@ def create_container(
 
     container = client.container.run(
         image_ref,
-        command=["sleep", "infinity"],
+        command=command if command is not None else (),
         name=container_name,
         detach=True,
+        envs=envs or {},
         networks=networks or [],
+        volumes=volumes or [],
     )
 
-    # Verify the container is running and exec works.
+    # Keep readiness failures inside this boundary so every startup failure
+    # removes the container before propagating to the caller.
     try:
         container.reload()
         if container.state.status != "running":
-            raise ContainerRuntimeError(
+            raise ContainerRuntimeError(  # noqa: TRY301 - cleanup boundary catches readiness failures
                 f"Container {container_name} is not running "
                 f"(status: {container.state.status})"
             )
 
         result = exec_in_container(client, container_name, ["echo", "ready"])
         if result.exit_code != 0:
-            raise ContainerRuntimeError(
+            raise ContainerRuntimeError(  # noqa: TRY301 - cleanup boundary catches readiness failures
                 f"Container exec readiness check failed for {container_name} "
                 f"(exit_code={result.exit_code}, output={result.output!r})"
             )
@@ -281,7 +302,7 @@ def create_container(
         logger.warning("Readiness check failed; removing container %s", container_name)
         try:
             container.remove(force=True)
-        except Exception as cleanup_exc:
+        except (DockerException, OSError) as cleanup_exc:
             logger.warning("Failed to clean up container %s: %s", container_name, cleanup_exc)
         raise
 

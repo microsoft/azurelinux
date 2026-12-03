@@ -1,7 +1,10 @@
 [components.rust]
-# Fedora repo does not host 1.93, which the spec gets pinned to. Fetch
-# spec from a more recent commit to pickup version - 1.94.1.
-spec = { type = "upstream", upstream-distro = { name = "fedora", version = "43"}, upstream-commit = "b431103e3e71d30dda680c95d2f5d4fe50003436" }
+# Version 1.99
+#
+# This is only pinned because our snapshot date is older, this should
+# be removed once our snapshot is later than:
+#   Thu Oct 1 14:48:54 2026 -0500
+spec = { type = "upstream", upstream-distro = { name = "fedora", version = "43"}, upstream-commit = "8b7522feb42d806e636d935ca8b51189fd98cfe9" }
 
 # Brand rustc's --version string as "Azure Linux" instead of "Fedora".
 [[components.rust.overlays]]

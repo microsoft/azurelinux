@@ -128,6 +128,12 @@ For changes that affect RPM output, build and smoke-test the result. Pure docume
 or metadata changes don't require a rebuild. See the [`README.md`](README.md) for
 `azldev` commands.
 
+**Base promotions are an exception to metadata-only changes:** adding a component
+to the Base publishing list must also select it for an official build. Otherwise
+its existing RPMs are not republished. See
+[Package publishing channels](DEVELOPING.md#package-publishing-channels) for the
+explicit bump workflow and publication verification.
+
 Commit-message and TOML checks are managed by pre-commit. Install it and run the
 file-oriented checks used by CI:
 
@@ -150,6 +156,28 @@ pre-commit run commitizen-branch \
   --from-ref origin/4.0 \
   --to-ref HEAD
 ```
+
+### Copilot review before human review
+
+Before requesting human review, make sure the pull request is a mature change
+that you are willing to stand behind. Opening the pull request as a draft and
+using Copilot review to refine it is encouraged, but not required; contributors
+may perform equivalent review and refinement locally.
+
+If Copilot reviews the pull request, triage every actionable Copilot review
+thread before marking the pull request ready for review or directly requesting
+human review:
+
+- If the comment identifies an issue, make the appropriate change and reply with a
+  brief explanation of the resolution before resolving the thread.
+- If no change is appropriate, explain why. Resolve the thread only when the concern
+  has been conclusively addressed.
+- If the comment requires human judgment or warrants additional scrutiny, leave the
+  thread open and explicitly call it out for the human reviewer.
+
+Marking a pull request **ready for review** signals that the author considers the
+change mature. Any remaining unresolved Copilot comments should clearly state what
+human input is needed.
 
 ### Responding to review feedback
 

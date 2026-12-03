@@ -2,7 +2,7 @@
 ## (rpmautospec version 0.8.3)
 ## RPMAUTOSPEC: autorelease, autochangelog
 %define autorelease(e:s:pb:n) %{?-p:0.}%{lua:
-    release_number = 7;
+    release_number = 5;
     base_release_number = tonumber(rpm.expand("%{?-b*}%{!?-b:1}"));
     print(release_number + base_release_number - 1);
 }%{?-e:.%{-e*}}%{?-s:.%{-s*}}%{!?-n:%{?dist}}
@@ -11,8 +11,8 @@
 # This spec file has been modified by azldev to include build configuration overlays.
 # Do not edit manually; changes may be overwritten.
 
-%global commit f1c79c02822848a9bed4315b12c8c8f3761e1296
-%global snapdate 20251025
+%global commit 2c980bb59875b0d32144a71867fbdebb2f77cd20
+%global snapdate 20260802
 
 # We choose not to package the “stb_include” library (stb_include.h) because,
 # during the package review, it was observed that it follows coding practices
@@ -35,7 +35,7 @@ Name:           stb
 # collection is not, and there are no releases. See:
 #   https://github.com/nothings/stb/issues/359
 #   https://github.com/nothings/stb/issues/1101
-%global snapinfo ^%{snapdate}git%{sub %{commit} 1 7}
+%global snapinfo ^%{snapdate}.%{sub %{commit} 1 7}
 Version:        0%{snapinfo}
 Release:        %autorelease
 Summary:        Single-file public domain libraries for C/C++
@@ -225,7 +225,7 @@ Patch:          %{url}/pull/1736.patch
 # Re-crated on top of all of the above patches.
 Patch:          pr-1862.patch
 
-#  Fixes issue #1861 by zero-initializing palette.
+# Fixes issue #1861 by zero-initializing palette.
 # https://github.com/nothings/stb/pull/1863
 #
 # Fixes:
@@ -233,6 +233,23 @@ Patch:          pr-1862.patch
 # Out-of-bounds read in PNG palette expansion
 # https://github.com/nothings/stb/issues/1861
 Patch:          %{url}/pull/1863.patch
+
+# Fix suggested in text of issue:
+# stbi__bmp_load: uninitialized stack memory leak via palette index > biClrUsed
+# https://github.com/nothings/stb/issues/1929
+Patch:          issue-1929.patch
+
+# stb_sprintf: don't write buf[-1] on snprintf(buf, 0, ...) (fixes #1963)
+# https://github.com/nothings/stb/pull/1995
+#
+# Fixes CVE-2026-79516:
+#
+# [SECURITY] stbsp_snprintf with count=0 writes null terminator before buffer
+# https://github.com/nothings/stb/issues/1963
+#
+# Patch rejected upstream without comment, presumably because the PR was
+# drafted with AI/LLM assistance.
+Patch:          %{url}/pull/1995.patch
 
 %global stb_c_lexer_version 0.12
 %global stb_connected_components_version 0.96
@@ -244,7 +261,7 @@ Patch:          %{url}/pull/1863.patch
 %global stb_hexwave_version 0.5
 %global stb_image_version 2.30
 %global stb_image_resize_version 0.97
-%global stb_image_resize2_version 2.17
+%global stb_image_resize2_version 2.18
 %global stb_image_write_version 1.16
 %global stb_include_version 0.2
 %global stb_leakcheck_version 0.6
@@ -733,14 +750,16 @@ Documentation for stb.
 # When upstream says CPPFLAGS, they
 # mean C++ flags, i.e. CXXFLAGS, not “C PreProcessor Flags” as is common in
 # autoconf-influenced projects.
-sed -r -i \
-    -e 's/([[:alpha:]]+FLAGS[[:blank:]]*)=/\1+=/' \
-    -e 's/(\$\(CC\))(.*)-std=[^[:blank:]]+/\$\(CXX\)\2/' \
-    -e 's/CPPFLAGS/CXXFLAGS/' tests/Makefile
+sed --regexp-extended --in-place \
+    --expression='s/([[:alpha:]]+FLAGS[[:blank:]]*)=/\1+=/' \
+    --expression='s/(\$\(CC\))(.*)-std=[^[:blank:]]+/\$\(CXX\)\2/' \
+    --expression='s/CPPFLAGS/CXXFLAGS/' \
+    tests/Makefile
 
 # Add a dummy main(); how does this one work upstream?! Note that omitting
 # parameter names is a C++-ism.
-echo 'int main(int, char *[]) { return 0; }' >> tests/test_cpp_compilation.cpp
+printf '%s\n' 'int main(int, char *[]) { return 0; }' \
+    >> tests/test_cpp_compilation.cpp
 
 # Remove any pre-compiled Windows executables
 find . -type f -name '*.exe' -print -delete
@@ -748,18 +767,19 @@ find . -type f -name '*.exe' -print -delete
 # Remove some unused parts of the source tree that could contribute different
 # (but acceptable) license terms if they were used—just to prove that we do not
 # use them.
-rm -rvf tests/caveview
+rm --recursive --verbose tests/caveview
 find deprecated -type f ! -name 'stb_image_resize.h' -print -delete
 
 %if %{without stb_include}
-sed -r -i '/#include[[:blank:]]+"stb_include.h"/d' tests/test_c_compilation.c
+sed --regexp-extended --in-place \
+    '/#include[[:blank:]]+"stb_include.h"/d' tests/test_c_compilation.c
 %endif
 
 
 %build
 # There is no compiled code to install, since all stb libraries are
 # header-only. We do need to build the tests.
-%make_build -C tests
+%make_build --directory=tests
 
 
 %install
@@ -775,13 +795,14 @@ sed -r -i '/#include[[:blank:]]+"stb_include.h"/d' tests/test_c_compilation.c
 # as a symbolic link to the former. This means most projects can unbundle the
 # library without having to make their own local symlinks or patch their
 # sources.
-install -t '%{buildroot}%{_includedir}/stb' -p -m 0644 -D \
+install -D --preserve-timestamps --mode=0644 \
+    --target='%{buildroot}%{_includedir}/stb' \
     stb_*.h stb_*.c deprecated/stb_image_resize.h
 %if %{without stb_include}
-rm -vf '%{buildroot}%{_includedir}/stb/stb_include.h'
+rm '%{buildroot}%{_includedir}/stb/stb_include.h'
 %endif
 pushd '%{buildroot}%{_includedir}'
-ln -sv stb/stb_*.? .
+ln --symbolic --verbose stb/stb_*.? .
 popd
 
 
@@ -793,8 +814,8 @@ popd
 # do with them.
 
 # We can run image_write_test and confirm the output images are valid.
-rm -vf output
-mkdir -p output
+rm --verbose --force output
+mkdir output
 ./tests/image_write_test
 # We assume that if ImageMagick can read the output images, then they are valid.
 for img in wr6x5_flip.bmp wr6x5_flip.jpg wr6x5_flip.tga wr6x5_regular.hdr \
@@ -810,8 +831,8 @@ while read -r version header
 do
   %{?!with_stb_include:if [ "${header}" = 'stb_include.h' ]; then continue; fi}
   # The minor version may be zero-padded in the header.
-  grep -E "$(
-    echo "${version}" |
+  grep --extended-regexp "$(
+    printf '%s\n' "${version}" |
     sed -r 's/([[:digit:]]+)\.([[:digit:]]+)/\\bv\1\\.0*\2\\b/'
   )" "%{buildroot}%{_includedir}/${header}" >/dev/null
 done <<'EOF'
@@ -1031,6 +1052,37 @@ EOF
 
 %changelog
 ## START: Generated by rpmautospec
+* Wed Oct 07 2026 Dan Streetman <ddstreet@ieee.org> - 0^20260802.2c980bb-5
+- fix: add locally-computed hash for customized tarballs
+
+* Thu Sep 24 2026 Dan Streetman <ddstreet@ieee.org> - 0^20260802.2c980bb-4
+- chore(various): update source tarball customization
+
+* Mon Oct 05 2026 Dan Streetman <ddstreet@ieee.org> - 0^20260802.2c980bb-3
+- chore: update 'lock' files and render changed components
+
+* Thu Sep 10 2026 Benjamin A. Beasley <code@musicinmybrain.net> - 0^20260802.2c980bb-2
+- Patch stb_sprintf: security fix for CVE-2026-79516
+- Fixes RHBZ#2531291; Fixes RHBZ#2531290
+
+* Thu Sep 10 2026 Benjamin A. Beasley <code@musicinmybrain.net> - 0^20260802.2c980bb-1
+- Update to 0^20260802.2c980bb
+
+* Fri Jul 17 2026 Fedora Release Engineering <releng@fedoraproject.org> - 0^20260313git904aa67-4
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_45_Mass_Rebuild
+
+* Sun May 24 2026 Benjamin A. Beasley <code@musicinmybrain.net> - 0^20260313git904aa67-3
+- Use various long options
+
+* Wed Apr 08 2026 Benjamin A. Beasley <code@musicinmybrain.net> - 0^20260313git904aa67-2
+- Fix access/use of uninitialized memory in stb_image
+- This was undefined behavior, and could leak security-relevant information
+  from other data structures. See
+  https://github.com/nothings/stb/issues/1929.
+
+* Fri Mar 13 2026 Benjamin A. Beasley <code@musicinmybrain.net> - 0^20260313git904aa67-1
+- stb_image_resize2 2.18
+
 * Wed Sep 09 2026 Andrew Phelps <anphel@microsoft.com> - 0^20251025gitf1c79c0-7
 - fix(stb): remove prebuilt Win32 demo executable
 

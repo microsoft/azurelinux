@@ -1,7 +1,7 @@
---- libcramjam-0.8.0/Cargo.toml	1970-01-01T00:00:01+00:00
-+++ libcramjam-0.8.0/Cargo.toml	2025-12-16T11:07:58.443154+00:00
-@@ -35,15 +35,6 @@
- strip_include_path_components = 1
+--- libcramjam-0.9.3/Cargo.toml	1970-01-01T00:00:01+00:00
++++ libcramjam-0.9.3/Cargo.toml	2026-10-03T05:52:13.252721+00:00
+@@ -40,15 +40,6 @@
+ subdirectory = "cramjam"
  
  [features]
 -blosc2 = ["blosc2-static"]
@@ -15,35 +15,23 @@
 -]
  brotli = ["dep:brotli"]
  bzip2 = ["dep:bzip2"]
- capi = ["dep:libc"]
-@@ -58,87 +49,39 @@
+ bzip2-pure = []
+@@ -64,33 +55,14 @@
      "deflate",
      "zlib",
  ]
 -deflate = ["deflate-static"]
 +deflate = ["deflate-shared"]
- deflate-shared = [
-     "dep:libdeflate-sys",
-     "dep:flate2",
-     "libdeflate-sys/dynamic",
+ deflate-pure = [
+     "dep:crc32fast",
+     "dep:simd-adler32",
  ]
--deflate-static = [
--    "dep:libdeflate-sys",
--    "dep:flate2",
--]
+ deflate-shared = ["dep:flate2"]
+-deflate-static = ["dep:flate2"]
 -gzip = ["gzip-static"]
 +gzip = ["gzip-shared"]
- gzip-shared = [
-     "dep:libdeflate-sys",
-     "dep:flate2",
-     "libdeflate-sys/dynamic",
-     "deflate-shared",
- ]
--gzip-static = [
--    "dep:libdeflate-sys",
--    "dep:flate2",
--    "deflate-static",
--]
+ gzip-shared = ["deflate-shared"]
+-gzip-static = ["deflate-static"]
 -ideflate = ["isal-static"]
 -ideflate-shared = ["isal-shared"]
 -ideflate-static = ["isal-static"]
@@ -62,6 +50,11 @@
 -izlib-shared = ["isal-shared"]
 -izlib-static = ["isal-static"]
  lz4 = ["dep:lz4"]
+ lz4-pure = []
+ pure-rust = [
+@@ -101,16 +73,7 @@
+     "xz-pure",
+ ]
  snappy = ["dep:snap"]
 -use-system-blosc2 = [
 -    "dep:blosc2-rs",
@@ -74,69 +67,93 @@
 -wasm32-compat = ["blosc2-rs/deactivate-zlib-optim"]
 -xz = ["xz-static"]
 +xz = ["xz-shared"]
- xz-shared = ["dep:xz2"]
+ xz-pure = [
+     "dep:crc32fast",
+     "dep:crc-fast",
+@@ -120,20 +83,15 @@
+     "dep:xz2",
+     "dep:lzma-sys",
+ ]
 -xz-static = [
 -    "dep:xz2",
+-    "dep:lzma-sys",
 -    "xz2/static",
 -]
 -zlib = ["zlib-static"]
 +zlib = ["zlib-shared"]
- zlib-shared = [
-     "dep:libdeflate-sys",
-     "dep:flate2",
-     "libdeflate-sys/dynamic",
-     "deflate-shared",
- ]
--zlib-static = [
--    "dep:libdeflate-sys",
--    "dep:flate2",
--    "deflate-static",
--]
+ zlib-shared = ["deflate-shared"]
+-zlib-static = ["deflate-static"]
  zstd = ["dep:zstd"]
+ zstd-pure = []
  
  [lib]
  name = "libcramjam"
  path = "src/lib.rs"
++crate-type = ["lib", "cdylib"]
+ 
+ [[example]]
+ name = "lz4fast_check"
+@@ -196,26 +154,6 @@
+ path = "tests/backend_contract.rs"
+ 
+ [[test]]
+-name = "corpus_bzip2"
+-path = "tests/corpus_bzip2.rs"
+-
+-[[test]]
+-name = "corpus_deflate"
+-path = "tests/corpus_deflate.rs"
+-
+-[[test]]
+-name = "corpus_lz4"
+-path = "tests/corpus_lz4.rs"
+-
+-[[test]]
+-name = "corpus_xz"
+-path = "tests/corpus_xz.rs"
+-
+-[[test]]
+-name = "corpus_zstd"
+-path = "tests/corpus_zstd.rs"
+-
+-[[test]]
+ name = "cross_impl"
+ path = "tests/cross_impl.rs"
+ 
+@@ -286,11 +224,6 @@
+ path = "benches/zstd_bench.rs"
+ harness = false
+ required-features = ["pure-rust"]
 -
 -[dependencies.blosc2-rs]
 -version = "0.4.0+2.15.2"
 -optional = true
 -default-features = false
-+crate-type = ["lib", "cdylib"]
  
  [dependencies.brotli]
--version = "^7"
-+version = "^8"
- features = [
-     "std",
-     "ffi-api",
-@@ -147,7 +90,7 @@
- default-features = false
+ version = "^8"
+@@ -350,11 +283,7 @@
+ optional = true
  
- [dependencies.bzip2]
+ [dev-dependencies.bzip2]
 -version = ">=0.4,<0.6"
+-
+-[dev-dependencies.criterion]
+-version = "0.5"
+-features = ["html_reports"]
 +version = ">=0.4,<0.7"
- optional = true
  
- [dependencies.flate2]
-@@ -159,7 +102,7 @@
- optional = true
+ [dev-dependencies.flate2]
+ version = "^1"
+@@ -370,11 +299,6 @@
  
- [dependencies.libdeflate-sys]
--version = "<1.20.0"
-+version = "^1"
- optional = true
- 
- [dependencies.lz4]
-@@ -178,11 +121,6 @@
+ [dev-dependencies.zstd]
  version = "^0.13"
- optional = true
- 
+-
 -[target.'cfg(target_pointer_width = "64")'.dependencies.isal-rs]
 -version = "^0.5"
 -optional = true
 -default-features = false
--
- [profile.release]
+ 
+ [profile.profiling]
  opt-level = 3
- lto = "fat"

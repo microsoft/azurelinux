@@ -1,9 +1,6 @@
 # This spec file has been modified by azldev to include build configuration overlays.
 # Do not edit manually; changes may be overwritten.
 
-# All Azure Linux specs with overlays include this macro file, irrespective of whether new macros have been added.
-%{load:%{_sourcedir}/firefox.azl.macros}
-
 # Produce a build suitable for release, i.e. use PGO/LTO. You can turn it off
 # when building locally to reduce build time.
 %global release_build     1
@@ -27,17 +24,7 @@ ExcludeArch: i686
 # as the build is *very* slow.
 %global debug_build       0
 
-# See rhbz#2134527 - Use portal Gtk file dialog
-# Disabled due to various issues now.
-%global use_xdg_file_portal 0
-
-# PipeWire camera is needed for IPU6 camera support in Fedora 41+
-# https://fedoraproject.org/wiki/Changes/IPU6_Camera_support
-%if 0%{?fedora} >= 41
 %global use_pipewire_camera 1
-%else
-%global use_pipewire_camera 0
-%endif
 
 %global system_nss        1
 %global system_libevent   1
@@ -48,15 +35,14 @@ ExcludeArch: i686
 %global enable_replace_malloc 0
 %endif
 
-# wasi_sdk 25 is not compatible with llvm 18
-%if 0%{?fedora} <= 40
+%if !%{release_build}
   %bcond wasi_sdk 0
 %else
-  %ifarch s390x
-    %bcond wasi_sdk 0
-  %else
-    %bcond wasi_sdk 1
-  %endif
+%ifarch s390x
+  %bcond wasi_sdk 0
+%else
+  %bcond wasi_sdk 1
+%endif
 %endif
 
 %bcond build_with_clang 0
@@ -66,16 +52,13 @@ ExcludeArch: i686
 %global toolchain gcc
 %endif
 
-%global gnome_shell_search_provider 0
-%if 0%{?fedora} >= 40
 %global gnome_shell_search_provider 1
-%endif
 
 # Temporary disabled due to
 # https://bugzilla.redhat.com/show_bug.cgi?id=1951606
 %global enable_mozilla_crashreporter 0
 %ifarch x86_64 %{ix86}
-%global enable_mozilla_crashreporter 0
+%global enable_mozilla_crashreporter 1
 %endif
 %if %{build_with_asan}
 %global enable_mozilla_crashreporter 0
@@ -97,8 +80,12 @@ ExcludeArch: i686
 %global system_webp       1
 %global system_drm        1
 %global system_gbm        1
+%if 0%{?fedora} > 43 || 0%{?rhel} > 10
 %global system_pipewire   1
-%global build_tests       0
+%else
+%global system_pipewire   0
+%endif
+%global build_tests       1
 # Bundled cbindgen makes build slow.
 # Enable only if system cbindgen is not available.
 %if 0%{?rhel}
@@ -114,7 +101,7 @@ ExcludeArch: i686
 %global build_with_pgo    0
 %ifarch x86_64
 %if %{release_build}
-%global build_with_pgo    0
+%global build_with_pgo    1
 %endif
 %endif
 %if 0%{?flatpak}
@@ -159,9 +146,9 @@ ExcludeArch: i686
 %endif
 
 %if %{?system_nss}
-%global nspr_version 4.37
+%global nspr_version 4.38.2
 %global nspr_build_version %{nspr_version}
-%global nss_version 3.119
+%global nss_version 3.133
 %global nss_build_version %{nss_version}
 %endif
 
@@ -205,18 +192,19 @@ ExcludeArch: i686
 
 Summary:        Mozilla Firefox Web browser
 Name:           firefox
-Version:        148.0
-Release: %[1 + %{azl_release}]%{?pre_tag}%{?dist}
+Version:        161.0
+Release: 17%{?dist}
 URL:            https://www.mozilla.org/firefox/
 # Automatically converted from old format: MPLv1.1 or GPLv2+ or LGPLv2+ - review is highly recommended.
 License:        LicenseRef-Callaway-MPLv1.1 OR GPL-2.0-or-later OR LicenseRef-Callaway-LGPLv2+
 Source0:        https://archive.mozilla.org/pub/firefox/releases/%{version}%{?pre_version}/source/firefox-%{version}%{?pre_version}.source.tar.xz
 %if %{with langpacks}
-Source1:        firefox-langpacks-%{version}%{?pre_version}-20260223.tar.xz
+Source1:        firefox-langpacks-%{version}%{?pre_version}-20261123.tar.xz
 %endif
 Source2:        cbindgen-vendor.tar.xz
 Source3:        dump_syms-vendor.tar.xz
 Source4:        wasm-component-ld-vendor.tar.xz
+Source5:        wasm-tools-vendor.tar.xz
 Source10:       firefox-mozconfig
 Source12:       firefox-redhat-default-prefs.js
 Source20:       firefox.desktop
@@ -234,7 +222,6 @@ Source32:       node-stdout-nonblocking-wrapper
 Source33:       firefox.appdata.xml.in
 Source34:       org.mozilla.firefox.search-provider.ini
 Source35:       google-loc-api-key
-Source37:       mochitest-python.tar.gz
 Source38:       print_results
 Source39:       print-errors
 Source40:       run-tests-x11
@@ -249,28 +236,20 @@ Source48:       org.mozilla.firefox.appdata.xml.in
 Source49:       wasi.patch.template
 # Created by:
 # git clone --recursive https://github.com/WebAssembly/wasi-sdk.git
-# cd wasi-sdk && git-archive-all --force-submodules wasi-sdk-25.tar.gz
-Source50:       wasi-sdk-25.tar.gz
-Source9999: firefox.azl.macros
+# cd wasi-sdk && git-archive-all --force-submodules wasi-sdk-30.tar.gz
+Source50:       wasi-sdk-30.tar.gz
 
 # Build patches
-Patch40:        build-aarch64-skia.patch
 Patch44:        build-arm-libopus.patch
-Patch53:        firefox-gcc-build.patch
 Patch71:        0001-GLIBCXX-fix-for-GCC-12.patch
 Patch78:        firefox-i686-build.patch
-Patch79:        firefox-gcc-13-build.patch
-Patch80:        wasi.patch
-Patch81:        firefox-gcc-15.0-s390.patch
-Patch82:        build-c11-threads-avail.patch
-Patch83:        build-seccomp.patch
-
+Patch85:        build-wasm32-wasip1.patch
+Patch90:        pgo-simple-programs-2.patch
 
 # Fedora specific patches
 Patch215:        firefox-enable-addons.patch
 Patch219:        rhbz-1173156.patch
 #ARM run-time patch
-Patch226:        rhbz-1354671.patch
 Patch228:        disable-openh264-download.patch
 Patch229:        firefox-nss-addon-hack.patch
 Patch231:        fedora-customization.patch
@@ -279,20 +258,13 @@ Patch242:        0026-Add-KDE-integration-to-Firefox.patch
 
 # Upstream patches
 Patch400:        mozilla-1196777.patch
-# Bug 1999029 - Wayland buffer transaction locking
-Patch402:        D278446.patch
-Patch403:        D278447.patch
-Patch404:        D278448.patch
-Patch405:        D278449.patch
-Patch406:        D278450.patch
-
-Patch407:        D280359.patch
+Patch401:        mozilla-1667096.patch
 
 # PGO/LTO patches
 Patch600:        pgo.patch
 Patch602:        mozilla-1516803.patch
 Patch603:        firefox-gcc-always-inline.patch
-
+Patch604:        0001-Bug-2085342-Hash-the-little-endian-ICU-data-in-icu_d.patch
 
 %if %{?system_nss}
 BuildRequires:  pkgconfig(nspr) >= %{nspr_version}
@@ -320,7 +292,7 @@ BuildRequires:  pkgconfig(libnotify) >= %{libnotify_version}
 BuildRequires:  pkgconfig(dri)
 BuildRequires:  pkgconfig(libcurl)
 BuildRequires:  pkgconfig(alsa)
-BuildRequires:  dbus-glib-devel
+BuildRequires:  dbus-devel
 %if %{?system_av1}
 BuildRequires:  pkgconfig(aom) >= %{aom_version}
 BuildRequires:  pkgconfig(dav1d) >= %{dav1d_version}
@@ -332,7 +304,6 @@ BuildRequires:  libvpx-devel >= %{libvpx_version}
 BuildRequires:  pkgconfig(libwebp) >= %{libwebp_version}
 BuildRequires:  pkgconfig(libwebpdemux) >= %{libwebp_version}
 %endif
-BuildRequires:  autoconf213
 BuildRequires:  pkgconfig(libpulse)
 BuildRequires:  llvm
 BuildRequires:  llvm-devel
@@ -385,11 +356,8 @@ BuildRequires:  pkgconfig(libevent)
 %endif
 BuildRequires:  python3-devel
 BuildRequires:  python3-setuptools
-BuildRequires:  python3.11-devel
 %if !0%{?flatpak}
 Requires:       u2f-hidraw-policy
-%endif
-%if %{?use_xdg_file_portal}
 Requires:       xdg-desktop-portal
 %endif
 
@@ -484,15 +452,8 @@ BuildRequires:  compiler-rt
 Obsoletes:      mozilla <= 37:1.7.13
 Provides:       webclient
 
-# Don't ship firefox-x11 and firefox-wayland on Fedora 40.
-# Wayland backend is considered as mature enough now.
-# We need to use v-r in Obsoletes because new versions of this
-# package keep being built in older releases, and we want to
-# obsolete all of them when the user updates to F40+.
-%if 0%{?fedora} >= 40
 Obsoletes:  firefox-wayland < %{version}-%{release}
 Obsoletes:  firefox-x11 <  %{version}-%{release}
-%endif
 
 %description
 Mozilla Firefox is an open-source web browser, designed for standards
@@ -528,28 +489,6 @@ debug %{name}, you want to install %{name}-debuginfo instead.
 %global _find_debuginfo_opts %{limit_build -m 32768}
 %endif
 
-%if 0%{?fedora} < 40
-%package x11
-Summary: Firefox X11 launcher.
-Requires: %{name}
-%description x11
-The firefox-x11 package contains launcher and desktop file
-to run Firefox explicitly on X11.
-%files x11
-%{_bindir}/firefox-x11
-%{_datadir}/applications/firefox-x11.desktop
-
-%package wayland
-Summary: Firefox Wayland launcher.
-Requires: %{name}
-%description wayland
-The firefox-wayland package contains launcher and desktop file
-to run Firefox explicitly on Wayland.
-%files wayland
-%{_bindir}/firefox-wayland
-%{_datadir}/applications/firefox-wayland.desktop
-%endif
-
 %if 0%{?run_firefox_tests}
 %global testsuite_pkg_name %{name}-testresults
 %package -n %{testsuite_pkg_name}
@@ -574,54 +513,39 @@ This package contains results of tests executed during build.
 # there is a compare of config and js/config directories and .orig suffix is
 # ignored during this compare.
 
-%patch -P40 -p1 -b .aarch64-skia
 %patch -P44 -p1 -b .build-arm-libopus
-%patch -P53 -p1 -b .firefox-gcc-build
 %patch -P71 -p1 -b .0001-GLIBCXX-fix-for-GCC-12
 %patch -P78 -p1 -b .firefox-i686
-%patch -P79 -p1 -b .firefox-gcc-13-build
-%patch -P81 -p1 -b .firefox-gcc-15.0-s390
 %if 0%{?fedora} >= 44 || 0%{?rhel} >= 11
-%patch -P82 -p1 -b .build-c11-threads-avail
-%patch -P83 -p1 -b .build-seccomp
+%patch -P85 -p1 -b .wasm32-wasip1
 %endif
 
 # We need to create the wasi.patch with the correct path to the wasm libclang_rt.
 %if %{with wasi_sdk}
-cat %{SOURCE49} | sed -e "s|LIBCLANG_RT_PLACEHOLDER|`pwd`/wasi-sdk-25/build/sysroot/install/wasi-resource-dir/lib/wasi/libclang_rt.builtins-wasm32.a|" > %{_sourcedir}/wasi.patch
-%patch -P80 -p1 -b .wasi
+cat %{SOURCE49} | sed -e "s|LIBCLANG_RT_PLACEHOLDER|`pwd`/wasi-sdk-30/build/sysroot/install/wasi-resource-dir/lib/wasm32-unknown-wasip1/libclang_rt.builtins.a|" > wasi.patch
+patch -p1 -b --suffix .wasi < wasi.patch
 %endif
+%patch -P90 -p2 -b .pgo-simple
 
 # Fedora patches
 %patch -P215 -p1 -b .addons
 %patch -P219 -p1 -b .rhbz-1173156
-#ARM run-time patch
-%ifarch aarch64
-%patch -P226 -p1 -b .1354671
-%endif
 %patch -P228 -p1 -b .disable-openh264-download
 %patch -P229 -p1 -b .firefox-nss-addon-hack
 %patch -P231 -p1 -b .fedora-customization
 
 %patch -P400 -p1 -b .1196777
-# AZL: mozilla-1667096.patch (Patch401) skipped — adds fdk-aac support; see firefox.comp.toml
-# Bug 1999029 - Wayland buffer transaction locking
-%patch -P402 -p1 -b .1999029-1
-%patch -P403 -p1 -b .1999029-2
-%patch -P404 -p1 -b .1999029-3
-%patch -P405 -p1 -b .1999029-4
-%patch -P406 -p1 -b .1999029-5
-
-%patch -P407 -p1 -b .mzbz-2012006
+%patch -P401 -p1 -b .1667096
 
 # PGO patches
 %if %{build_with_pgo}
 %if !%{with build_with_clang}
-%patch -P600 -p1 -b .pgo
+%patch -P600 -p2 -b .pgo
 %patch -P602 -p1 -b .1516803
 %endif
 %endif
 %patch -P603 -p1 -b .inline
+%patch -P604 -p1 -b .0001-Bug-2085342-Hash-the-little-endian-ICU-data-in-icu-d
 
 rm -f .mozconfig
 cp %{SOURCE10} .mozconfig
@@ -700,12 +624,6 @@ echo "ac_add_options --with-system-jpeg" >> .mozconfig
 echo "ac_add_options --enable-system-pixman" >> .mozconfig
 %endif
 
-%if %{?system_av1}
-#echo "ac_add_options --with-system-av1" >> .mozconfig
-%else
-#echo "ac_add_options --without-system-av1" >> .mozconfig
-%endif
-
 %if %{?system_libvpx}
 echo "ac_add_options --with-system-libvpx" >> .mozconfig
 %else
@@ -777,8 +695,25 @@ chmod a-x third_party/rust/ash/src/extensions/nv/*.rs
 
 #WASI SDK
 %if %{with wasi_sdk}
-pushd wasi-sdk-25
+pushd wasi-sdk-30
 
+# wasm_tools
+mkdir -p my_rust_vendor_wasm_tools
+cd my_rust_vendor_wasm_tools
+tar xf %{SOURCE5}
+mkdir -p .cargo
+cat > .cargo/config <<EOL
+[source.crates-io]
+replace-with = "vendored-sources"
+
+[source.vendored-sources]
+directory = "`pwd`"
+EOL
+env CARGO_HOME=.cargo cargo install wasm-tools
+export PATH=`pwd`/.cargo/bin:$PATH
+cd -
+
+# wasm-component-ld
 mkdir -p my_rust_vendor
 cd my_rust_vendor
 tar xf %{SOURCE4}
@@ -861,6 +796,8 @@ MOZ_OPT_FLAGS=$(echo "$MOZ_OPT_FLAGS" | sed -e 's/-fexceptions//')
 # See also https://fedoraproject.org/wiki/Changes/Harden_All_Packages
 # Workaround for mozbz#1531309
 MOZ_OPT_FLAGS=$(echo "$MOZ_OPT_FLAGS" | sed -e 's/-Werror=format-security//')
+# Bug 2458184 - Drop -fcf-protection flag during Firefox builds
+MOZ_OPT_FLAGS=$(echo "$MOZ_OPT_FLAGS" | sed -e 's/-fcf-protection//')
 # More Fedora specific build flags
 MOZ_OPT_FLAGS="$MOZ_OPT_FLAGS -fpermissive"
 %if %{?debug_build}
@@ -927,7 +864,7 @@ env | grep GCOV
 %endif
 
 %if %{with wasi_sdk}
-echo "ac_add_options --with-wasi-sysroot=`pwd`/wasi-sdk-25/build/sysroot/install/share/wasi-sysroot" >> .mozconfig
+echo "ac_add_options --with-wasi-sysroot=`pwd`/wasi-sdk-30/build/sysroot/install/share/wasi-sysroot" >> .mozconfig
 %else
 echo "ac_add_options --without-sysroot" >> .mozconfig
 echo "ac_add_options --without-wasm-sandboxed-libraries" >> .mozconfig
@@ -945,16 +882,8 @@ cp %{SOURCE45} .
 . ./run-wayland-compositor
 %endif
 
-mkdir -p objdir/_virtualenvs/init_py3
-cat > objdir/_virtualenvs/init_py3/pip.conf << EOF
-[global]
-find-links=`pwd`/mochitest-python
-no-index=true
-EOF
-tar xf %{SOURCE37}
 
-#Use python 3.11 for mach
-sed -i -e 's|#!/usr/bin/env python3|#!/usr/bin/env python3.11|' mach
+
 
 ./mach build -v 2>&1 | cat - || exit 1
 
@@ -1002,38 +931,17 @@ mkdir -p %{buildroot}%{_datadir}/dbus-1/services
 cp %{SOURCE46} %{buildroot}%{_datadir}/dbus-1/services
 %endif
 
-%if 0%{?fedora} >= 40
 desktop-file-install --dir %{buildroot}%{_datadir}/applications %{SOURCE47}
-%else
-# We can't use desktop-file-install as it refuses to install firefox.desktop file.
-cp %{SOURCE20} %{buildroot}%{_datadir}/applications
-%endif
-
-%if 0%{?fedora} < 40
-desktop-file-install --dir %{buildroot}%{_datadir}/applications %{SOURCE31}
-desktop-file-install --dir %{buildroot}%{_datadir}/applications %{SOURCE29}
-%endif
 
 # set up the firefox start script
 rm -rf %{buildroot}%{_bindir}/firefox
-%if 0%{?fedora} < 40
-sed -e 's,/__PREFIX__,%{_prefix},g' -e 's,__APP_NAME__,firefox,g' %{SOURCE21} > %{buildroot}%{_bindir}/firefox
-%else
 sed -e 's,/__PREFIX__,%{_prefix},g' -e 's,__APP_NAME__,org.mozilla.firefox,g' %{SOURCE21} > %{buildroot}%{_bindir}/firefox
-%endif
 chmod 755 %{buildroot}%{_bindir}/firefox
 
 %if 0%{?flatpak}
 sed -i -e 's|%FLATPAK_ENV_VARS%|export TMPDIR="$XDG_CACHE_HOME/tmp"|' %{buildroot}%{_bindir}/firefox
 %else
 sed -i -e 's|%FLATPAK_ENV_VARS%||' %{buildroot}%{_bindir}/firefox
-%endif
-
-%if 0%{?fedora} < 40
-sed -e 's,/__PREFIX__,%{_prefix},g' %{SOURCE30} > %{buildroot}%{_bindir}/firefox-x11
-chmod 755 %{buildroot}%{_bindir}/firefox-x11
-sed -e 's,/__PREFIX__,%{_prefix},g' %{SOURCE28} > %{buildroot}%{_bindir}/firefox-wayland
-chmod 755 %{buildroot}%{_bindir}/firefox-wayland
 %endif
 
 install -p -D -m 644 %{SOURCE23} %{buildroot}%{_mandir}/man1/firefox.1
@@ -1140,9 +1048,6 @@ cp failures-* %{buildroot}/%{version}-%{release}/ || true
 
 # Default
 cp %{SOURCE12} %{buildroot}%{mozappdir}/browser/defaults/preferences
-%if %{?use_xdg_file_portal}
-echo 'pref("widget.use-xdg-desktop-portal.file-picker", 1);' >> %{buildroot}%{mozappdir}/browser/defaults/preferences/firefox-redhat-default-prefs.js
-%endif
 
 %if %{?use_pipewire_camera}
 echo 'pref("media.webrtc.camera.allow-pipewire", true);' >> %{buildroot}%{mozappdir}/browser/defaults/preferences/firefox-redhat-default-prefs.js
@@ -1158,15 +1063,9 @@ sed -e "s/__NAME__/%(source /etc/os-release; echo ${NAME})/" \
 
 # Install appdata file
 mkdir -p %{buildroot}%{_datadir}/metainfo
-%if 0%{?fedora} >= 40
 sed -e "s/__VERSION__/%{version}/" \
     -e "s/__DATE__/$(date '+%F')/" \
     %{SOURCE48} > %{buildroot}%{_datadir}/metainfo/org.mozilla.firefox.appdata.xml
-%else
-sed -e "s/__VERSION__/%{version}/" \
-    -e "s/__DATE__/$(date '+%F')/" \
-    %{SOURCE33} > %{buildroot}%{_datadir}/metainfo/firefox.appdata.xml
-%endif
 
 # Remove copied libraries to speed up build
 rm -f %{buildroot}%{mozappdirdev}/sdk/lib/libmozjs.so
@@ -1223,17 +1122,12 @@ fi
 %endif
 %{_bindir}/firefox
 %{mozappdir}/firefox
-%{mozappdir}/glxtest
 %doc %{_mandir}/man1/*
 %dir %{_sysconfdir}/%{name}
 %dir %{_sysconfdir}/%{name}/*
 %dir %{_datadir}/mozilla/extensions/*
 %dir %{_libdir}/mozilla/extensions/*
-%if 0%{?fedora} >= 40
 %{_datadir}/applications/org.mozilla.firefox.desktop
-%else
-%{_datadir}/applications/firefox.desktop
-%endif
 %if %{gnome_shell_search_provider}
 %{_datadir}/dbus-1/services/*
 %{_datadir}/gnome-shell/search-providers/*.ini
@@ -1276,10 +1170,7 @@ fi
 %{mozappdir}/platform.ini
 %{mozappdir}/gmp-clearkey
 %{mozappdir}/fonts
-%ifarch aarch64 riscv64
-%{mozappdir}/v4l2test
-%endif
-%{mozappdir}/vaapitest
+%{mozappdir}/gfxtest
 %if !%{?system_nss}
 %exclude %{mozappdir}/libnssckbi.so
 %endif
@@ -1290,6 +1181,187 @@ fi
 #---------------------------------------------------------------------
 
 %changelog
+* Mon Nov 23 2026 Martin Stransky <stransky@redhat.com> - 161.0-1
+- Update to latest upstream (161.0)
+
+* Wed Nov 18 2026 Martin Stransky <stransky@redhat.com> - 160.0.1-1
+- Update to latest upstream (160.0.1)
+
+* Wed Nov 11 2026 Dave Vasilevsky <dave@vasilevsky.ca> - 160.0-2
+- Re-enable session management after fixes in Firefox 158
+
+* Fri Nov 06 2026 Martin Stransky <stransky@redhat.com> - 160.0-1
+- Update to latest upstream (160.0)
+
+* Wed Nov 04 2026 Martin Stransky <stransky@redhat.com> - 159.0.1-1
+- Update to latest upstream (159.0.1)
+
+* Tue Oct 27 2026 Martin Stransky <stransky@redhat.com> - 159.0-2
+- Added s390x ICU fix
+
+* Mon Oct 26 2026 Martin Stransky <stransky@redhat.com> - 159.0-1
+- Update to latest upstream (159.0)
+- Temporary disabled s390x due to build error
+
+* Wed Oct 21 2026 Martin Stransky <stransky@redhat.com> - 158.0.1-2
+- Added fix for mzbz#2084134
+
+* Wed Oct 21 2026 Martin Stransky <stransky@redhat.com> - 158.0.1-1
+- Update to latest upstream (158.0.1)
+
+* Fri Oct 09 2026 Martin Stransky <stransky@redhat.com> - 158.0-1
+- Update to latest upstream (158.0)
+
+* Wed Oct 07 2026 Martin Stransky <stransky@redhat.com> - 157.0.1-1
+- Update to latest upstream (157.0.1)
+
+* Thu Oct 01 2026 Martin Stransky <stransky@redhat.com> - 157.0-1
+- Update to latest upstream (157.0)
+
+* Tue Sep 29 2026 Martin Stransky <stransky@redhat.com> - 156.0.1-2
+- Fixed langpacks.
+
+* Wed Sep 23 2026 Martin Stransky <stransky@redhat.com> - 156.0.1-1
+- Update to latest upstream (156.0.1)
+
+* Thu Sep 17 2026 Martin Stransky <stransky@redhat.com> - 156.0-2
+- Disabled session restore on Gnome.
+
+* Thu Sep 10 2026 Martin Stransky <stransky@redhat.com> - 156.0-1
+- Updated to 156.0
+- Enabled session restore on KDE
+
+* Mon Sep 7 2026 Martin Stransky <stransky@redhat.com> - 155.0.1-1
+- Updated to 155.0.1
+
+* Thu Aug 27 2026 Martin Stransky <stransky@redhat.com> - 155.0-1
+- Updated to 155.0
+
+* Wed Aug 26 2026 Martin Stransky <stransky@redhat.com> - 154.0-6
+- Use new (layer) compositor mode for HDR
+
+* Mon Aug 24 2026 Martin Stransky <stransky@redhat.com> - 154.0-5
+- Disabled session restore due to mzbz#2059617.
+
+* Fri Aug 21 2026 Martin Stransky <stransky@redhat.com> - 154.0-4
+- Backported fix for HDR crash when HLG transform is missing
+  (and it's always missing!).
+- Backported HDR fix for GL framebuffer (D318191).
+
+* Tue Aug 18 2026 Jan Grulich <jgrulich@redhat.com> - 154.0-3
+- WebRTC backport: video_capture - implement buffer stride support for PipeWire
+
+* Mon Aug 17 2026 Martin Stransky <stransky@redhat.com> - 154.0-2
+- Disabled session restore on Fedora 45+ dues to crashes.
+
+* Thu Aug 13 2026 Martin Stransky <stransky@redhat.com> - 154.0-1
+- Updated to 154.0
+- Enabled session restore (KDE only)
+
+* Wed Aug 5 2026 Martin Stransky <stransky@redhat.com> - 153.0.3-1
+- Updated to 153.0.3
+
+* Tue Aug 4 2026 Martin Stransky <stransky@redhat.com> - 153.0.1-2
+- Merge #104 change startup homepage preference
+
+* Mon Aug 3 2026 Martin Stransky <stransky@redhat.com> - 153.0.1-1
+- Updated to 153.0.1
+
+* Sun Jul 26 2026 Yaakov Selkowitz <yselkowi@redhat.com> - 153.0-4
+- Do not require xdg-desktop-portal in flatpak builds
+
+* Wed Jul 22 2026 Martin Stransky <stransky@redhat.com> - 153.0-3
+- Disabled dom.ipc.forkserver.enable due to mzbz#2056004.
+
+* Tue Jul 21 2026 Martin Stransky <stransky@redhat.com> - 153.0-2
+- Temporary disable PGO
+
+* Thu Jul 16 2026 Martin Stransky <stransky@redhat.com> - 153.0-1
+- Updated to latest upstream (153.0)
+
+* Wed Jul 15 2026 Fedora Release Engineering <releng@fedoraproject.org> - 152.0.6-2
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_45_Mass_Rebuild
+
+* Tue Jul 14 2026 Martin Stransky <stransky@redhat.com> - 152.0.6-1
+- Updated to latest upstream (152.0.6)
+
+* Fri Jul 10 2026 Martin Stransky <stransky@redhat.com> - 152.0.4-3
+- Added rhbz#2458184 - Drop -fcf-protection flag
+
+* Tue Jul 07 2026 Martin Stransky <stransky@redhat.com> - 152.0.4-2
+- Remove Fedora 40/41 tweaks.
+
+* Mon Jul 06 2026 Martin Stransky <stransky@redhat.com> - 152.0.4-1
+- Update to latest upstream (152.0.4)
+
+* Thu Jun 25 2026 Jan Horak <jhorak@redhat.com> - 152.0.2-1
+- Update to latest upstream (152.0.2)
+
+* Thu Jun 11 2026 Martin Stransky <stransky@redhat.com> - 152.0-1
+- Update to latest upstream (152.0)
+
+* Wed Jun 03 2026 Martin Stransky <stransky@redhat.com> - 151.0.3-1
+- Update to latest upstream (151.0.3)
+
+* Wed May 27 2026 Martin Stransky <stransky@redhat.com> - 151.0.2-1
+- Update to latest upstream (151.0.2)
+
+* Fri May 22 2026 Martin Stransky <stransky@redhat.com> - 151.0.1-1
+- Update to latest upstream (151.0.1)
+
+* Mon May 18 2026 Martin Stransky <stransky@redhat.com> - 151.0-2
+- Update to latest upstream (151.0) build 2
+
+* Thu May 14 2026 Martin Stransky <stransky@redhat.com> - 151.0-1
+- Update to latest upstream (151.0)
+
+* Tue May 12 2026 Martin Stransky <stransky@redhat.com> - 150.0.3-1
+- Update to latest upstream (150.0.3)
+
+* Mon May 11 2026 Martin Stransky <stransky@redhat.com> - 150.0.2-1
+- Update to latest upstream (150.0.2)
+
+* Mon May 4 2026 Martin Stransky <stransky@redhat.com> - 150.0.1-1
+- Update to latest upstream (150.0.1)
+
+* Thu Apr 16 2026 Martin Stransky <stransky@redhat.com> - 150.0-1
+- Update to latest upstream (150.0)
+
+* Wed Apr 8 2026 Martin Stransky <stransky@redhat.com> - 149.0.2-1
+- Update to latest upstream (149.0.2)
+
+* Tue Apr 7 2026 <zomcd.rhbz@outlook.com> - 149.0-6
+- Fixed rhbz#2449217 - Firefox launch script does not use
+  XDG_CONFIG_HOME for extensions.
+
+* Tue Apr 7 2026 Martin Stransky <stransky@redhat.com> - 149.0-5
+- Add fix for mzbz#2026403 - some popups still blurry with
+  fractional scaling in GNOME
+
+* Wed Mar 25 2026 Martin Stransky <stransky@redhat.com> - 149.0-4
+- Add fix for mzbz#2019668 - blurry popups on fractional scales
+
+* Fri Mar 20 2026 Nicolas Chauvet <kwizart@gmail.com> - 149.0-3
+- Rebuilt for libvpx-1.16.0
+
+* Fri Mar 20 2026 Martin Stransky <stransky@redhat.com> - 149.0-2
+- Added D&D freeze fix D288856
+
+* Thu Mar 19 2026 Martin Stransky <stransky@redhat.com> - 149.0-1
+- Update to latest upstream (149.0)
+
+* Tue Mar 17 2026 Jan Grulich <jgrulich@redhat.com> - 148.0.2-2
+- Add a potential fix for PipeWire camera crashes (mozbz#2023103)
+
+* Tue Mar 10 2026 Martin Stransky <stransky@redhat.com> - 148.0.2-1
+- Update to latest upstream (148.0.2)
+
+* Wed Mar 4 2026 Martin Stransky <stransky@redhat.com> - 148.0-2
+- Enable PGO+LTO on Fedora44+
+
+* Mon Feb 23 2026 Bojan Smojver <bojan@rexursive.com> - 148.0-1
+- Add patch for dstdint compilation problem
+
 * Mon Feb 23 2026 Martin Stransky <stransky@redhat.com> - 148.0-1
 - Update to latest upstream (148.0)
 

@@ -1,0 +1,273 @@
+From dbc556b1e684593c567bb7f7b036b62118d26e49 Mon Sep 17 00:00:00 2001
+From: Simon Pichugin <spichugi@redhat.com>
+Date: Tue, 6 Oct 2026 12:19:14 -0700
+Subject: [PATCH] Issue 7919 - Coordinate PDU writer handoff and buffered reads
+
+Description: When the reader sees a result writer waiting on c_pdumutex,
+wait for a writer to acquire the lock before starting another
+partial-message poll. This prevents repeated reader reacquisition from
+delaying result flushing.
+
+Prevent the current worker from reclaiming a buffered read already handed
+to the listener or work queue. With that handoff, the current worker
+cannot compete to read the next PDU.
+
+Relates: https://github.com/389ds/389-ds-base/issues/7919
+
+Reviewed by: @tbordaz, @mreynolds389 (Thanks!!)
+
+(cherry picked from commit cb5e57766016020253c02de95e44189b89e09d79)
+---
+ dirsrvtests/tests/suites/security/dos_test.py | 20 +++---
+ ldap/servers/slapd/connection.c               | 62 ++++++++++++++++---
+ ldap/servers/slapd/conntable.c                |  6 ++
+ ldap/servers/slapd/result.c                   |  8 +++
+ ldap/servers/slapd/slap.h                     |  4 ++
+ 5 files changed, 84 insertions(+), 16 deletions(-)
+
+diff --git a/dirsrvtests/tests/suites/security/dos_test.py b/dirsrvtests/tests/suites/security/dos_test.py
+index ea240bf6e..07fda6256 100644
+--- a/dirsrvtests/tests/suites/security/dos_test.py
++++ b/dirsrvtests/tests/suites/security/dos_test.py
+@@ -92,13 +92,15 @@ def test_dos_partial_message(topology_st):
+         2. Send a complete Anonymous Bind request followed by a partial second message.
+         3. Wait for the error log to confirm the second (partial) message was buffered/queued.
+         4. Verify that the Bind response for the first message is received promptly.
+-        5. Verify that other connections can still be established and used.
++        5. Complete the second Bind request and receive its response.
++        6. Verify that other connections can still be established and used.
+     :expectedresults:
+         1. Connection established.
+         2. Data sent.
+         3. The server logs that it queued the connection due to buffered data.
+         4. Bind response received well within ioblocktimeout.
+-        5. Server remains responsive.
++        5. The second Bind succeeds.
++        6. Server remains responsive.
+     """
+     inst = topology_st.standalone
+     original_loglevel = inst.config.get_attr_val_utf8("nsslapd-errorlog-level")
+@@ -138,18 +140,18 @@ def test_dos_partial_message(topology_st):
+         start = time.monotonic()
+         log.info("Waiting for bind response...")
+         try:
+-            data = s.recv(1024)
++            msgid, tag, payload = _recv_ldap_message(s)
+         except socket.timeout:
+             pytest.fail("Timed out waiting for bind response. The server might be deadlocked.")
+         elapsed = time.monotonic() - start
+         log.info(f"Bind response received after {elapsed:.2f}s")
+-        log.debug(f"Received data: {data.hex()}")
++        log.debug(f"Received Bind response payload: {payload.hex()}")
+ 
+         # Bind response for MsgID=1: 30 0c 02 01 01 61 07 0a 01 00 04 00 04 00
+-        assert b'\x02\x01\x01\x61' in data
++        assert (msgid, tag) == (1, 0x61)
++        assert payload.startswith(b"\x0a\x01\x00")
+         # The real regression signature is the response taking close to the
+-        # full ioblocktimeout (because a second worker held c_mutex while
+-        # blocked reading the fragment). A healthy server replies almost
++        # full ioblocktimeout. A healthy server replies almost
+         # immediately, so a generous fraction of the timeout still leaves
+         # plenty of margin above normal scheduling noise.
+         assert elapsed < (test_ioblocktimeout_ms / 1000.0) / 2, (
+@@ -157,6 +159,10 @@ def test_dos_partial_message(topology_st):
+             f"behind the partial second LDAP message"
+         )
+         log.info("Successfully received a prompt bind response for the first operation")
++        s.sendall(bind_req[5:])
++        msgid, tag, payload = _recv_ldap_message(s)
++        assert (msgid, tag) == (2, 0x61)
++        assert payload.startswith(b"\x0a\x01\x00")
+     finally:
+         if s is not None:
+             s.close()
+diff --git a/ldap/servers/slapd/connection.c b/ldap/servers/slapd/connection.c
+index fd30bb08a..940049385 100644
+--- a/ldap/servers/slapd/connection.c
++++ b/ldap/servers/slapd/connection.c
+@@ -159,6 +159,9 @@ connection_done(Connection *conn)
+     if (NULL != conn->c_sb) {
+         ber_sockbuf_free(conn->c_sb);
+     }
++    if (NULL != conn->c_pdu_writer_cv) {
++        PR_DestroyCondVar(conn->c_pdu_writer_cv);
++    }
+     if (NULL != conn->c_pdumutex) {
+         PR_DestroyLock(conn->c_pdumutex);
+     }
+@@ -191,6 +194,7 @@ connection_cleanup(Connection *conn)
+      * Sockbuf *c_sb;
+      * pthread_mutex_t c_mutex;
+      * PRLock *c_pdumutex;
++     * PRCondVar *c_pdu_writer_cv;
+      * Conn_private *c_private;
+      */
+     if (conn->c_prfd) {
+@@ -1488,6 +1492,37 @@ connection_read_operation(Connection *conn, Operation *op, ber_tag_t *tag, int *
+                 PR_Lock(conn->c_pdumutex);
+                 pthread_mutex_unlock(&(conn->c_mutex));
+ 
++                /* Admit a pending result writer before polling again. */
++                if (slapi_atomic_load_32(&conn->c_pdu_writers_waiting, __ATOMIC_ACQUIRE) > 0) {
++                    conn->c_pdu_handoff_pending = PR_TRUE;
++                    while (conn->c_pdu_handoff_pending) {
++                        if (PR_WaitCondVar(conn->c_pdu_writer_cv, PR_INTERVAL_NO_TIMEOUT) != PR_SUCCESS) {
++                            err = PR_GetError();
++                            syserr = PR_GetOSError();
++                            conn->c_pdu_handoff_pending = PR_FALSE;
++                            PR_Unlock(conn->c_pdumutex);
++                            pthread_mutex_lock(&(conn->c_mutex));
++                            slapi_log_err(SLAPI_LOG_ERR, "connection_read_operation",
++                                          "PDU writer wait for connection %" PRIu64 " failed: %d (%s)\n",
++                                          conn->c_connid, err, slapd_pr_strerror(err));
++                            disconnect_server_nomutex(conn, conn->c_connid, -1, err, syserr);
++                            ret = CONN_DONE;
++                            goto done;
++                        }
++                    }
++                    /* Recheck the connection after the writer has run. */
++                    PR_Unlock(conn->c_pdumutex);
++                    pthread_mutex_lock(&(conn->c_mutex));
++                    if ((conn->c_sd == SLAPD_INVALID_SOCKET) ||
++                        (conn->c_flags & CONN_FLAG_CLOSING)) {
++                        ret = CONN_DONE;
++                        goto done;
++                    }
++                    pr_pd.fd = (PRFileDesc *)conn->c_prfd;
++                    PR_Lock(conn->c_pdumutex);
++                    pthread_mutex_unlock(&(conn->c_mutex));
++                }
++
+                 ret = PR_Poll(&pr_pd, 1, timeout);
+ 
+                 /*
+@@ -1810,6 +1845,7 @@ connection_threadmain(void *arg)
+     while (1) {
+         int is_timedout = 0;
+         time_t curtime = 0;
++        bool read_handed_off = false;
+ 
+         if (op_shutdown) {
+             slapi_log_err(SLAPI_LOG_TRACE, "connection_threadmain",
+@@ -2071,6 +2107,7 @@ connection_threadmain(void *arg)
+                 /* once the connection is readable, another thread may access conn,
+                  * so need locking from here on */
+                 signal_listner(conn->c_ct_list);
++                read_handed_off = true;
+             } else if (connection_is_start_tls(op)) {
+                 /*
+                 * The StartTLS PDU has already been read into op->o_ber, but there is more data
+@@ -2103,9 +2140,11 @@ connection_threadmain(void *arg)
+                                         }, NULL);
+                     }
+ #endif /* ENABLE_EPOLL */
+-                    connection_activity(conn, maxthreads);
+-                    slapi_log_err(SLAPI_LOG_CONNS, "connection_threadmain", "conn %" PRIu64 " queued because more_data\n",
+-                                  conn->c_connid);
++                    if (connection_activity(conn, maxthreads) == 0) {
++                        read_handed_off = true;
++                        slapi_log_err(SLAPI_LOG_CONNS, "connection_threadmain", "conn %" PRIu64 " queued because more_data\n",
++                                      conn->c_connid);
++                    }
+                 } else {
+                     /* keep count of how many times maxthreads has blocked an operation */
+                     conn->c_maxthreadsblocked++;
+@@ -2198,6 +2237,9 @@ connection_threadmain(void *arg)
+         PR_AtomicIncrement(&conn->c_opscompleted);
+         /* total number of ops for the server */
+         slapi_counter_increment(g_get_per_thread_snmp_vars()->server_tbl.dsOpCompleted);
++        if (read_handed_off) {
++            more_data = 0;
++        }
+         /* If this op isn't a persistent search, remove it */
+         if (op->o_flags & OP_FLAG_PS) {
+             /* Release the connection (i.e. decrease refcnt) at the condition
+@@ -2231,12 +2273,14 @@ connection_threadmain(void *arg)
+                           "repl_conn_bef %d, repl_conn_now %d\n",
+                           conn->c_connid, more_data, thread_turbo_flag,
+                           replication_connection, conn->c_isreplication_session);
+-            if (!replication_connection &&  conn->c_isreplication_session) {
+-                /* it a connection that was just flagged as replication connection */
+-                more_data = 0;
+-            } else {
+-                /* normal connection or already established replication connection */
+-                more_data = conn_buffered_data_avail_nolock(conn, &conn_closed) ? 1 : 0;
++            if (!read_handed_off) {
++                if (!replication_connection &&  conn->c_isreplication_session) {
++                    /* it a connection that was just flagged as replication connection */
++                    more_data = 0;
++                } else {
++                    /* normal connection or already established replication connection */
++                    more_data = conn_buffered_data_avail_nolock(conn, &conn_closed) ? 1 : 0;
++                }
+             }
+             if (!more_data) {
+                 if (!thread_turbo_flag) {
+diff --git a/ldap/servers/slapd/conntable.c b/ldap/servers/slapd/conntable.c
+index d5de91e40..37c3c6bb4 100644
+--- a/ldap/servers/slapd/conntable.c
++++ b/ldap/servers/slapd/conntable.c
+@@ -212,11 +212,17 @@ connection_table_new(int table_size)
+                 exit(1);
+             }
+ 
++
+             ct->c[ct_list][i].c_pdumutex = PR_NewLock();
+             if (ct->c[ct_list][i].c_pdumutex == NULL) {
+                 slapi_log_err(SLAPI_LOG_ERR, "connection_table_new", "PR_NewLock failed\n");
+                 exit(1);
+             }
++            ct->c[ct_list][i].c_pdu_writer_cv = PR_NewCondVar(ct->c[ct_list][i].c_pdumutex);
++            if (ct->c[ct_list][i].c_pdu_writer_cv == NULL) {
++                slapi_log_err(SLAPI_LOG_ERR, "connection_table_new", "PR_NewCondVar failed for connection PDU writer\n");
++                exit(1);
++            }
+ 
+             /* Ready to rock, mark as such. */
+             ct->c[ct_list][i].c_state = CONN_STATE_INIT;
+diff --git a/ldap/servers/slapd/result.c b/ldap/servers/slapd/result.c
+index 73353dd56..01d6b120c 100644
+--- a/ldap/servers/slapd/result.c
++++ b/ldap/servers/slapd/result.c
+@@ -1924,7 +1924,15 @@ flush_ber(
+     } else {
+         ber_get_option(ber, LBER_OPT_BYTES_TO_WRITE, &bytes);
+ 
++        /* After publishing intent, this path must reach admission or resolve
++         * a reader's pending handoff before it can exit. */
++        slapi_atomic_incr_32(&conn->c_pdu_writers_waiting, __ATOMIC_ACQ_REL);
+         PR_Lock(conn->c_pdumutex);
++        slapi_atomic_decr_32(&conn->c_pdu_writers_waiting, __ATOMIC_ACQ_REL);
++        if (conn->c_pdu_handoff_pending) {
++            conn->c_pdu_handoff_pending = PR_FALSE;
++            PR_NotifyCondVar(conn->c_pdu_writer_cv);
++        }
+         rc = ber_flush(conn->c_sb, ber, 1);
+         PR_Unlock(conn->c_pdumutex);
+ 
+diff --git a/ldap/servers/slapd/slap.h b/ldap/servers/slapd/slap.h
+index 1a52a7b43..a62a4d7d1 100644
+--- a/ldap/servers/slapd/slap.h
++++ b/ldap/servers/slapd/slap.h
+@@ -81,6 +81,7 @@ static char ptokPBE[34] = "Internal (Software) Token        ";
+ #define LITTLE_ENDIAN __LITTLE_ENDIAN
+ #endif
+ #include <cert.h>
++#include <prcvar.h>
+ #include <sys/types.h>
+ #include <sys/stat.h>
+ #include <sys/statvfs.h>
+@@ -1741,6 +1742,9 @@ typedef struct conn
+     int c_refcnt;                    /* # ops refering to this conn    */
+     pthread_mutex_t c_mutex;         /* protect each conn structure; need to be re-entrant */
+     PRLock *c_pdumutex;              /* only write one pdu at a time   */
++    PRCondVar *c_pdu_writer_cv;      /* hand the PDU lock to a waiting writer */
++    int32_t c_pdu_writers_waiting;   /* atomic writer intent count */
++    PRBool c_pdu_handoff_pending;    /* reader awaits a writer admission; protected by c_pdumutex */
+     time_t c_idlesince;              /* last time of activity on conn  */
+     int c_idletimeout;               /* local copy of idletimeout */
+     int c_idletimeout_handle;        /* the resource limits handle */
+-- 
+2.56.1
+

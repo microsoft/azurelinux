@@ -1,26 +1,34 @@
 #!/bin/bash
 # config.sh — Kiwi config.sh hook for container image minimization
 #
-# Strips the image down to only the packages declared in the kiwi XML
-# (plus their transitive dependencies), producing a minimal "distroless"
-# container.
+# Invoked by /image/config.sh (see that file for the profile -> mode
+# routing table) with a single --mode argument selecting one of two
+# cleanup strategies:
 #
-# Strategy:
-#   1. Parse the kiwi XML to collect declared image packages
-#      (shared base + profile-specific).
-#   2. Resolve virtual Provides to real package names
-#      (e.g., system-release → azurelinux-release).
-#   3. Force-remove disallowed packages (bash, ca-certificates) while
-#      preserving generated certificate files via snapshot/restore.
-#   4. Mark all installed packages as auto-dependencies, re-mark
-#      declared packages as user-installed, then dnf autoremove
-#      strips everything else — including dnf and rpm themselves.
-#   5. Post-autoremove cleanup via statically-linked busybox: remove
-#      package manager state, locale stubs, docs, and leftover dirs.
+#   --mode=strip (distroless-*, busybox-workload; runtime-package-management
+#   = false profiles): strips the image down to only the packages declared
+#   in the kiwi XML (plus their transitive dependencies), producing a
+#   minimal, package-manager-less, shell-less container. Strategy:
+#     1. Parse the kiwi XML to collect declared image packages
+#        (shared base + profile-specific).
+#     2. Resolve virtual Provides to real package names
+#        (e.g., system-release → azurelinux-release).
+#     3. Force-remove disallowed packages (bash, ca-certificates) while
+#        preserving generated certificate files via snapshot/restore.
+#     4. Mark all installed packages as auto-dependencies, re-mark
+#        declared packages as user-installed, then dnf autoremove
+#        strips everything else — including dnf and rpm themselves.
+#     5. Post-autoremove cleanup via statically-linked busybox: remove
+#        package manager state, locale stubs, docs, and leftover dirs.
 #
-# Only type="image" packages are considered — bootstrap packages are
-# used by kiwi only during initial chroot setup and are not part of
-# the final image definition.
+#   --mode=runtime (single-purpose *-workload images): keeps only the
+#   application, ContainerCore, and their runtime dependencies. Bash remains
+#   available for diagnostics and entrypoint scripts, while DNF, RPM,
+#   repositories, caches, and unrelated bootstrap packages are removed.
+#
+# Only type="image" packages are considered by the keep-list modes. Bootstrap
+# packages are used by kiwi only during initial chroot setup and are not part
+# of the final image definition.
 #
 # Output sections (for debugging):
 #   "Packages to KEEP"       — resolved names from the kiwi XML
@@ -34,17 +42,6 @@ set -xuo pipefail
 echo "config.sh: building profile(s): ${kiwi_profiles:-<none>}"
 
 # ---------------------------------------------------------------------------
-# Only run for distroless profiles
-# ---------------------------------------------------------------------------
-# kiwi_profiles is a comma-separated list set by kiwi at build time
-# (e.g., "distroless-minimal").  Skip this entire script for non-distroless
-# builds (e.g., "container-base") — they don't need image stripping.
-if [[ ! "${kiwi_profiles:-}" =~ ^distroless ]]; then
-    echo "config.sh: profile '${kiwi_profiles:-}' does not start with 'distroless' — skipping."
-    exit 0
-fi
-
-# ---------------------------------------------------------------------------
 # Helper functions
 # ---------------------------------------------------------------------------
 
@@ -54,24 +51,47 @@ die() {
     exit 1
 }
 
+# ---------------------------------------------------------------------------
+# Mode selection
+# ---------------------------------------------------------------------------
+MODE=""
+for arg in "$@"; do
+    case "${arg}" in
+        --mode=*) MODE="${arg#--mode=}" ;;
+        *) die "unrecognized argument: ${arg}" ;;
+    esac
+done
+[[ -n "${MODE}" ]] || die "missing required --mode=strip|runtime argument"
+[[ "${MODE}" == "strip" || "${MODE}" == "runtime" ]] \
+    || die "unknown --mode value: ${MODE} (expected strip or runtime)"
+
 # Extract package names from a <packages type="image"> section of the kiwi
 # XML definition.  Returns one package name per line.
 # $1: XPath predicate to further filter the <packages> element
 #     (e.g., 'not(@profiles)' or "@profiles='distroless-debug'")
 get_image_packages() {
-    xmllint --xpath \
+    local attributes status
+    if attributes=$(xmllint --xpath \
         "//packages[@type='image' and ${1}]/package/@name" \
-        /image/config.xml 2>/dev/null \
-    | grep -oP 'name="\K[^"]+' \
-    || true  # No matches is not an error — the profile may have no packages.
+        /image/config.xml); then
+        printf '%s\n' "${attributes}" | grep -oP 'name="\K[^"]+'
+    else
+        status=$?
+        # xmllint returns 11 for an empty XPath result, which is valid here.
+        [[ "${status}" -eq 11 ]] && return 0
+        die "xmllint failed to read image packages from /image/config.xml (exit ${status})"
+    fi
 }
 
 # ---------------------------------------------------------------------------
 # 1. Collect declared image packages from the kiwi XML
 # ---------------------------------------------------------------------------
 
+[[ -f /image/config.xml ]] || die "kiwi XML definition not found: /image/config.xml"
+
 # Shared packages (no profiles attribute) apply to all profiles.
-KEEP_PKGS=$(get_image_packages 'not(@profiles)')
+KEEP_PKGS=$(get_image_packages 'not(@profiles)') \
+    || die "failed to collect shared image packages"
 
 # Packages scoped to specific profiles.  kiwi_profiles is a comma-separated
 # list of active profiles, set by kiwi at build time (e.g.,
@@ -81,7 +101,9 @@ KEEP_PKGS=$(get_image_packages 'not(@profiles)')
 # use contains() with comma-wrapping for safe substring matching.
 IFS=',' read -ra PROFILES <<< "${kiwi_profiles:-}"
 for profile in "${PROFILES[@]}"; do
-    KEEP_PKGS+=$'\n'$(get_image_packages "contains(concat(',',@profiles,','), ',${profile},')")
+    PROFILE_PKGS=$(get_image_packages "contains(concat(',',@profiles,','), ',${profile},')") \
+        || die "failed to collect image packages for profile '${profile}'"
+    KEEP_PKGS+=$'\n'"${PROFILE_PKGS}"
 done
 
 # Deduplicate.
@@ -131,73 +153,118 @@ echo "=== Packages to KEEP (from kiwi XML) ==="
 echo "${RESOLVED_KEEP_PKGS}"
 echo ""
 
+: "${kiwi_iname:?KIWI image name is required}"
+: "${kiwi_iversion:?KIWI image version is required}"
+SBOM_TOOLS=$(mktemp -d /tmp/package-manifest-tools.XXXXXX) \
+    || die "failed to create temporary manifest helper directory"
+python3 /image/generate-package-manifest.py stage "${SBOM_TOOLS}" \
+    || die "failed to stage package manifest tools"
+
 # ---------------------------------------------------------------------------
 # 3a. Force-remove disallowed packages
 # ---------------------------------------------------------------------------
 echo "=== Force-removing disallowed packages ==="
 
-# --- ca-certificates ---
-# We need the cert bundles generated by update-ca-trust at install time,
-# but not the package itself or its runtime tooling (p11-kit).  Snapshot
-# the generated files, remove the package, restore them, then prune
-# artifacts that aren't needed at runtime.
-if echo "${RESOLVED_KEEP_PKGS}" | grep -qxF ca-certificates; then
-    die "'ca-certificates' is on the keep list but must be removed for distroless"
-fi
-
-CERT_PATHS=(
-    /etc/pki/tls/cert.pem
-    /etc/pki/tls/certs
-    /etc/pki/ca-trust/extracted
-    /etc/pki/java/cacerts
-)
-
-# Snapshot generated cert bundles.
-CERT_SNAPSHOT=$(mktemp -d /tmp/cert-snapshot.XXXXXX) \
-    || die "failed to create cert snapshot directory"
-for path in "${CERT_PATHS[@]}"; do
-    if [[ -e "${path}" ]]; then
-        target_dir="${CERT_SNAPSHOT}$(dirname "${path}")"
-        mkdir -p "${target_dir}"
-        cp -a "${path}" "${target_dir}/"
+if [[ "${MODE}" == "strip" ]]; then
+    # --- ca-certificates ---
+    # We need the cert bundles generated by update-ca-trust at install time,
+    # but not the package itself or its runtime tooling (p11-kit). Snapshot
+    # the generated files, remove the package, restore them, then prune
+    # artifacts that aren't needed at runtime.
+    if echo "${RESOLVED_KEEP_PKGS}" | grep -qxF ca-certificates; then
+        die "'ca-certificates' is on the keep list but must be removed for distroless"
     fi
-done
 
-# Prune the snapshot so only files needed at runtime are restored.
-# README files ship with ca-certificates but aren't useful in the image.
-find "${CERT_SNAPSHOT}" -name README -delete 2>/dev/null || true
-# CApath hash symlinks and individual PEM files — the monolithic
-# tls-ca-bundle.pem (CAfile) is sufficient.  CApath directory lookup is
-# rarely used in container workloads and was not present in AZL 3.0.
-rm -rf "${CERT_SNAPSHOT}/etc/pki/ca-trust/extracted/pem/directory-hash"
-find "${CERT_SNAPSHOT}/etc/pki/tls/certs" -maxdepth 1 -name '*.0' -exec rm -f {} + 2>/dev/null || true
+    CERT_PATHS=(
+        /etc/pki/tls/cert.pem
+        /etc/pki/tls/certs
+        /etc/pki/ca-trust/extracted
+        /etc/pki/java/cacerts
+    )
 
-if rpm -q ca-certificates &>/dev/null; then
-    echo "  ca-certificates"
-    rpm -e --nodeps ca-certificates 2>&1
-fi
+    CERT_SNAPSHOT=$(mktemp -d /tmp/cert-snapshot.XXXXXX) \
+        || die "failed to create cert snapshot directory"
+    for path in "${CERT_PATHS[@]}"; do
+        if [[ -e "${path}" ]]; then
+            target_dir="${CERT_SNAPSHOT}$(dirname "${path}")"
+            mkdir -p "${target_dir}"
+            cp -a "${path}" "${target_dir}/"
+        fi
+    done
 
-# Restore the pruned snapshot.  Must happen before autoremove while
-# coreutils is still available.  Restored files are unowned by any RPM,
-# so autoremove won't touch them.
-cp -a "${CERT_SNAPSHOT}/." /
-rm -rf "${CERT_SNAPSHOT}"
+    find "${CERT_SNAPSHOT}" -name README -delete 2>/dev/null || true
+    rm -rf "${CERT_SNAPSHOT}/etc/pki/ca-trust/extracted/pem/directory-hash"
+    find "${CERT_SNAPSHOT}/etc/pki/tls/certs" -maxdepth 1 -name '*.0' -exec rm -f {} + 2>/dev/null || true
 
-# --- bash ---
-# Remove last — ca-certificates scriptlets need it.  The running bash
-# process is memory-resident so removing the package mid-execution is safe.
-if echo "${RESOLVED_KEEP_PKGS}" | grep -qxF bash; then
-    die "'bash' is on the keep list but must be removed for distroless"
-fi
-if rpm -q bash &>/dev/null; then
-    echo "  bash"
-    rpm -e --nodeps bash 2>&1
+    if rpm -q ca-certificates &>/dev/null; then
+        echo "  ca-certificates"
+        rpm -e --nodeps ca-certificates 2>&1
+    fi
+
+    cp -a "${CERT_SNAPSHOT}/." /
+    rm -rf "${CERT_SNAPSHOT}"
+
+    # Remove last — ca-certificates scriptlets need Bash. The running process
+    # is memory-resident so removing the package mid-execution is safe.
+    if echo "${RESOLVED_KEEP_PKGS}" | grep -qxF bash; then
+        die "'bash' is on the keep list but must be removed for distroless"
+    fi
+    if rpm -q bash &>/dev/null; then
+        echo "  bash"
+        rpm -e --nodeps bash 2>&1
+    fi
 fi
 
 echo ""
 
 # ---------------------------------------------------------------------------
-# 3b. dnf autoremove
+# 3b. Remove workload-inappropriate package payloads
+# ---------------------------------------------------------------------------
+
+prune_package_payload() {
+    local package_name="$1"
+    rpm -q "${package_name}" &>/dev/null || return 0
+
+    echo "  ${package_name}"
+    rpm -ql "${package_name}" \
+        | while IFS= read -r path; do
+            case "${path}" in
+                /usr/share/licenses/*) continue ;;
+            esac
+            if [[ -f "${path}" || -L "${path}" ]]; then
+                rm -f -- "${path}"
+            fi
+        done
+}
+
+if [[ ",${kiwi_profiles:-}," == *,pytorch-workload,* ]]; then
+    echo "=== Removing PyTorch development package payloads ==="
+    for package_name in \
+        binutils \
+        git \
+        git-core \
+        git-core-doc \
+        hipcc \
+        rocm-clang \
+        rocm-clang-devel \
+        rocm-clang-runtime-devel \
+        rocm-comgr-devel \
+        rocm-hip-devel \
+        rocm-libc++-devel \
+        rocm-lld \
+        rocm-llvm \
+        rocm-llvm-devel \
+        rocm-llvm-static \
+        rocm-runtime-devel \
+        rocrand-devel \
+        zlib-ng-compat-devel
+    do
+        prune_package_payload "${package_name}"
+    done
+fi
+
+# ---------------------------------------------------------------------------
+# 3c. dnf autoremove
 # ---------------------------------------------------------------------------
 
 # Print the full package list for build log analysis.  A developer (or CI)
@@ -236,16 +303,15 @@ dnf autoremove -y \
 || die "dnf autoremove failed"
 
 # ---------------------------------------------------------------------------
-# 3c. Post-autoremove cleanup (busybox)
+# 3d. Post-autoremove cleanup (busybox)
 # ---------------------------------------------------------------------------
 # All external commands are gone at this point (coreutils, glibc removed).
 # busybox is statically linked so it works without any shared libraries.
 echo "=== Pruning artifacts (post-autoremove) ==="
 
-# Package manager state (rpmdb, libdnf5, dnf config, caches, logs).
+# Keep the final RPM database in staging for KIWI package inventories and SBOMs.
+# Profile-scoped exclude_files.yaml omits it from the shipped OCI filesystem.
 /tmp/busybox rm -rf /usr/lib/sysimage/libdnf5
-/tmp/busybox rm -rf /usr/lib/sysimage/rpm
-/tmp/busybox rm -rf /var/lib/rpm
 /tmp/busybox rm -rf /var/lib/rpm-state
 /tmp/busybox rm -rf /var/lib/dnf
 /tmp/busybox rm -rf /var/cache/dnf
@@ -256,14 +322,67 @@ echo "=== Pruning artifacts (post-autoremove) ==="
 
 # Locale stub directories (empty, from filesystem package).
 /tmp/busybox rm -rf /usr/share/locale
-/tmp/busybox rm -rf /usr/lib/locale
+if [[ "${MODE}" == "strip" ]]; then
+    /tmp/busybox rm -rf /usr/lib/locale
+fi
 
-# Documentation — useless in a distroless image.
+# Documentation is not needed at runtime.
 /tmp/busybox rm -rf /usr/share/doc
-/tmp/busybox rm -rf /usr/share/licenses
+if [[ "${MODE}" == "strip" ]]; then
+    /tmp/busybox rm -rf /usr/share/licenses
+fi
 
 # Systemd (removed by autoremove, but dirs/presets may linger).
 /tmp/busybox rm -rf /usr/lib/systemd
+
+# PyTorch is a runtime image, not a ROCm SDK. Some ROCm runtime RPMs pull in
+# compiler and development packages through overly broad dependencies. Keep
+# the shared libraries needed by precompiled PyTorch, but remove static
+# archives, headers, build metadata, and compiler frontends.
+if [[ ",${kiwi_profiles:-}," == *,pytorch-workload,* ]]; then
+    echo "=== Pruning PyTorch development toolchain ==="
+    /tmp/busybox find /usr/lib /usr/lib64 -type f -name '*.a' -delete 2>/dev/null || true
+    /tmp/busybox rm -rf /usr/include
+    /tmp/busybox rm -rf /usr/lib/cmake /usr/lib64/cmake
+    /tmp/busybox rm -rf /usr/lib/pkgconfig /usr/lib64/pkgconfig
+    /tmp/busybox rm -rf /usr/share/cmake /usr/share/pkgconfig
+    /tmp/busybox rm -rf /usr/lib64/rocm/llvm/bin
+    /tmp/busybox rm -rf /usr/lib64/rocm/llvm/include
+    /tmp/busybox rm -rf /usr/lib64/rocm/llvm/lib/cmake
+    /tmp/busybox rm -rf /usr/lib64/rocm/llvm/lib/clang
+    /tmp/busybox rm -rf /usr/lib64/rocm/llvm/share/clang
+    /tmp/busybox rm -rf /usr/lib64/rocm/llvm/share/clang-doc
+    /tmp/busybox rm -rf /usr/lib64/rocm/llvm/share/libc++
+    /tmp/busybox rm -rf /usr/lib64/rocm/llvm/share/opt-viewer
+    /tmp/busybox rm -f /usr/bin/hipcc /usr/bin/hipcc.pl
+    /tmp/busybox rm -f /usr/bin/hipconfig /usr/bin/hipconfig.pl
+fi
+
+# ---------------------------------------------------------------------------
+# 3e. Retained busybox: install applet symlinks
+# ---------------------------------------------------------------------------
+if printf '%s\n' "${RESOLVED_KEEP_PKGS}" | /tmp/busybox grep -qxF busybox; then
+    if [[ ",${kiwi_profiles:-}," == *,busybox-workload,* ]]; then
+        # Use the retained binary, not /tmp/busybox, which is removed below.
+        echo "=== Installing all busybox applet symlinks ==="
+        /bin/busybox --install -s /bin \
+            || die "failed to install busybox applet symlinks"
+    else
+        echo "=== Installing busybox applet symlinks (sh, sleep, echo) ==="
+        for applet in sh sleep echo; do
+            /tmp/busybox ln -sf /usr/bin/busybox "/usr/bin/${applet}"
+        done
+    fi
+fi
+
+# Package removals are complete; the temporary helpers are not installed RPMs.
+PYTHONPATH= PYTHONHOME="${SBOM_TOOLS}" PYTHONDONTWRITEBYTECODE=1 \
+    "${SBOM_TOOLS}/loader" --library-path "${SBOM_TOOLS}/lib" \
+    "${SBOM_TOOLS}/bin/python3" -S /image/generate-package-manifest.py generate \
+    --root / --name "${kiwi_iname}" --version "${kiwi_iversion}" \
+    --tools-dir "${SBOM_TOOLS}" \
+    || die "failed to generate the final package manifest"
+/tmp/busybox rm -rf -- "${SBOM_TOOLS}"
 
 # Clean up busybox itself.
 /tmp/busybox rm -f /tmp/busybox

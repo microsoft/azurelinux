@@ -1,1 +1,6 @@
+# Pin to exact Fedora f43 freerdp-3.34.1-1.fc43 for the requested upstream fix.
+# CVE-2026-142099 affects Windows-only code, not the Azure Linux build.
+# Release notes: https://github.com/FreeRDP/FreeRDP/blob/3.34.1/ChangeLog
+# https://src.fedoraproject.org/rpms/freerdp/c/711543c15b8334f63a4aa3ea9e70d2ca6a5528e5
 [components.freerdp]
+spec = { type = "upstream", upstream-commit = "711543c15b8334f63a4aa3ea9e70d2ca6a5528e5" }

@@ -1,4 +1,5 @@
-# SPDX-License-Identifier: MIT
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT License.
 """Pytest plugin for Azure Linux image validation.
 
 Registered via ``[project.entry-points."pytest11"]`` so that custom CLI
@@ -9,7 +10,12 @@ positional test-path argument.
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pytest
+
+from utils.tools import check_tools
 
 # Map file-extension suffixes to image types for auto-detection.
 _EXT_TO_TYPE: dict[str, str] = {
@@ -57,7 +63,33 @@ def parse_capabilities(raw: str | None) -> set[str]:
     return {c.strip() for c in raw.split(",") if c.strip()}
 
 
-def pytest_addoption(parser) -> None:  # type: ignore[no-untyped-def]
+def parse_properties(raw: str | None) -> dict[str, str]:
+    """Parse a JSON image property bag."""
+    if not raw:
+        return {}
+
+    try:
+        parsed: object = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        msg = f"--properties must be a valid JSON object: {exc}"
+        raise pytest.UsageError(msg) from exc
+
+    if not isinstance(parsed, dict):
+        msg = "--properties must be a JSON object"
+        raise pytest.UsageError(msg)
+
+    properties: dict[str, str] = {}
+    for key, value in parsed.items():
+        if not isinstance(key, str) or not isinstance(value, str):
+            msg = "--properties keys and values must be strings"
+            raise pytest.UsageError(msg)
+        properties[key] = value
+
+    return properties
+
+
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """Register command-line options for Azure Linux image tests."""
     group = parser.getgroup("image", "Azure Linux image validation")
     group.addoption(
         "--image-path",
@@ -76,7 +108,7 @@ def pytest_addoption(parser) -> None:  # type: ignore[no-untyped-def]
     group.addoption(
         "--image-name",
         default=None,
-        help="Image name (e.g. vm-base, container-base). Used for logging "
+        help="Image name (e.g. 1p-vm-base-gen2, container-base). Used for logging "
         "and for filtering tests marked with @pytest.mark.image.",
     )
     group.addoption(
@@ -99,13 +131,18 @@ def pytest_addoption(parser) -> None:  # type: ignore[no-untyped-def]
         ),
     )
     group.addoption(
+        "--properties",
+        default=None,
+        help='Image properties as a JSON object (e.g. \'{"release-channel":"preview"}\').',
+    )
+    group.addoption(
         "--workdir",
         default=None,
         help=("Working directory for temporary files (mounts, extractions). Defaults to a temporary directory."),
     )
 
 
-def pytest_configure(config) -> None:  # type: ignore[no-untyped-def]
+def pytest_configure(config: pytest.Config) -> None:
     """Register markers and fail fast if required native tools are missing."""
     config.addinivalue_line(
         "markers",
@@ -130,7 +167,8 @@ def pytest_configure(config) -> None:  # type: ignore[no-untyped-def]
         "BASE_IMAGE build arg.",
     )
 
-    from utils.tools import check_tools
+    # Validate image properties even when no collected test requests the fixture.
+    parse_properties(config.getoption("--properties", default=None))
 
     # Validate that exactly one of --image-path or --image-ref is provided.
     image_path_raw = config.getoption("--image-path", default=None)
@@ -152,9 +190,8 @@ def pytest_configure(config) -> None:  # type: ignore[no-untyped-def]
         caps = parse_capabilities(config.getoption("--capabilities", default=None))
         if caps:
             image_type = derive_image_type_from_capabilities(caps)
-    if image_type is None:
-        if config.getoption("--image-ref", default=None):
-            image_type = "container"
+    if image_type is None and config.getoption("--image-ref", default=None):
+        image_type = "container"
     if image_type is None:
         image_path = config.getoption("--image-path", default=None)
         if image_path:
@@ -197,7 +234,10 @@ def pytest_runtest_setup(item: pytest.Item) -> None:
         pytest.skip(f"test is specific to image family '{expected}' (running: '{image_name}')")
 
 
-def pytest_collection_modifyitems(config, items) -> None:  # type: ignore[no-untyped-def]
+def pytest_collection_modifyitems(
+    config: pytest.Config,
+    items: list[pytest.Item],
+) -> None:
     """Auto-apply markers based on directory layout under ``cases/``.
 
     Layout convention (after restructure)::
@@ -221,7 +261,7 @@ def pytest_collection_modifyitems(config, items) -> None:  # type: ignore[no-unt
     Tests directly under ``cases/static/`` or ``cases/runtime/`` (no
     image subdir) get no ``image`` marker and run for every image.
     """
-    from pathlib import Path
+    del config
 
     for item in items:
         parts = Path(str(item.fspath)).parts
@@ -244,7 +284,7 @@ def pytest_collection_modifyitems(config, items) -> None:  # type: ignore[no-unt
             item.add_marker(pytest.mark.runtime)
 
         # Auto-apply image() marker if there's an image-family subdir.
-        # e.g. cases/static/vm-base/test_kernel.py → image("vm-base")
+        # e.g. cases/static/container-base/test_container.py → image("container-base")
         #      cases/runtime/container-base/test_foo.py → image("container-base")
         if len(remaining) >= 3:  # noqa: PLR2004 - category + family_dir + file
             image_dir = remaining[1]

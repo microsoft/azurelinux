@@ -35,7 +35,7 @@
          effective repository list from Kiwi's imported image description. -->
     <repository type="rpm-md" alias="azurelinux-base">
         <source
-            path="https://packages.microsoft.com/azurelinux/4/preview/base/$basearch" />
+            path="https://packages.microsoft.com/azurelinux/4/prod/base/$basearch" />
     </repository>
 
     <packages type="image">
@@ -126,6 +126,7 @@
         <package name="dracut-network" />
         <package name="filesystem" />
         <package name="azurelinux-repos" />
+        <package name="SymCrypt-OpenSSL" />
         <package name="grub2-efi-x64-modules" arch="x86_64" />
         <package name="grub2-efi-x64" arch="x86_64" />
         <package name="grub2-efi-aa64-modules" arch="aarch64" />

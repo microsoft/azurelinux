@@ -1,4 +1,5 @@
-# SPDX-License-Identifier: MIT
+# Copyright (c) Microsoft Corporation.
+# Licensed under the MIT License.
 """Native tool dependency registry.
 
 Each :class:`NativeTool` instance registers itself on construction.
@@ -51,6 +52,7 @@ class NativeTool:
     when: str = "always"  # "always", "vm", "container"
 
     def __post_init__(self) -> None:
+        """Register this native tool dependency."""
         _REGISTRY.append(self)
 
 
