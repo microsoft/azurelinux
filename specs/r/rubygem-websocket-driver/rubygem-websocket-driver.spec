@@ -6,7 +6,7 @@
 
 Name: rubygem-%{gem_name}
 Version: 0.7.5
-Release: 19%{?dist}
+Release: 20%{?dist}
 Summary: WebSocket protocol handler with pluggable I/O
 # Automatically converted from old format: ASL 2.0 - review is highly recommended.
 License: Apache-2.0
@@ -18,6 +18,7 @@ Source1: websocket-driver-ruby-%{version}-tests.txz
 # Use port 80 explicitly in tests
 # https://github.com/faye/websocket-driver-ruby/pull/88
 Patch0: rubygem-websocket-driver-0.7.5-Use-port-80-explicitly-in-tests.patch
+Patch1: CVE-2026-140016.patch
 
 BuildRequires: ruby(release)
 BuildRequires: rubygems-devel
@@ -47,6 +48,8 @@ Documentation for %{name}.
 
 %prep
 %setup -q -n %{gem_name}-%{version} -b1
+
+%patch -P1 -p1
 
 %build
 gem build ../%{gem_name}-%{version}.gemspec
