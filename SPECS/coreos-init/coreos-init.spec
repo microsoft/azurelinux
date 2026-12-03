@@ -113,7 +113,7 @@ python3 %{SOURCE1} systemd/system-generators/flatcar-autologin-generator
   instead of the obsolete acl.efi.extra.d, so flatcar-reset correctly detects
   UKI mode and re-arms the firstboot (Ignition) addon.
 
-* Tue May 06 2026 Mayank Singh <mayansingh@microsoft.com> - 0.0.1-3
+* Wed May 06 2026 Mayank Singh <mayansingh@microsoft.com> - 0.0.1-3
 - Add patch: flatcar-autologin-generator uses provisioned user instead of
   hardcoded core. Fixes getty failures on ACL Phase 2 where core has
   /sbin/nologin.
