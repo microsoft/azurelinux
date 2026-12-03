@@ -1,0 +1,33 @@
+# Fedora f43 still packages 5.0.1. Remove this overlay once the imported
+# spec packages 5.0.3 or newer.
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update to GNU Screen 5.0.3 for CVE-2026-71409, CVE-2026-71410 and CVE-2026-71411"
+type = "spec-update-tag"
+tag = "Version"
+value = "5.0.3"
+
+[[overlays]]
+description = "Remove the obsolete screen-5.0.1.tar.gz source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(screen-5\.0\.1\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Drop the Texinfo email escaping fix included upstream"
+type = "patch-remove"
+file = "screen-5.0.1-fix-unescaped-in-email-address.patch"
+
+[[overlays]]
+description = "Drop the big-endian fix included upstream"
+type = "patch-remove"
+file = "screen-5.0.1-big-endian.patch"
+
+[[overlays]]
+description = "Remove the old big-endian patch reference"
+type = "spec-search-replace"
+regex = '^# https://cgit\.git\.savannah\.gnu\.org/cgit/screen\.git/commit/\?h=screen-v5&id=ccd0b27504707e4f3099f0b9fd7a89489c6973fb$'
+replacement = ""
