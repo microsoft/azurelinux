@@ -47,15 +47,15 @@ lines = [
 description = "Keep pixman disabled for the minimal and enhanced builds"
 type = "spec-search-replace"
 section = "%build"
-regex = '^  --disable-hardcopy-pango \\$'
-replacement = "  --disable-hardcopy-pango \\\n  --disable-pixman \\"
+regex = '--disable-hardcopy-pango'
+replacement = "--disable-hardcopy-pango --disable-pixman"
 
 [[overlays]]
 description = "Keep pixman disabled for the GUI build"
 type = "spec-search-replace"
 section = "%build"
-regex = '^  --enable-hardcopy-pango \\$'
-replacement = "  --enable-hardcopy-pango \\\n  --disable-pixman \\"
+regex = '--enable-hardcopy-pango'
+replacement = "--enable-hardcopy-pango --disable-pixman"
 
 # 9.2.1393's config.h.in has more defines after DYNAMIC_GPM, so the old end-of-file
 # hunk no longer applies. Use Fedora's rebase of the same patch from
