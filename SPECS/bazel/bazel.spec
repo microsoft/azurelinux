@@ -199,6 +199,7 @@ mkdir "$zstd_jni_classes"
             $(find com -type f -name '*.class' -print | sort)
     )
     zip -X -q "$zstd_jni_jar_path" libzstd-jni.so
+    find zstd-jni-1.5.2-3 -exec touch -d '@1262304000' {} +
     find zstd-jni-1.5.2-3 -print | sort | zip -X -q "$OLDPWD/$zstd_jni_archive.new.zip" -@
 )
 mv "$zstd_jni_archive.new.zip" "$zstd_jni_archive"
