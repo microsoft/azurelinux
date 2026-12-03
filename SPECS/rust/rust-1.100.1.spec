@@ -137,7 +137,7 @@ sh ./configure \
     --prefix=%{_prefix} \
     --enable-extended \
     --enable-profiler \
-    --tools="cargo,clippy,rustfmt,rust-analyzer-proc-macro-srv,rustdoc,src" \
+    --tools="cargo,clippy,rustfmt,rust-analyzer-proc-macro-srv,rustdoc,rust-src" \
     --release-channel="stable" \
     --release-description="Azure Linux %{version}-%{release}"
 
