@@ -1,0 +1,21 @@
+Subject: [PATCH] consomme: isolate unit tests from host DNS configuration
+
+Offline RPM buildroots need not contain /etc/resolv.conf. Use an empty
+nameserver list in unit tests instead of reading host configuration.
+Normal library and OpenVMM builds retain upstream DNS discovery.
+
+--- a/vm/devices/net/net_consomme/consomme/src/lib.rs
++++ b/vm/devices/net/net_consomme/consomme/src/lib.rs
+@@ -246,7 +246,11 @@ impl ConsommeParams {
+     pub fn new() -> Result<Self, Error> {
+-        let nameservers = dns::nameservers()?;
++        let nameservers = if cfg!(test) {
++            Vec::new()
++        } else {
++            dns::nameservers()?
++        };
+         let gateway_mac_ipv6 = EthernetAddress([0x52, 0x55, 0x0A, 0x00, 0x01, 0x02]);
+ 
+         Ok(Self {
+             gateway_ip: Ipv4Address::new(10, 0, 0, 1),
+             gateway_mac: EthernetAddress([0x52, 0x55, 10, 0, 0, 1]),
