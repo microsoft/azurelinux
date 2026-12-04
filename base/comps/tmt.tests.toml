@@ -7,6 +7,7 @@ required-capabilities = ["machine-bootable"]
 # and runs TMT plans from the component's pinned dist-git repository.
 # Before opting in, verify that its enabled dist-git plans run on an Azure Linux 4
 # guest and exercise the package's candidate RPMs.
+[components.azurelinux-repos.tests.tmt]
 [components.bash.tests.tmt]
 [components.hostname.tests.tmt]
 [components.selinux-policy.tests.tmt]
