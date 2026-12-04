@@ -13,6 +13,7 @@ Source0: https://github.com/libpwquality/libpwquality/releases/download/libpwqua
 # https://bugzilla.redhat.com/2165572
 # Upstream PR: https://github.com/libpwquality/libpwquality/pull/74
 Patch1: setuptools.patch
+Patch2: 0001-configure-cis-password-quality.patch
 
 # The package is BSD licensed with option to relicense as GPLv2+
 # - this option is redundant as the BSD license allows that anyway.
@@ -33,7 +34,6 @@ BuildRequires: pam-devel
 BuildRequires: python3-devel
 BuildRequires: python3-setuptools
 
-Patch2: 0001-configure-cis-password-quality.patch
 %description
 This is a library for password quality checks and generation
 of random passwords that pass the checks.

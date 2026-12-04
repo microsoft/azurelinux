@@ -179,6 +179,9 @@ Patch5:         0005-Skip-TestCrashDumpsAllThreads.patch
 Patch8:         fix_cgo_panic-with-gcc15-in-368.patch
 # Related to https://github.com/golang/go/issues/74476
 Patch9:         skip_lsan_tests.patch
+Patch10: 0005-Set-nodwarf5-in-go.env.patch
+Patch11: 0006-Skip-openssl-incompatible-crypto-tests.patch
+Patch12: 0007-Disable-msft-go-telemetry-by-default.patch
 
 # Having documentation separate was broken
 Obsoletes:      %{name}-docs < 1.1-4
@@ -202,9 +205,6 @@ Source100:      golang-gdbinit
 Provides: msft-golang = %{version}-%{release}
 Requires: openssl-libs
 Requires: openssl(fips-provider)
-Patch10: 0005-Set-nodwarf5-in-go.env.patch
-Patch11: 0006-Skip-openssl-incompatible-crypto-tests.patch
-Patch12: 0007-Disable-msft-go-telemetry-by-default.patch
 %description
 %{summary}.
 

@@ -14,6 +14,7 @@ Source:         https://github.com/httplib2/httplib2/archive/v%{version}/%{srcna
 # Patch to use the Fedora ca certs instead of the bundled ones
 #
 Patch1:         python-%{srcname}.certfile.patch
+Patch2: remove-aaa-certificate-services.patch
 
 BuildArch:      noarch
 
@@ -21,7 +22,6 @@ BuildArch:      noarch
 A comprehensive HTTP client library that supports many features left out of\
 other HTTP libraries.
 
-Patch2: remove-aaa-certificate-services.patch
 %description %{_description}
 
 %package -n python3-%{srcname}

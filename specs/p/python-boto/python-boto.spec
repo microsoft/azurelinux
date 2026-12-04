@@ -54,6 +54,7 @@ Patch10:        boto-2.45.0-modifysubnetattribute.patch
 # https://fedoraproject.org/wiki/Changes/RemovePythonMockUsage
 # https://github.com/boto/boto/pull/3952
 Patch11:        remove-python-mock.patch
+Patch12: remove-aaa-certificate-services.patch
 
 BuildRequires:  python3-devel
 BuildRequires:  python3-six
@@ -68,7 +69,6 @@ BuildRequires:  (python3-zombie-imp if python3 >= 3.12)
 BuildArch:      noarch
 
 
-Patch12: remove-aaa-certificate-services.patch
 %description
 Boto is a Python package that provides interfaces to Amazon Web Services.
 It supports over thirty services, such as S3 (Simple Storage Service),

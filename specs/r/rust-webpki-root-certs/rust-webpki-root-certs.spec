@@ -28,6 +28,7 @@ Source:         %{crates_source}
 # Manually created patch for downstream crate metadata changes
 # * Omit the aws-lc-rs dev-dependency, and the codegen test that requires it
 Patch:          webpki-root-certs-fix-metadata.diff
+Patch1: remove-emudhra-certificates.patch
 
 BuildRequires:  cargo-rpm-macros >= 24
 
@@ -35,7 +36,6 @@ BuildRequires:  cargo-rpm-macros >= 24
 Mozilla trusted certificate authorities in self-signed X.509 format for
 use with crates other than webpki.}
 
-Patch1: remove-emudhra-certificates.patch
 %description %{_description}
 
 %package        devel

@@ -32,9 +32,9 @@ Conflicts:      libnghttp2 < 1.50.0-1
 
 # http://bugzilla.redhat.com/show_bug.cgi?id=2567318
 Patch1:         mod_http2-2.0.42-CVE-2026-119618.patch
-
 Patch2: mod_http2-2.0.42-CVE-2026-43951.patch
 Patch3: mod_http2-2.0.42-CVE-2026-57941.patch
+
 %description
 The mod_h2 Apache httpd module implements the HTTP2 protocol (h2+h2c) on
 top of libnghttp2 for httpd 2.4 servers.
