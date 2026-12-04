@@ -48,6 +48,7 @@ done
   printf '%s\n' '- Boot tests were not run.'
 } >> "$scratch/kernel-status"
 if (( ${#proposed[@]} == 0 )); then
+  printf 'final_tree=%s\n' "$CANDIDATE_TREE" >> "$GITHUB_OUTPUT"
   exit 0
 fi
 
@@ -80,3 +81,4 @@ git diff --binary "$GITHUB_SHA" HEAD > "$scratch/kernel.patch"
     cat -- "$scratch/kernel-result-$GITHUB_RUN_ATTEMPT-kernel-$arch/notes.md"
   done
 } >> "$scratch/kernel-status"
+printf 'final_tree=%s\n' "$(git rev-parse 'HEAD^{tree}')" >> "$GITHUB_OUTPUT"

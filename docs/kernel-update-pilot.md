@@ -11,7 +11,10 @@ builds `kernel` and `kernel-headers` on native x86_64 and Arm64 with the same
 [build script](../scripts/ci/components/build-component.sh). A recognized
 kernel config failure can trigger one retry per architecture. The workflow can
 open a draft against `4.0`; it never publishes RPMs or
-boot-tests them. No eligible tag means no builds or draft.
+boot-tests them. Each build checks the RPM header for the expected name,
+version, and architecture. Before opening a draft, the publisher checks that
+the outgoing patch and any Git bundle reproduce the finalized candidate tree.
+No eligible tag means no builds or draft.
 
 Review the source pin and checksum, the four build outcomes, and any proposed
 Kconfig changes. The [earlier hosted run](https://github.com/rlmenge/CBL-Mariner/actions/runs/46739240328)

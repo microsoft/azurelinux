@@ -38,6 +38,7 @@ jobs:
       contents: read
     outputs:
       candidate_tree: ${{ steps.prepare.outputs.candidate_tree }}
+      rpm_version: ${{ steps.prepare.outputs.rpm_version }}
       candidate_artifact: ${{ steps.share.outputs.artifact-id }}
       build_matrix: ${{ steps.prepare.outputs.build_matrix }}
       old_kernel_commit: ${{ steps.prepare.outputs.old_kernel_commit }}
@@ -116,6 +117,7 @@ jobs:
           EXPECTED_ARCH: ${{ matrix.arch }}
           COMPONENT: ${{ matrix.component }}
           BINARY: ${{ matrix.binary }}
+          RPM_VERSION: ${{ needs.prepare_candidate.outputs.rpm_version }}
           KCONFIG_RETRY: ${{ matrix.kconfig_retry }}
           CANDIDATE_TREE: ${{ needs.prepare_candidate.outputs.candidate_tree }}
           OLD_KERNEL_COMMIT: ${{ needs.prepare_candidate.outputs.old_kernel_commit }}
@@ -193,11 +195,7 @@ jobs:
               exit "$rc"
             fi
           fi
-          if [[ ! -d base/out/rpms || -z "$(find base/out/rpms -type f \
-            -name "$BINARY-[0-9]*.${EXPECTED_ARCH}.rpm" -print -quit)" ]]; then
-            printf 'No %s binary RPM produced for %s\n' "$BINARY" "$EXPECTED_ARCH" >&2
-            exit 1
-          fi
+          in_mock bash "/workdir/$kernel_update/verify-kernel-rpm.sh" "$BINARY" "$RPM_VERSION" "$EXPECTED_ARCH"
           git diff --exit-code HEAD
           echo passed > "$result/status"
           echo 'share=true' >> "$GITHUB_OUTPUT"
@@ -219,6 +217,7 @@ jobs:
       contents: read
     outputs:
       artifact: ${{ steps.share.outputs.artifact-id }}
+      final_tree: ${{ steps.finalize.outputs.final_tree }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -236,6 +235,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Finalize the candidate with the recorded RPM outcomes
+        id: finalize
         env:
           CANDIDATE_TREE: ${{ needs.prepare_candidate.outputs.candidate_tree }}
         run: |
@@ -261,6 +261,19 @@ pre-agent-steps:
       artifact-ids: ${{ needs.finalize_candidate.outputs.artifact }}
       path: base/build/work/scratch
 safe-outputs:
+  needs: [finalize_candidate]
+  steps:
+    - name: Verify the outgoing kernel draft tree
+      if: contains(needs.agent.outputs.output_types, 'create_pull_request')
+      env:
+        FINAL_TREE: ${{ needs.finalize_candidate.outputs.final_tree }}
+      run: |
+        set -euo pipefail
+        if ! git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/4.0; then
+          echo 'Refusing kernel draft: workflow baseline is not on 4.0.' >&2
+          exit 1
+        fi
+        bash scripts/ci/kernel/update/verify-kernel-publication.sh "$GITHUB_SHA" "$FINAL_TREE" /tmp/gh-aw
   report-failure-as-issue: false
   report-failed-jobs: false
   report-incomplete:
