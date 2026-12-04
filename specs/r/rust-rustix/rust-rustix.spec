@@ -32,13 +32,13 @@ Patch:          rustix-fix-metadata-auto.diff
 # Manually created patch for downstream crate metadata changes
 # * drop dependencies on compiler internals
 Patch:          rustix-fix-metadata.diff
+Patch2: 0001-enable-timespec-for-net.patch
 
 BuildRequires:  cargo-rpm-macros >= 24
 
 %global _description %{expand:
 Safe Rust bindings to POSIX/Unix/Linux/Winsock-like syscalls.}
 
-Patch2: 0001-enable-timespec-for-net.patch
 %description %{_description}
 
 %package        devel

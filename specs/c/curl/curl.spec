@@ -108,6 +108,8 @@ Patch105: 0105-curl-8.11.1-test616.patch
 
 # test1501: mark as flaky (timing-sensitive, fails under valgrind on i686)
 Patch106: 0106-curl-8.15.0-test1501-flaky.patch
+Patch107: curl-8.15.0-vtls_scache-free-srp-username.patch
+Patch108: curl-8.15.0-test-servers-no-port-reuse.patch
 
 Provides: curl-full = %{version}-%{release}
 # do not fail when trying to install curl-minimal after drop
@@ -243,8 +245,6 @@ Requires: libcurl%{?_isa} >= %{version}-%{release}
 # (we need to translate 3.0.0-alpha16 -> 3.0.0-0.alpha16 and 3.0.0-beta1 -> 3.0.0-0.beta1 though)
 %global openssl_version %({ pkg-config --modversion openssl 2>/dev/null || echo 0;} | sed 's|-|-0.|')
 
-Patch107: curl-8.15.0-vtls_scache-free-srp-username.patch
-Patch108: curl-8.15.0-test-servers-no-port-reuse.patch
 %description
 curl is a command line tool for transferring data with URL syntax, supporting
 FTP, FTPS, HTTP, HTTPS, SCP, SFTP, TFTP, TELNET, DICT, LDAP, LDAPS, FILE, IMAP,

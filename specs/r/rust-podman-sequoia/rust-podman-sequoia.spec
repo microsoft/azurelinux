@@ -31,6 +31,7 @@ Source:         %{crates_source}
 Patch:          podman-sequoia-fix-metadata.diff
 # * Fix E0282 in the signature test
 Patch10:        https://github.com/ueno/podman-sequoia/commit/5e465f7281e90e938236d829ac3761ddda90935e.patch
+Patch11: enable-dlwrap-clang-runtime.patch
 
 BuildRequires:  cargo-rpm-macros >= 24
 BuildRequires:  clang-devel >= 3.5
@@ -38,7 +39,6 @@ BuildRequires:  clang-devel >= 3.5
 %global _description %{expand:
 A polyfill to use Sequoia as a signing backend for containers.}
 
-Patch11: enable-dlwrap-clang-runtime.patch
 %description %{_description}
 
 %package     -n %{crate}

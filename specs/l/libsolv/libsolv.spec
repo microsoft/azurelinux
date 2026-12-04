@@ -69,6 +69,7 @@ Patch:          0003-Fix-a-buffer-overflow-when-decompressing-solv-pages.patch
 # Compute hashes with OpenSSL, proposed upstream,
 # <https://github.com/openSUSE/libsolv/pull/627>.
 Patch:          0004-Add-support-for-computing-hashes-using-OpenSSL-3.1.0.patch
+Patch4: 0002-Make-file-time-available-for-dnf-plugins.patch
 
 BuildRequires:  cmake >= 3.5
 BuildRequires:  gcc-c++
@@ -95,7 +96,6 @@ BuildRequires:  libzstd-devel
 BuildRequires:  pkgconfig(zck)
 %endif
 
-Patch4: 0002-Make-file-time-available-for-dnf-plugins.patch
 %description
 A free package dependency solver using a satisfiability algorithm. The
 library is based on two major, but independent, blocks:

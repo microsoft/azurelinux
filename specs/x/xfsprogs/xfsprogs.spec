@@ -35,8 +35,8 @@ Provides:       /usr/sbin/mkfs.xfs
 %endif
 
 Patch0: hotfix-xfs_admin-remove-eval-use-due-to-possible-command-in.patch
-
 Patch1: 0001-align-conventional-realtime-zones.patch
+
 %description
 A set of commands to use the XFS filesystem, including mkfs.xfs.
 

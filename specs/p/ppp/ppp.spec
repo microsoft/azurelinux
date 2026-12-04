@@ -44,6 +44,7 @@ Source14: ipv6-down.initscripts
 Patch0: ppp-2.5.0-use-change-resolv-function.patch
 # Fix build with GCC 15
 Patch1: ppp-2.5.1-gcc15.patch
+Patch2: ppp-2.5.1-CVE-2024-58250.patch
 
 BuildRequires: libtool
 BuildRequires: autoconf
@@ -71,7 +72,6 @@ Requires: systemd
 # Subpackage removed and obsoleted in F40
 Obsoletes: network-scripts-ppp < %{version}-%{release}
 
-Patch2: ppp-2.5.1-CVE-2024-58250.patch
 %description
 The ppp package contains the PPP (Point-to-Point Protocol) daemon and
 documentation for PPP support. The PPP protocol provides a method for
