@@ -39,6 +39,7 @@ Source0:        %{gosource}
 # Fix for tests on s390x, ppc64le and aarch64
 # See https://github.com/labstack/gommon/pull/38
 Patch0:         test-fix.patch
+Patch1: 0001-backport-log-format-fix.patch
 
 BuildRequires:  golang(github.com/mattn/go-colorable)
 BuildRequires:  golang(github.com/mattn/go-isatty)
@@ -49,7 +50,6 @@ BuildRequires:  golang(github.com/valyala/fasttemplate)
 BuildRequires:  golang(github.com/stretchr/testify/assert)
 %endif
 
-Patch1: 0001-backport-log-format-fix.patch
 %description
 %{common_description}
 

@@ -26,6 +26,7 @@ Patch: 0001-RebootData-don-t-allow-action-to-be-None.patch
 # choices, see:
 # https://bugzilla.redhat.com/show_bug.cgi?id=2402430
 Patch: 0001-pyanaconda-localization-Indicate-ASCII-support-in-ge.patch
+Patch2: 0001-flatpak_manager-guard-gi-import-for-missing-typelib.patch
 
 # Versions of required components (done so we make sure the buildrequires
 # match the requires versions of things).
@@ -87,7 +88,6 @@ BuildRequires: libxml2
 Requires: anaconda-gui = %{version}-%{release}
 Requires: anaconda-tui = %{version}-%{release}
 
-Patch2: 0001-flatpak_manager-guard-gi-import-for-missing-typelib.patch
 %description
 The anaconda package is a metapackage for the Anaconda installer.
 
