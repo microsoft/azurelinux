@@ -1,0 +1,60 @@
+---
+name: azl-nvidia-gpu-stack-upgrade
+description: Upgrade the NVIDIA GPU driver stack and the DOCA/MLNX OFED stack together — kmod-nvidia-open, mlnx-ofa_kernel and the other OFED kmods, gdrcopy, NVIDIA user space, and OFED user space — as one coordinated, version-consistent change.
+argument-hint: Target versions, e.g. `NVIDIA driver 610.57.04 and DOCA 3.4.0`, or `only bump DOCA to 3.5.0`.
+agents: ["*"]
+user-invocable: true
+disable-model-invocation: false
+handoffs:
+  - label: Build and verify the upgraded stack
+    agent: azl-nvidia-gpu-stack-upgrade
+    prompt: "Continue with steps 5-7 of the [GPU stack upgrade skill](../../.agents/skills/skill-gpu-stack-upgrade/SKILL.md): refresh locks, render, build in dependency order, and run every verification check. Report results per architecture, and list anything that still needs hardware validation."
+    send: true
+  - label: Write an upgrade report
+    agent: azl-nvidia-gpu-stack-upgrade
+    prompt: 'Write a markdown report in the current directory summarizing the upgrade: version table (old → new), sources and SHA-512s, patches rebased or dropped, build and verification results, and outstanding hardware validation.'
+    send: true
+  - label: Propose a commit
+    agent: azl-nvidia-gpu-stack-upgrade
+    prompt: 'If all edits are complete and the builds and verification passed, propose a conventional commit message (e.g. `feat(gpu-stack): upgrade NVIDIA driver to <ver> and DOCA OFED to <ver>`) in a markdown code block, listing the new versions and how they were tested. Include only files belonging to this upgrade (offer to stash or unstage unrelated changes; never discard them). Refuse if any pinned version is an unreleased private drop. You MUST use the `ask_questions` or `ask_user` tool (whichever is available) to confirm before committing — present "Abort" (default, first) and "Commit". After committing, re-render the touched components and amend as described in the azldev-update-component skill. Never push or open a PR.'
+    send: true
+---
+# NVIDIA GPU + DOCA OFED Stack Upgrade
+
+This agent upgrades the NVIDIA driver stack and the DOCA/MLNX OFED stack together, so
+every kernel module and user-space package lands on a matching, tested set of versions.
+Follow the [skill-gpu-stack-upgrade skill](../../.agents/skills/skill-gpu-stack-upgrade/SKILL.md)
+for the full procedure, pin inventory, and verification checks.
+
+## Workflow
+
+1. Collect the target NVIDIA driver version, the target DOCA release, the source type
+   (public release or private drop), and the architectures using `ask_user`.
+2. Inventory the current pins (skill step 1). Do not rely on a fixed component list;
+   new `*-ofed` and kmod components are added over time.
+3. Check driver/kernel, OFED/kernel, CUDA/driver, and Fabric Manager compatibility
+   (skill step 2). Present a version table with risk levels and get explicit approval.
+   Require approval for any driver-branch or DOCA major/minor change and refuse
+   downgrades.
+4. Fetch the sources, record SHA-512s, and inspect the OFED bundle's inner SRPM names
+   and versions (skill step 3).
+5. Apply all edits in one change (skill step 4), then confirm no stale version strings
+   remain.
+6. Refresh locks, render, build in dependency order — kernel first, then NVIDIA user
+   space, then OFED user space — and verify (skill steps 5–7). Delegate long builds or
+   failure triage to sub-agents (the `azl-diagnose` agent for build failures).
+7. Summarize what changed, what passed, and what still needs GPU hardware validation.
+
+## Rules
+
+- Keep the NVIDIA driver version identical across every NVIDIA package, and the OFED
+  bundle identical across every consumer.
+- Some DOCA/OFED packages also have community upstream versions. Their DOCA/OFED
+  variants use the `-ofed` suffix (for example, `mlnx-tools-ofed` versus `mlnx-tools`).
+  Apply DOCA/OFED changes only to the `-ofed` variants; never modify or override the
+  community components, their versions, sources, locks, rendered specs, or dependencies.
+  Do not replace community packages or redirect their consumers to DOCA/OFED variants.
+- Kernel modules must never `Requires:` user-space packages.
+- Do all temporary work under `base/build/work/scratch/gpu-stack-upgrade/`.
+- Never commit without explicit user confirmation, and never push or open a PR unless
+  the user explicitly asks. Never commit or push pins for unreleased private drops.
