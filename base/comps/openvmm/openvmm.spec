@@ -10,6 +10,9 @@ Source0:        %{url}/archive/refs/tags/openvmm-v%{version}.tar.gz#/%{name}-%{v
 # maps the workspace's git dependencies into it.
 Source1:        %{url}/releases/download/openvmm-v%{version}/%{name}-%{version}-vendor.tar.gz
 
+# Unit tests must not require /etc/resolv.conf in offline buildroots.
+Patch0:         0001-consomme-isolate-unit-tests-from-host-DNS.patch
+
 ExclusiveArch:  x86_64 aarch64
 Provides:       bundled(sqlite) = 3.50.2
 
@@ -33,7 +36,7 @@ via KVM or the Microsoft Hypervisor.
 %global test_crates -p acpi -p consomme -p crypto -p loader -p mesh_protobuf -p openvmm_core -p openvmm_entry -p pal -p pci_core -p vhdx -p vm_topology -p vmcore -p vmm_core
 
 %prep
-%autosetup -n %{name}-openvmm-v%{version}
+%autosetup -p1 -n %{name}-openvmm-v%{version}
 tar -xf %{SOURCE1}
 # -N writes the build configuration without setting up a registry: the source
 # replacements come from the cargo_config generated alongside the vendor tree,
