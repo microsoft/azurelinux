@@ -22,7 +22,7 @@
 Summary:        Influx data language
 Name:           flux
 Version:        0.194.5
-Release:        10%{?dist}
+Release:        11%{?dist}
 License:        MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -44,9 +44,10 @@ Patch1:         disable-static-library.patch
 Patch2:         fix-build-warnings.patch
 Patch3:         fix-unsigned-char.patch
 Patch4:         CVE-2024-43806.patch
-BuildRequires:  cargo < 1.85.0
+Patch5:         fix-build-rust-1.98.patch
+BuildRequires:  cargo = 1.98.1
 BuildRequires:  kernel-headers
-BuildRequires:  rust < 1.85.0
+BuildRequires:  rust = 1.98.1
 
 %description
 Flux is a lightweight scripting language for querying databases (like InfluxDB)
@@ -76,6 +77,7 @@ programs using Influx data language.
 %setup -q
 %patch 2 -p1
 %patch 3 -p1
+%patch 5 -p1
 pushd libflux
 tar -xf %{SOURCE1}
 install -D %{SOURCE2} .cargo/config
@@ -146,6 +148,9 @@ RUSTFLAGS=%{rustflags} cargo test --release
 %{_includedir}/influxdata/flux.h
 
 %changelog
+* Fri Dec 04 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 0.194.5-11
+- Fix build with rust 1.98.1
+
 * Fri Jun 05 2026 BinduSri Adabala <v-badabala@microsoft.com> - 0.194.5-10
 - Bump release to rebuild with rust
 
