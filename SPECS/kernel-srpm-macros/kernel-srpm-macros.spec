@@ -1,7 +1,7 @@
 Name:           kernel-srpm-macros
 Version:        1.0
 # when bumping version and resetting release, don't forget to bump version of kernel-rpm-macros as well
-Release:        25%{?dist}
+Release:        26%{?dist}
 Summary:        RPM macros that list arches the full kernel is built on
 # This package only exist in Fedora repositories
 # The license is the standard (MIT) specified in
@@ -133,6 +133,10 @@ install -p -m 644 -t "%{buildroot}%{_fileattrsdir}" modalias.attr
 %{rrcdir}/rpmsort
 
 %changelog
+* Tue Dec 01 2026 Rachel Menge <rachelmenge@microsoft.com> - 1.0-26
+- Support the Azure Linux target kernel's Module.symvers location.
+- Report missing target kernel symbol files instead of generating invalid dependencies.
+
 * Tue Dec 17 2024 Elaheh Dehghani <edehghani@microsoft.org> - 1.0-25
 - Initial CBL-Mariner import from Fedora 41 (license: MIT).
 - License verified.
