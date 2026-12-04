@@ -1,0 +1,287 @@
+From 5d79ed814121ca5037320141e824a9f316e78139 Mon Sep 17 00:00:00 2001
+From: Swapnil Sahu <v-swapsahu@microsoft.com>
+Date: Fri, 4 Dec 2026 12:02:08 +0000
+Subject: [PATCH] Fix build with Rust 1.98
+
+The "strict" feature turns all warnings into errors. Rust 1.98 reports
+lints that older compilers did not:
+- mismatched_lifetime_syntaxes: spell out elided lifetimes in return
+  types (rustc-suggested fixes).
+- dead_code: allow unused infer::Error and TypeLike methods.
+- unused_variables/unused_assignments: drop an unused `range` in the
+  doc parser (doc feature, used by fluxdoc).
+- missing_docs: document the public test modules (cargo test).
+
+---
+ libflux/flux-core/src/ast/mod.rs                     |  4 ++--
+ libflux/flux-core/src/ast/walk/mod.rs                | 12 ++++++------
+ libflux/flux-core/src/doc/mod.rs                     |  2 --
+ libflux/flux-core/src/errors.rs                      |  4 ++--
+ libflux/flux-core/src/formatter/mod.rs               |  5 +++--
+ libflux/flux-core/src/map.rs                         |  2 +-
+ libflux/flux-core/src/parser/mod.rs                  |  2 +-
+ libflux/flux-core/src/semantic/bootstrap.rs          |  4 ++--
+ libflux/flux-core/src/semantic/check.rs              |  2 +-
+ .../src/semantic/flatbuffers/semantic_generated.rs   |  8 ++++----
+ libflux/flux-core/src/semantic/infer.rs              |  1 +
+ libflux/flux-core/src/semantic/types.rs              |  1 +
+ 12 files changed, 24 insertions(+), 23 deletions(-)
+
+diff --git a/libflux/flux-core/src/ast/mod.rs b/libflux/flux-core/src/ast/mod.rs
+index ba4b13d..8c661e9 100644
+--- a/libflux/flux-core/src/ast/mod.rs
++++ b/libflux/flux-core/src/ast/mod.rs
+@@ -1702,7 +1702,7 @@ where
+     Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
+ }
+ 
+-// The tests code exports a few helpers for writing AST related tests.
+-// We make it public so other tests can consume those helpers.
++/// The tests code exports a few helpers for writing AST related tests.
++/// We make it public so other tests can consume those helpers.
+ #[cfg(test)]
+ pub mod tests;
+diff --git a/libflux/flux-core/src/ast/walk/mod.rs b/libflux/flux-core/src/ast/walk/mod.rs
+index 90f70ba..ed2d731 100644
+--- a/libflux/flux-core/src/ast/walk/mod.rs
++++ b/libflux/flux-core/src/ast/walk/mod.rs
+@@ -180,7 +180,7 @@ impl<'a> Node<'a> {
+ 
+ impl<'a> Node<'a> {
+     #[allow(missing_docs)]
+-    pub fn from_expr(expr: &'a Expression) -> Node {
++    pub fn from_expr(expr: &'a Expression) -> Node<'a> {
+         match expr {
+             Expression::Identifier(e) => Node::Identifier(e),
+             Expression::Array(e) => Node::ArrayExpr(e),
+@@ -211,7 +211,7 @@ impl<'a> Node<'a> {
+         }
+     }
+     #[allow(missing_docs)]
+-    pub fn from_stmt(stmt: &Statement) -> Node {
++    pub fn from_stmt(stmt: &Statement) -> Node<'_> {
+         match stmt {
+             Statement::Expr(s) => Node::ExprStmt(s),
+             Statement::Variable(s) => Node::VariableAssgn(s),
+@@ -222,25 +222,25 @@ impl<'a> Node<'a> {
+             Statement::Builtin(s) => Node::BuiltinStmt(s),
+         }
+     }
+-    fn from_function_body(fb: &FunctionBody) -> Node {
++    fn from_function_body(fb: &FunctionBody) -> Node<'_> {
+         match fb {
+             FunctionBody::Block(b) => Node::Block(b),
+             FunctionBody::Expr(e) => Node::from_expr(e),
+         }
+     }
+-    fn from_property_key(pk: &PropertyKey) -> Node {
++    fn from_property_key(pk: &PropertyKey) -> Node<'_> {
+         match pk {
+             PropertyKey::Identifier(i) => Node::Identifier(i),
+             PropertyKey::StringLit(s) => Node::StringLit(s),
+         }
+     }
+-    fn from_string_expr_part(sp: &StringExprPart) -> Node {
++    fn from_string_expr_part(sp: &StringExprPart) -> Node<'_> {
+         match sp {
+             StringExprPart::Text(t) => Node::TextPart(t),
+             StringExprPart::Interpolated(e) => Node::InterpolatedPart(e),
+         }
+     }
+-    fn from_assignment(a: &Assignment) -> Node {
++    fn from_assignment(a: &Assignment) -> Node<'_> {
+         match a {
+             Assignment::Variable(v) => Node::VariableAssgn(v),
+             Assignment::Member(m) => Node::MemberAssgn(m),
+diff --git a/libflux/flux-core/src/doc/mod.rs b/libflux/flux-core/src/doc/mod.rs
+index 9733608..acb9364 100644
+--- a/libflux/flux-core/src/doc/mod.rs
++++ b/libflux/flux-core/src/doc/mod.rs
+@@ -1118,13 +1118,11 @@ impl<'a> Parser<'a> {
+             bail!("missing end of heading")
+         }
+         self.tokens.push(Token::Metadata);
+-        let mut range: Range<usize> = Range::default();
+         loop {
+             match self.iter.next() {
+                 Some((Event::Start(Tag::Heading(HeadingLevel::H2, _, _)), r)) => {
+                     // Heading 2 means we are done with metadata
+                     // We found the begining of a new section, emit the line token.
+-                    range.end = r.start;
+                     self.tokens.push(Token::MetadataLine(self.slice(r)));
+                     return self.parse_any_heading_text();
+                 }
+diff --git a/libflux/flux-core/src/errors.rs b/libflux/flux-core/src/errors.rs
+index d5f62e4..ab0d939 100644
+--- a/libflux/flux-core/src/errors.rs
++++ b/libflux/flux-core/src/errors.rs
+@@ -59,11 +59,11 @@ impl<T> Errors<T> {
+         self.errors.pop()
+     }
+ 
+-    pub fn iter(&self) -> slice::Iter<T> {
++    pub fn iter(&self) -> slice::Iter<'_, T> {
+         self.errors.iter()
+     }
+ 
+-    pub fn iter_mut(&mut self) -> slice::IterMut<T> {
++    pub fn iter_mut(&mut self) -> slice::IterMut<'_, T> {
+         self.errors.iter_mut()
+     }
+ 
+diff --git a/libflux/flux-core/src/formatter/mod.rs b/libflux/flux-core/src/formatter/mod.rs
+index 54a350f..503a90b 100644
+--- a/libflux/flux-core/src/formatter/mod.rs
++++ b/libflux/flux-core/src/formatter/mod.rs
+@@ -1949,7 +1949,7 @@ struct Operator<'a> {
+ }
+ 
+ impl<'a> Operator<'a> {
+-    fn new(op: &ast::Operator) -> Operator {
++    fn new(op: &ast::Operator) -> Operator<'_> {
+         Operator {
+             op: Some(op),
+             l_op: None,
+@@ -1957,7 +1957,7 @@ impl<'a> Operator<'a> {
+         }
+     }
+ 
+-    fn new_logical(op: &ast::LogicalOperator) -> Operator {
++    fn new_logical(op: &ast::LogicalOperator) -> Operator<'_> {
+         Operator {
+             op: None,
+             l_op: Some(op),
+@@ -2109,5 +2109,6 @@ fn starts_with_comment(n: Node) -> bool {
+     }
+ }
+ 
++/// Formatter tests.
+ #[cfg(test)]
+ pub mod tests;
+diff --git a/libflux/flux-core/src/map.rs b/libflux/flux-core/src/map.rs
+index 2dd2ec8..9de0a2f 100644
+--- a/libflux/flux-core/src/map.rs
++++ b/libflux/flux-core/src/map.rs
+@@ -82,7 +82,7 @@ where
+         self.0.remove(key)
+     }
+ 
+-    pub fn entry(&mut self, key: K) -> std::collections::hash_map::Entry<K, V> {
++    pub fn entry(&mut self, key: K) -> std::collections::hash_map::Entry<'_, K, V> {
+         self.0.entry(key)
+     }
+ 
+diff --git a/libflux/flux-core/src/parser/mod.rs b/libflux/flux-core/src/parser/mod.rs
+index ac7d4b9..561c3a0 100644
+--- a/libflux/flux-core/src/parser/mod.rs
++++ b/libflux/flux-core/src/parser/mod.rs
+@@ -41,7 +41,7 @@ pub struct Parser<'input> {
+ 
+ impl<'input> Parser<'input> {
+     /// Instantiates a new parser with the given string as input.
+-    pub fn new(src: &'input str) -> Parser {
++    pub fn new(src: &'input str) -> Parser<'input> {
+         let s = Scanner::new(src);
+         Parser {
+             s,
+diff --git a/libflux/flux-core/src/semantic/bootstrap.rs b/libflux/flux-core/src/semantic/bootstrap.rs
+index 555a2e8..7eede70 100644
+--- a/libflux/flux-core/src/semantic/bootstrap.rs
++++ b/libflux/flux-core/src/semantic/bootstrap.rs
+@@ -108,7 +108,7 @@ pub fn parse_dir(dir: &Path) -> io::Result<Vec<String>> {
+     Ok(package_names)
+ }
+ 
+-fn stdlib_importer(path: &Path) -> FileSystemImporter<StdFS> {
++fn stdlib_importer(path: &Path) -> FileSystemImporter<StdFS<'_>> {
+     let fs = StdFS::new(path);
+     FileSystemImporter::new(fs)
+ }
+@@ -194,7 +194,7 @@ fn add_record_to_map(
+ 
+ /// Stdlib returns the prelude and importer for the Flux standard library given a path to a
+ /// compiled directory structure.
+-pub fn stdlib(dir: &Path) -> Result<(PackageExports, FileSystemImporter<StdFS>)> {
++pub fn stdlib(dir: &Path) -> Result<(PackageExports, FileSystemImporter<StdFS<'_>>)> {
+     let mut stdlib_importer = stdlib_importer(dir);
+     let prelude = prelude_from_importer(&mut stdlib_importer)?;
+     Ok((prelude, stdlib_importer))
+diff --git a/libflux/flux-core/src/semantic/check.rs b/libflux/flux-core/src/semantic/check.rs
+index cb53464..df697c2 100644
+--- a/libflux/flux-core/src/semantic/check.rs
++++ b/libflux/flux-core/src/semantic/check.rs
+@@ -124,7 +124,7 @@ fn check_labels(pkg: &nodes::Package, config: &AnalyzerConfig) -> Result<()> {
+ /// Note that options can only appear at file scope since the structure of the semantic
+ /// graph only allows expression statements, assignments and return statements inside function bodies.
+ /// As a convenience to later checks, it returns a map of all the option statements in the package.
+-fn check_option_stmts(pkg: &nodes::Package) -> Result<OptionMap> {
++fn check_option_stmts(pkg: &nodes::Package) -> Result<OptionMap<'_>> {
+     let mut opt_stmts = vec![];
+     for f in &pkg.files {
+         for st in &f.body {
+diff --git a/libflux/flux-core/src/semantic/flatbuffers/semantic_generated.rs b/libflux/flux-core/src/semantic/flatbuffers/semantic_generated.rs
+index 51664fb..fd73418 100644
+--- a/libflux/flux-core/src/semantic/flatbuffers/semantic_generated.rs
++++ b/libflux/flux-core/src/semantic/flatbuffers/semantic_generated.rs
+@@ -29559,7 +29559,7 @@ pub mod fbsemantic {
+     /// catch every error, or be maximally performant. For the
+     /// previous, unchecked, behavior use
+     /// `root_as_package_unchecked`.
+-    pub fn root_as_package(buf: &[u8]) -> Result<Package, flatbuffers::InvalidFlatbuffer> {
++    pub fn root_as_package(buf: &[u8]) -> Result<Package<'_>, flatbuffers::InvalidFlatbuffer> {
+         flatbuffers::root::<Package>(buf)
+     }
+     #[inline]
+@@ -29571,7 +29571,7 @@ pub mod fbsemantic {
+     /// `size_prefixed_root_as_package_unchecked`.
+     pub fn size_prefixed_root_as_package(
+         buf: &[u8],
+-    ) -> Result<Package, flatbuffers::InvalidFlatbuffer> {
++    ) -> Result<Package<'_>, flatbuffers::InvalidFlatbuffer> {
+         flatbuffers::size_prefixed_root::<Package>(buf)
+     }
+     #[inline]
+@@ -29604,14 +29604,14 @@ pub mod fbsemantic {
+     /// Assumes, without verification, that a buffer of bytes contains a Package and returns it.
+     /// # Safety
+     /// Callers must trust the given bytes do indeed contain a valid `Package`.
+-    pub unsafe fn root_as_package_unchecked(buf: &[u8]) -> Package {
++    pub unsafe fn root_as_package_unchecked(buf: &[u8]) -> Package<'_> {
+         flatbuffers::root_unchecked::<Package>(buf)
+     }
+     #[inline]
+     /// Assumes, without verification, that a buffer of bytes contains a size prefixed Package and returns it.
+     /// # Safety
+     /// Callers must trust the given bytes do indeed contain a valid size prefixed `Package`.
+-    pub unsafe fn size_prefixed_root_as_package_unchecked(buf: &[u8]) -> Package {
++    pub unsafe fn size_prefixed_root_as_package_unchecked(buf: &[u8]) -> Package<'_> {
+         flatbuffers::size_prefixed_root_unchecked::<Package>(buf)
+     }
+     #[inline]
+diff --git a/libflux/flux-core/src/semantic/infer.rs b/libflux/flux-core/src/semantic/infer.rs
+index c357218..e57f5d5 100644
+--- a/libflux/flux-core/src/semantic/infer.rs
++++ b/libflux/flux-core/src/semantic/infer.rs
+@@ -100,6 +100,7 @@ impl From<Constraint> for Constraints {
+     }
+ }
+ 
++#[allow(dead_code)]
+ #[derive(Debug, Display, Eq, PartialEq)]
+ #[display(fmt = "type error {}: {}", loc, err)]
+ pub struct Error {
+diff --git a/libflux/flux-core/src/semantic/types.rs b/libflux/flux-core/src/semantic/types.rs
+index 8c5efb7..402d046 100644
+--- a/libflux/flux-core/src/semantic/types.rs
++++ b/libflux/flux-core/src/semantic/types.rs
+@@ -2186,6 +2186,7 @@ impl Function {
+     }
+ }
+ 
++#[allow(dead_code)]
+ pub(crate) trait TypeLike {
+     type Error;
+     fn typ(&self) -> &MonoType;
+-- 
+2.45.4
+
