@@ -904,7 +904,6 @@ components = [
     "libnl3",
     "libnotify",
     "libnsl2",
-    "libnvidia-container",
     "libnvme",
     "libogg",
     "libopenraw",
@@ -1149,7 +1148,6 @@ components = [
     "miopen",
     "mkfontscale",
     "mksh",
-    "mlnx-tools-ofed",
     "mm-common",
     "moby-engine",
     "mock",
@@ -1235,7 +1233,6 @@ components = [
     "numatop",
     "numpy",
     "nuspell",
-    "nvidia-container-toolkit",
     "nvme-cli",
     "nvmetcli",
     "nvml",
@@ -2662,11 +2659,24 @@ default-component-config.publish.srpm-channel = "none"
 default-component-config.publish.rpm-channel = "rpm-nvidia"
 default-component-config.publish.debuginfo-channel = "none"
 components = [
+    "mlnx-tools-ofed",
     "nvidia-driver",
     "nvidia-kmod-common",
     "nvidia-modprobe",
     "nvidia-open",
     "nvidia-persistenced",
+]
+
+# NVIDIA container runtime components are open source, so only their binary RPMs
+# move to the nvidia channel; SRPMs and debuginfo stay in base.
+[component-groups.nvidia-container-packages]
+description = "NVIDIA container runtime packages"
+default-component-config.publish.srpm-channel = "rpm-base-srpm"
+default-component-config.publish.rpm-channel = "rpm-nvidia"
+default-component-config.publish.debuginfo-channel = "rpm-base-debuginfo"
+components = [
+    "libnvidia-container",
+    "nvidia-container-toolkit",
 ]
 
 # This group is the *single, curated* escape hatch from the
@@ -3074,4 +3084,32 @@ packages = [
     # devscripts main package: Debian packaging helper scripts with a large perl/dpkg-dev
     # dependency tree. Only devscripts-checkbashisms (hard-required by rpmlint) belongs in base.
     "devscripts", # srpm: devscripts
+]
+
+# Per-package overrides for the NVIDIA, GDRCopy, OFED, MFT and XPMEM packages built
+# from the kernel SRPM. The kernel SRPM and its other RPMs stay in `base`; these
+# publish to the nvidia channel together with the user-space packages they pair with.
+[package-groups.nvidia-exceptions-packages]
+description = "curated per-SRPM nvidia channel exceptions"
+default-package-config.publish.rpm-channel = "rpm-nvidia"
+default-package-config.publish.debuginfo-channel = "none"
+packages = [
+    "gdrcopy", # srpm: kernel
+    "gdrcopy-devel", # srpm: kernel
+    "iser", # srpm: kernel
+    "isert", # srpm: kernel
+    "kernel-mft", # srpm: kernel
+    "kmod-gdrcopy", # srpm: kernel
+    "kmod-nvidia-open", # srpm: kernel
+    "kmod-nvidia-open-peermem", # srpm: kernel
+    "libxpmem", # srpm: kernel
+    "libxpmem-devel", # srpm: kernel
+    "mlnx-nfsrdma", # srpm: kernel
+    "mlnx-ofa_kernel", # srpm: kernel
+    "mlnx-ofa_kernel-devel", # srpm: kernel
+    "mlnx-ofa_kernel-modules", # srpm: kernel
+    "mlnx-ofa_kernel-source", # srpm: kernel
+    "srp", # srpm: kernel
+    "xpmem", # srpm: kernel
+    "xpmem-modules", # srpm: kernel
 ]

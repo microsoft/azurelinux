@@ -41,7 +41,7 @@ Headers and linker files for applications that use the GDRCopy API.
 
 %package -n kmod-gdrcopy
 Summary:        GDRCopy kernel module for NVIDIA driver %{nvidia_open_version} and kernel %{KVERREL}
-License:        MIT
+License:        MIT OR GPL-2.0-only
 Version:        %{gdrcopy_version}
 Release:        %{_azl_kver}.%{_azl_krel}
 %global version %{_azl_kver}
@@ -53,7 +53,6 @@ Requires:       %{name}-core-uname-r = %{KVERREL}
 Requires:       kmod-nvidia-open = %{nvidia_open_version}-%{_azl_kver}.%{_azl_krel}
 Requires:       nvidia-kmod-common = %{nvidia_open_version}
 Requires(post): kmod
-Requires(post): systemd
 Requires(preun): systemd
 Requires(postun): kmod
 Requires(postun): systemd
@@ -89,6 +88,9 @@ pushd %{_builddir}/gdrcopy-%{gdrcopy_version}
 # AZL: only build libgdrapi + the kernel module; the upstream tests/ tree
 # (gdrcopy_sanity) requires proprietary CUDA driver/runtime headers and is
 # intentionally not built here.
+# The gdrdrv Makefile's feature probes cannot see this in-tree kernel, so the
+# results are forced below; Linux 6.18's class_create() takes no owner argument,
+# hence HAVE_CLASS_CREATE_WITH_MODULE is left empty.
 %{__make} %{?_smp_mflags} lib
 pushd src/gdrdrv
 %{__make} %{?_smp_mflags} \
@@ -98,6 +100,7 @@ pushd src/gdrdrv
     NVIDIA_IS_OPENSOURCE=y \
     HAVE_VM_FLAGS_SET=y \
     HAVE_PROC_OPS=y \
+    HAVE_CLASS_CREATE_WITH_MODULE= \
     MAKE_PARAMS="CONFIG_OBJTOOL_WERROR="
 popd
 popd
@@ -122,11 +125,16 @@ install -D -m 0644 LICENSE \
     %{buildroot}%{_datadir}/licenses/gdrcopy/LICENSE
 install -D -m 0644 LICENSE \
     %{buildroot}%{_datadir}/licenses/kmod-gdrcopy-%{KVERREL}/LICENSE
-# Upstream's service loads gdrdrv and creates /dev/gdrdrv on boot.
-install -D -m 0644 packages/rhel/gdrcopy.service \
-    %{buildroot}%{_unitdir}/gdrcopy.service
-install -D -m 0755 packages/rhel/init.d/gdrcopy \
-    %{buildroot}%{_libexecdir}/gdrcopy/gdrcopy
+# gdrdrv is autoloaded by modules-load.d; udev and the modprobe.d install
+# hook create /dev/gdrdrv.
+install -D -m 0644 packages/modules-load.d/gdrdrv.conf \
+    %{buildroot}/usr/lib/modules-load.d/gdrdrv.conf
+install -D -m 0644 packages/udev/rules.d/70-gdrdrv.rules \
+    %{buildroot}/usr/lib/udev/rules.d/70-gdrdrv.rules
+install -D -m 0644 packages/modprobe.d/gdrdrv.conf \
+    %{buildroot}/usr/lib/modprobe.d/gdrdrv.conf
+install -D -m 0755 scripts/gdrdrv_devnode.sh \
+    %{buildroot}%{_libexecdir}/gdrcopy/gdrdrv_devnode.sh
 popd
 %endif
 
@@ -140,21 +148,25 @@ popd
 %ifarch x86_64 aarch64
 %post -n kmod-gdrcopy
 %{_sbindir}/depmod -a %{KVERREL} &> /dev/null || :
-%{_sbindir}/modprobe -rq gdrdrv || :
-%{_sbindir}/modprobe gdrdrv || :
-%systemd_post gdrcopy.service
-
+# Remove the legacy service when upgrading from an older package.
 if [ -e /usr/bin/systemctl ]; then
-    /usr/bin/systemctl enable gdrcopy || :
-    /usr/bin/systemctl start gdrcopy || :
+    /usr/bin/systemctl disable --now gdrcopy >/dev/null 2>&1 || :
 fi
+%{_sbindir}/modprobe -rq gdrdrv >/dev/null 2>&1 || :
+%{_sbindir}/modprobe gdrdrv || :
 
 %preun -n kmod-gdrcopy
-%systemd_preun gdrcopy.service
+# Upstream unloads unconditionally; on upgrade that unloads the module the new %post just loaded.
+if [ "$1" -eq 0 ]; then
+    %{_sbindir}/modprobe -rq gdrdrv || :
+    if [ -e /usr/bin/systemctl ]; then
+        /usr/bin/systemctl disable --now gdrcopy >/dev/null 2>&1 || :
+    fi
+fi
 
 %postun -n kmod-gdrcopy
 %{_sbindir}/depmod -a %{KVERREL} || :
-%systemd_postun gdrcopy.service
+/usr/bin/systemctl daemon-reload >/dev/null 2>&1 || :
 
 %files -n gdrcopy
 %license %{_datadir}/licenses/gdrcopy/LICENSE
@@ -168,8 +180,10 @@ fi
 %files -n kmod-gdrcopy
 %license %{_datadir}/licenses/kmod-gdrcopy-%{KVERREL}/LICENSE
 /lib/modules/%{KVERREL}/extra/gdrcopy/gdrdrv.ko.%{compext}
-%{_libexecdir}/gdrcopy/gdrcopy
-%{_unitdir}/gdrcopy.service
+/usr/lib/modules-load.d/gdrdrv.conf
+/usr/lib/udev/rules.d/70-gdrdrv.rules
+/usr/lib/modprobe.d/gdrdrv.conf
+%{_libexecdir}/gdrcopy/gdrdrv_devnode.sh
 %endif
 
 %endif

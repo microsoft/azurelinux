@@ -5,7 +5,7 @@
 # file from kernel.spec.
 #
 # Requires these defines/sources in kernel.spec:
-#   SOURCE6100 - MLNX_OFED_SRC-%{ofa_bundle_version}-%{ofa_vendor_release}.tgz bundle
+#   SOURCE6100 - %{ofa_bundle_dir}.tgz bundle
 #
 # The kernel-mft source RPM and inner source archive are extracted from that
 # bundle. The modules build directly against the kernel tree and do not depend
@@ -17,8 +17,8 @@
 %if "%{_kmod_phase}" == "package" && %{with_up_base}
 
 %ifarch x86_64 aarch64
-%global mft_version 4.36.0
-%global mft_release 147
+%global mft_version 4.38.0
+%global mft_release 134
 %global _azl_kver %{version}
 %global _azl_krel %{release}
 
@@ -46,21 +46,21 @@ mst_pciconf, plus bf3_livefish on aarch64.
 %endif
 
 # =========================================================================
-# Phase: prep - extract kernel-mft from the MLNX_OFED source bundle
+# Phase: prep - extract kernel-mft from the MLNX_OFED_SRC bundle
 # =========================================================================
 %if "%{_kmod_phase}" == "prep" && %{with_up_base}
 
 %ifarch x86_64 aarch64
 pushd %{_builddir}
 tar -xf %{SOURCE6100}
-_mft_srpm=$(find MLNX_OFED_SRC-* -path '*/SRPMS/kernel-mft-*.src.rpm' -print -quit)
+_mft_srpm=$(find %{ofa_bundle_dir} -name 'kernel-mft-%{mft_version}-%{mft_release}.src.rpm' -print -quit)
 if [ -z "$_mft_srpm" ]; then
     echo "ERROR: kernel-mft SRPM not found inside %{SOURCE6100}" >&2
     exit 1
 fi
 rpm2cpio "$_mft_srpm" | cpio -idm '*kernel-mft-%{mft_version}.tgz'
 tar -xf kernel-mft-%{mft_version}.tgz
-rm -rf MLNX_OFED_SRC-* kernel-mft-%{mft_version}.tgz
+rm -rf %{ofa_bundle_dir} kernel-mft-%{mft_version}.tgz
 popd
 %endif
 

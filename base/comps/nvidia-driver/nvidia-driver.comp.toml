@@ -7,13 +7,13 @@ spec = { type = "local", path = "nvidia-driver.spec" }
 # shipped only inside NVIDIA's architecture-specific self-extracting installers,
 # so they are unpacked in %prep (mirrors NVIDIA's nvidia-generate-tarballs.sh).
 [[components.nvidia-driver.source-files]]
-filename = "NVIDIA-Linux-x86_64-610.43.02.run"
-hash = "aa626828964bd9b68dffd07865d2fb05de09b0fe944d6ff8af20412601fc72459186eee580e290c379e1a2b74f8e88c6ee406016814850952cf9330e64ab3032"
+filename = "NVIDIA-Linux-x86_64-620.70.10.run"
+hash = "8f4c6f7097175423bb0eb9b4a20dbf8a4001291d33b955e2d5eb176f6553ea572ab28bc7f0d02f8b8917d8582bb8ac419b1263871a1dd4534fc85faafd6a807e"
 hash-type = "SHA512"
-origin = { type = "download", uri = "https://download.nvidia.com/XFree86/Linux-x86_64/610.43.02/NVIDIA-Linux-x86_64-610.43.02.run" }
+origin = { type = "download", uri = "https://us.download.nvidia.com/tesla/620.70.10/NVIDIA-Linux-x86_64-620.70.10.run" }
 
 [[components.nvidia-driver.source-files]]
-filename = "NVIDIA-Linux-aarch64-610.43.02.run"
-hash = "fe44af192ec259793b2f05e53da25481fae5a9fe01131b3b4f7893858c9f788b5d031cd83b7439bf3f1ee1be48c629548d61d8f611153324ba5b46583846a1a4"
+filename = "NVIDIA-Linux-aarch64-620.70.10.run"
+hash = "4d412cc478bbd1d4a84888c08fffcc36624839d04927fe63cf7c193520c6712e7dd4384c782b1da8aa66e68d0600948ce76fcf3f4f58796299e5e04cd4939eb8"
 hash-type = "SHA512"
-origin = { type = "download", uri = "https://download.nvidia.com/XFree86/Linux-aarch64/610.43.02/NVIDIA-Linux-aarch64-610.43.02.run" }
+origin = { type = "download", uri = "https://us.download.nvidia.com/tesla/620.70.10/NVIDIA-Linux-aarch64-620.70.10.run" }

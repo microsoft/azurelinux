@@ -7,7 +7,7 @@ spec = { type = "local", path = "nvidia-modprobe.spec" }
 calculation = "autorelease"
 
 [[components.nvidia-modprobe.source-files]]
-filename = "nvidia-modprobe-610.43.02.tar.bz2"
-hash = "c94f4c820744c183b8584e1b74e2e6f50c752fde52ab133055999c1eedc5096e0d2788ee1bd7476b959c243df1ff6ebb5fae5c56e92f87b99573f2e52ec75ed5"
+filename = "nvidia-modprobe-620.70.10.tar.bz2"
+hash = "db3378eb55e2c777d491ee0ff97b966d4f4a45858914b0a48bc584731989382475f4ded36380dc10375fb7179533ce3c7374781081b6be995bc960590421fd3d"
 hash-type = "SHA512"
-origin = { type = "download", uri = "https://download.nvidia.com/XFree86/nvidia-modprobe/nvidia-modprobe-610.43.02.tar.bz2" }
+origin = { type = "download", uri = "https://download.nvidia.com/XFree86/nvidia-modprobe/nvidia-modprobe-620.70.10.tar.bz2" }

@@ -4,7 +4,7 @@
 %global __strip /bin/true
 
 Name:           nvidia-driver
-Version:        610.43.02
+Version:        620.70.10
 Release:        %autorelease
 Summary:        NVIDIA's proprietary display driver for NVIDIA graphic cards
 License:        NVIDIA License
@@ -162,6 +162,7 @@ sed -i -e 's/ExecStart=/ExecStart=-/g' %{buildroot}%{_unitdir}/nvidia-powerd.ser
 %{_mandir}/man1/nvidia-smi.*
 
 %files cuda-libs
+%license LICENSE
 %{_datadir}/nvidia/files.d/sandboxutils-filelist.json
 %{_libdir}/libcuda.so
 %{_libdir}/libcuda.so.1
@@ -190,6 +191,7 @@ sed -i -e 's/ExecStart=/ExecStart=-/g' %{buildroot}%{_unitdir}/nvidia-powerd.ser
 %{_libdir}/libnvidia-ptxjitcompiler.so.%{version}
 %{_libdir}/libnvidia-sandboxutils.so.1
 %{_libdir}/libnvidia-sandboxutils.so.%{version}
+%{_libdir}/libnvidia-tileiras.so.1
 %{_libdir}/libnvidia-tileiras.so.%{version}
 # NVIDIA does not include the PKCS#11 provider in its aarch64 installer.
 %ifarch x86_64
@@ -197,6 +199,7 @@ sed -i -e 's/ExecStart=/ExecStart=-/g' %{buildroot}%{_unitdir}/nvidia-powerd.ser
 %endif
 
 %files common
+%license LICENSE
 %{_systemd_util_dir}/system-preset/70-nvidia-driver.preset
 %{_unitdir}/nvidia-powerd.service
 %{_bindir}/nvidia-bug-report.sh

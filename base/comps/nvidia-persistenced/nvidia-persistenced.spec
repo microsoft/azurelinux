@@ -1,7 +1,7 @@
 # Adapted from NVIDIA's Azure driver packaging:
 # https://gitlab.com/nvidia/packages/azure/nvidia-driver/-/tree/610?ref_type=heads
 Name:           nvidia-persistenced
-Version:        610.43.02
+Version:        620.70.10
 Release:        %autorelease
 Summary:        A daemon to maintain persistent software state in the NVIDIA driver
 License:        MIT

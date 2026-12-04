@@ -24,28 +24,26 @@ replace-reason = "The local spec vendors the rendered sources manifest; this dec
 
 # NVIDIA open GPU kernel module source tarball (kmod-nvidia-open subpackage).
 [[components.kernel.source-files]]
-filename = "open-gpu-kernel-modules-610.43.02.tar.gz"
-hash = "7049f394a7084544fbfea415b5d24c285fe529002cd21fc8b5c81a15468ccf07473b619070997fb04d016d114577d23e69b0a73f8a98e60a1819a07735e50830"
+filename = "open-gpu-kernel-modules-620.70.10.tar.gz"
+hash = "b9420d61af8bb8c5cd6465f56a6d2ac6f66b3e6c5ee02b11908b9b4ff7add7193f6664edbc4af9afb930163cd565756b8be19f7698deec2386e1659b771e1169"
 hash-type = "SHA512"
-origin = { type = "download", uri = "https://github.com/NVIDIA/open-gpu-kernel-modules/archive/refs/tags/610.43.02.tar.gz" }
+origin = { type = "download", uri = "https://github.com/NVIDIA/open-gpu-kernel-modules/archive/refs/tags/620.70.10.tar.gz" }
 replace-upstream = true
 replace-reason = "The local spec vendors the rendered sources manifest; this declaration supplies the download URI for the same pinned source and intentionally replaces the duplicate manifest entry."
 
 # GDRCopy userspace and gdrdrv kernel module sources.
 [[components.kernel.source-files]]
-filename = "gdrcopy-2.6.tar.gz"
-hash = "3653881de4380ecf85d26a93d9e4ce66679001c9901189707fb13cb98f2ff841eb6d67b63784d1e048db7f7c1975052f22fea0f7813233d96fded2bd39031342"
+filename = "gdrcopy-2.7.tar.gz"
+hash = "2b6b1ceedf02f3fac1772cbd5735add64d67a3703f1e5ae4d097c4cbf8b7497d8af861762d2bc4776593dacb331dc0212fae5760e8e411c34123e6948d510b74"
 hash-type = "SHA512"
-origin = { type = "download", uri = "https://github.com/NVIDIA/gdrcopy/archive/refs/tags/v2.6.tar.gz" }
+origin = { type = "download", uri = "https://github.com/NVIDIA/gdrcopy/archive/refs/tags/v2.7.tar.gz" }
 
-# Download the NVIDIA MLNX_OFED source bundle. We don't need the entire bundle
-# — only the mlnx-ofa_kernel SRPM (and its inner tarball) inside it — but NVIDIA
-# does not host mlnx-ofa_kernel as a standalone download.
+# The kernel consumes mlnx-ofa_kernel, RDMA ULPs, and kernel-mft from DOCA 3.6.
 [[components.kernel.source-files]]
-filename = "MLNX_OFED_SRC-26.04-0.8.5.0.tgz"
-hash = "0a13d0377cb029f322cd29a3b716a2ef499fa16e6a19764e13c7a185eca8c4ad20cf313fad197659e995d3dc6c516459ff74a184159bd2c7b7386bd8978b7ae4"
+filename = "MLNX_OFED_SRC-3.6.0-070000.tgz"
+hash = "79bb1a71d12d151304f4311418472324105eecece40c7e0b92db9df7e0a30b38778c6d739da39e606155dda18f0da34282d617ff8665b9a07b28eadfbae39592"
 hash-type = "SHA512"
-origin = { type = "download", uri = "https://linux.mellanox.com/public/repo/doca/3.4.0/SOURCES/mlnx_ofed/MLNX_OFED_SRC-26.04-0.8.5.0.tgz" }
+origin = { type = "download", uri = "https://linux.mellanox.com/public/repo/doca/3.6.0/SOURCES/mlnx_ofed/MLNX_OFED_SRC-3.6.0-070000.tgz" }
 
 # kABI reference tarballs (Source300/Source301). kABI checking is disabled in
 # Azure Linux, but the spec still declares these sources, so they must be present
