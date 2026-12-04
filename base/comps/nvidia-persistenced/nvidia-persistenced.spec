@@ -1,7 +1,7 @@
 # Adapted from NVIDIA's Azure driver packaging:
-# https://gitlab.com/nvidia/packages/azure/nvidia-driver/-/tree/610?ref_type=heads
+# https://gitlab.com/nvidia/packages/azure/nvidia-driver/-/tree/620?ref_type=heads
 Name:           nvidia-persistenced
-Version:        610.43.02
+Version:        620.70.10
 Release:        %autorelease
 Summary:        A daemon to maintain persistent software state in the NVIDIA driver
 License:        MIT
@@ -9,23 +9,24 @@ URL:            http://www.nvidia.com/object/unix.html
 Vendor:         NVIDIA
 Packager:       NVIDIA
 
-ExclusiveArch:  %{ix86} x86_64 aarch64
+ExclusiveArch:  x86_64 aarch64
 
 Source0:        https://download.nvidia.com/XFree86/%{name}/%{name}-%{version}.tar.bz2
 Source1:        %{name}.service
+Source2:        %{name}-sysusers.conf
+Source3:        60-nvidia-persistenced.rules
 
 BuildRequires:  gcc
 BuildRequires:  libtirpc-devel
 BuildRequires:  m4
 BuildRequires:  make
-BuildRequires:  systemd-devel
+BuildRequires:  systemd-rpm-macros
 
-Requires(pre):      shadow-utils
 Requires(post):     systemd
 Requires(preun):    systemd
 Requires(postun):   systemd
 # dlopened: libnvidia-cfg
-Requires:           nvidia-driver-common%{?_isa} >= %{version}
+Requires:           nvidia-driver-common%{?_isa} >= %{?epoch:%{epoch}:}%{version}
 
 %description
 The %{name} utility is used to enable persistent software state in the NVIDIA
@@ -53,15 +54,9 @@ export CFLAGS="%{optflags} -I%{_includedir}/tirpc"
     PREFIX=%{_prefix} \
     STRIP_CMD=true
 
-# Systemd unit files
 install -p -m 644 -D %{SOURCE1} %{buildroot}%{_unitdir}/%{name}.service
-
-%pre
-getent group %{name} >/dev/null || groupadd -r %{name}
-getent passwd %{name} >/dev/null || \
-    useradd -r -g %{name} -d /var/run/%{name} -s /sbin/nologin \
-    -c "NVIDIA Persistence Daemon" %{name}
-exit 0
+install -p -m 644 -D %{SOURCE3} %{buildroot}%{_udevrulesdir}/60-nvidia-persistenced.rules
+install -p -D -m 0644 %{SOURCE2} %{buildroot}%{_sysusersdir}/%{name}.conf
 
 %post
 %systemd_post %{name}.service
@@ -76,7 +71,9 @@ exit 0
 %license COPYING
 %{_bindir}/%{name}
 %{_mandir}/man1/%{name}.1.*
+%{_udevrulesdir}/60-nvidia-persistenced.rules
 %{_unitdir}/%{name}.service
+%{_sysusersdir}/%{name}.conf
 
 %changelog
 %autochangelog

@@ -1,15 +1,15 @@
 # Adapted from NVIDIA's Azure driver packaging:
-# https://gitlab.com/nvidia/packages/azure/nvidia-driver/-/tree/610?ref_type=heads
+# https://gitlab.com/nvidia/packages/azure/nvidia-driver/-/tree/620?ref_type=heads
 Name:           nvidia-modprobe
-Version:        610.43.02
+Version:        620.70.10
 Release:        %autorelease
 Summary:        NVIDIA kernel module loader
-License:        GPLv2+
+License:        GPL-2.0-only
 URL:            http://www.nvidia.com/object/unix.html
 Vendor:         NVIDIA
 Packager:       NVIDIA
 
-ExclusiveArch:  %{ix86} x86_64 aarch64
+ExclusiveArch:  x86_64 aarch64
 
 Source0:        https://download.nvidia.com/XFree86/%{name}/%{name}-%{version}.tar.bz2
 Patch0:         %{name}-man-page-permissions.patch
@@ -31,7 +31,7 @@ sed -i '/+= -O0 -g/d' utils.mk
 %build
 export CFLAGS="%{optflags}"
 export LDFLAGS="%{?__global_ldflags}"
-make %{?_smp_mflags} \
+%make_build \
     DEBUG=1 \
     NV_VERBOSE=1 \
     PREFIX=%{_prefix} \

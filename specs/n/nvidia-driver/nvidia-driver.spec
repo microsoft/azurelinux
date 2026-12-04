@@ -2,7 +2,7 @@
 ## (rpmautospec version 0.8.3)
 ## RPMAUTOSPEC: autorelease, autochangelog
 %define autorelease(e:s:pb:n) %{?-p:0.}%{lua:
-    release_number = 2;
+    release_number = 3;
     base_release_number = tonumber(rpm.expand("%{?-b*}%{!?-b:1}"));
     print(release_number + base_release_number - 1);
 }%{?-e:.%{-e*}}%{?-s:.%{-s*}}%{!?-n:%{?dist}}
@@ -12,12 +12,12 @@
 # Do not edit manually; changes may be overwritten.
 
 # Adapted from NVIDIA's Azure driver packaging:
-# https://gitlab.com/nvidia/packages/azure/nvidia-driver/-/tree/610?ref_type=heads
+# https://gitlab.com/nvidia/packages/azure/nvidia-driver/-/tree/620?ref_type=heads
 %global debug_package %{nil}
 %global __strip /bin/true
 
 Name:           nvidia-driver
-Version:        610.43.02
+Version:        620.70.10
 Release:        %autorelease
 Summary:        NVIDIA's proprietary display driver for NVIDIA graphic cards
 License:        NVIDIA License
@@ -33,7 +33,7 @@ ExclusiveArch:  x86_64 aarch64
 # reproduce that extraction in %prep instead.
 Source0:        NVIDIA-Linux-x86_64-%{version}.run
 Source1:        NVIDIA-Linux-aarch64-%{version}.run
-Source2:        70-nvidia-driver.preset
+Source2:        60-nvidia-powerd.rules
 Source13:       alternate-install-present
 
 Source90:       nvidia-generate-tarballs.sh
@@ -89,6 +89,18 @@ Obsoletes:      nvlink5 < %{?epoch:%{epoch}:}%{version}-%{release}
 This package contains various libraries and tools which are used by other driver
 components in both desktop and compute only scenarios.
 
+%package -n libnvidia-fmdrv
+Summary:        Fabric Manager API versioning and compatibility layer
+
+%description -n libnvidia-fmdrv
+Fabric Manager API versioning and compatibility layer.
+
+%package -n libnvidia-imex
+Summary:        IMEX API versioning and a compatibility layer.
+
+%description -n libnvidia-imex
+IMEX API versioning and a compatibility layer
+
 %prep
 %ifarch x86_64
 sh %{SOURCE0} --extract-only --target %{name}-%{version}-%{_arch}
@@ -115,11 +127,6 @@ ln -sf libnvcuvid.so.%{version} libnvcuvid.so
 # Required for building against CUDA
 ln -sf libcuda.so.%{version} libcuda.so
 
-%ifarch aarch64
-# Temporary until 13.4
-ln -sf libnvcuextend.so.1 libnvcuextend.so
-%endif
-
 %build
 
 %install
@@ -130,7 +137,7 @@ install -p -m 0755 -D nvidia.icd %{buildroot}%{_sysconfdir}/OpenCL/vendors/nvidi
 
 # Binaries
 mkdir -p %{buildroot}%{_bindir}
-install -p -m 0755 nvidia-{bug-report.sh,cuda-mps-control,cuda-mps-server,debugdump,powerd,smi} %{buildroot}%{_bindir}
+install -p -m 0755 nvidia-{bug-report.sh,cuda-mps-control,cuda-mps-server,debugdump,networking-bug-report.py,powerd,smi} %{buildroot}%{_bindir}
 
 # Man pages
 mkdir -p %{buildroot}%{_mandir}/man1/
@@ -140,19 +147,22 @@ install -p -m 0644 nvidia-{smi,cuda-mps-control}*.gz %{buildroot}%{_mandir}/man1
 mkdir -p %{buildroot}%{_libdir}/
 cp -a lib*.so* %{buildroot}%{_libdir}/
 
-# systemd preset
-install -p -m 0644 -D %{SOURCE2} %{buildroot}%{_systemd_util_dir}/system-preset/70-nvidia-driver.preset
-
 # nvsandboxutils configuration
 install -p -m 0644 -D sandboxutils-filelist.json %{buildroot}%{_datadir}/nvidia/files.d/sandboxutils-filelist.json
 
 # nvidia-powerd
 install -p -m 0644 -D systemd/system/nvidia-powerd.service %{buildroot}%{_unitdir}/nvidia-powerd.service
-install -p -m 0644 -D nvidia-dbus.conf %{buildroot}%{_datadir}/dbus-1/system.d/nvidia-dbus.conf
-install -p -m 0644 -D dlsnetparams.csv %{buildroot}%{_datadir}/nvidia/nvidia-powerd/dlsnetparams.csv
 # Ignore powerd binary exiting if hardware is not present
 # We should check for information in the DMI table
 sed -i -e 's/ExecStart=/ExecStart=-/g' %{buildroot}%{_unitdir}/nvidia-powerd.service
+install -p -m 0644 -D %{SOURCE2} %{buildroot}%{_udevrulesdir}/60-nvidia-powerd.rules
+install -p -m 0644 -D nvidia-dbus.conf %{buildroot}%{_datadir}/dbus-1/system.d/nvidia-dbus.conf
+install -p -m 0644 -D dlsnetparams.csv %{buildroot}%{_datadir}/nvidia/nvidia-powerd/dlsnetparams.csv
+
+%if !0%{?azl3}
+mkdir -p %{buildroot}%{_datadir}/dnf5/suggest-reboot.d/
+echo %{name}-cuda > %{buildroot}%{_datadir}/dnf5/suggest-reboot.d/%{name}-cuda.conf
+%endif
 
 %post common
 %systemd_post nvidia-powerd.service
@@ -173,8 +183,12 @@ sed -i -e 's/ExecStart=/ExecStart=-/g' %{buildroot}%{_unitdir}/nvidia-powerd.ser
 %{_bindir}/nvidia-smi
 %{_mandir}/man1/nvidia-cuda-mps-control.1.*
 %{_mandir}/man1/nvidia-smi.*
+%if !0%{?azl3}
+%{_datadir}/dnf5/suggest-reboot.d/%{name}-cuda.conf
+%endif
 
 %files cuda-libs
+%license LICENSE
 %{_datadir}/nvidia/files.d/sandboxutils-filelist.json
 %{_libdir}/libcuda.so
 %{_libdir}/libcuda.so.1
@@ -182,7 +196,6 @@ sed -i -e 's/ExecStart=/ExecStart=-/g' %{buildroot}%{_unitdir}/nvidia-powerd.ser
 %{_libdir}/libcudadebugger.so.1
 %{_libdir}/libcudadebugger.so.%{version}
 %ifarch aarch64
-%{_libdir}/libnvcuextend.so
 %{_libdir}/libnvcuextend.so.1
 %{_libdir}/libnvcuextend.so.%{version}
 %endif
@@ -203,6 +216,7 @@ sed -i -e 's/ExecStart=/ExecStart=-/g' %{buildroot}%{_unitdir}/nvidia-powerd.ser
 %{_libdir}/libnvidia-ptxjitcompiler.so.%{version}
 %{_libdir}/libnvidia-sandboxutils.so.1
 %{_libdir}/libnvidia-sandboxutils.so.%{version}
+%{_libdir}/libnvidia-tileiras.so.1
 %{_libdir}/libnvidia-tileiras.so.%{version}
 # NVIDIA does not include the PKCS#11 provider in its aarch64 installer.
 %ifarch x86_64
@@ -210,9 +224,11 @@ sed -i -e 's/ExecStart=/ExecStart=-/g' %{buildroot}%{_unitdir}/nvidia-powerd.ser
 %endif
 
 %files common
-%{_systemd_util_dir}/system-preset/70-nvidia-driver.preset
+%license LICENSE
+%{_udevrulesdir}/60-nvidia-powerd.rules
 %{_unitdir}/nvidia-powerd.service
 %{_bindir}/nvidia-bug-report.sh
+%{_bindir}/nvidia-networking-bug-report.py
 %{_bindir}/nvidia-powerd
 %{_datadir}/dbus-1/system.d/nvidia-dbus.conf
 %{_datadir}/nvidia/nvidia-powerd
@@ -221,12 +237,29 @@ sed -i -e 's/ExecStart=/ExecStart=-/g' %{buildroot}%{_unitdir}/nvidia-powerd.ser
 %{_libdir}/libnvidia-gpucomp.so.%{version}
 %{_libdir}/libnvidia-ml.so.1
 %{_libdir}/libnvidia-ml.so.%{version}
+%ifarch aarch64
+%{_libdir}/libnvidia-rmapi-tegra.so.%{version}
+%endif
+
+%files -n libnvidia-fmdrv
+%license LICENSE
+%{_libdir}/libnvidia-fmdrv.so.1
+%{_libdir}/libnvidia-fmdrv.so.%{version}
+
+%files -n libnvidia-imex
+%license LICENSE
+%{_libdir}/libnvidia-imex.so.1
+%{_libdir}/libnvidia-imex.so.%{version}
 
 %changelog
 ## START: Generated by rpmautospec
-* Wed Oct 14 2026 Elaheh Dehghani <edehghani@microsoft.com> - 610.43.02-2
+* Fri Dec 04 2026 Elaheh Dehghani <edehghani@microsoft.com> - 620.70.10-3
+- feat(gpu-stack): upgrade NVIDIA driver to 620.70.10 and DOCA OFED to
+  3.6.0
+
+* Wed Oct 14 2026 Elaheh Dehghani <edehghani@microsoft.com> - 620.70.10-2
 - feat(nvidia-driver): import 610.43.02 CUDA NVIDIA driver user space
 
-* Thu Jan 01 1970 azldev <> - 610.43.02-1
+* Thu Jan 01 1970 azldev <> - 620.70.10-1
 - Initial sources
 ## END: Generated by rpmautospec
