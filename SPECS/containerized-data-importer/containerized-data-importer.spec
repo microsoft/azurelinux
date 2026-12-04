@@ -18,7 +18,7 @@
 Summary:        Container native virtualization
 Name:           containerized-data-importer
 Version:        1.62.0
-Release:        12%{?dist}
+Release:        13%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -46,8 +46,7 @@ Patch16:        CVE-2026-116587.patch
 # Test backport of https://github.com/kubevirt/containerized-data-importer/pull/4237
 Patch17:        node-pull-use-image-volume.patch
 BuildRequires:  binutils
-# Regenerated vendor tree pulls modules whose go.mod requires go >= 1.25.
-BuildRequires:  golang >= 1.25
+BuildRequires:  golang
 BuildRequires:  golang-packaging
 BuildRequires:  libnbd-devel
 BuildRequires:  pkgconfig
@@ -251,8 +250,11 @@ fi
 %{_datadir}/cdi/manifests
 
 %changelog
-* Mon Nov 23 2026 Woojoong Kim <woojoongkim@microsoft.com> - 1.62.0-12
+* Thu Dec 03 2026 Woojoong Kim <woojoongkim@microsoft.com> - 1.62.0-13
 - Test the upstream image-volume backport for registry imports with node pull
+
+* Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 1.62.0-12
+- Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
 
 * Thu Nov 05 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 1.62.0-11
 - Patch for CVE-2026-116587
