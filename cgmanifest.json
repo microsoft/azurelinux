@@ -14302,8 +14302,8 @@
         "type": "other",
         "other": {
           "name": "nbdkit",
-          "version": "1.35.3",
-          "downloadUrl": "http://libguestfs.org/download/nbdkit/1.35-development/nbdkit-1.35.3.tar.gz"
+          "version": "1.38.5",
+          "downloadUrl": "https://libguestfs.org/download/nbdkit/1.38-stable/nbdkit-1.38.5.tar.gz"
         }
       }
     },
