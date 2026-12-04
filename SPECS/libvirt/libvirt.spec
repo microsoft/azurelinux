@@ -58,7 +58,6 @@
 
 # Other optional features
 %define with_numactl          0%{!?_without_numactl:1}
-%define with_userfaultfd_sysctl 1
 
 # A few optional bits off by default, we enable later
 %define with_fuse             0
@@ -191,8 +190,8 @@
 
 Summary:        Library providing a simple virtualization API
 Name:           libvirt
-Version:        11.9.0
-Release:        2%{?dist}
+Version:        11.10.0
+Release:        1%{?dist}
 License:        GPL-2.0-or-later AND LGPL-2.1-only AND LGPL-2.1-or-later AND OFL-1.1
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -203,7 +202,6 @@ URL:            https://libvirt.org/
 %endif
 Source:         https://download.libvirt.org/%{?mainturl}libvirt-%{version}.tar.xz
 Patch0:         libvirt-conf.patch
-Patch1:         CVE-2025-13193.patch
 Patch2:         CVE-2026-61477.patch
 Patch3:         CVE-2026-63622.patch
 Patch4:         CVE-2026-63623.patch
@@ -1140,12 +1138,6 @@ Libvirt plugin for NSS for translating domain names into IP addresses.
     %define arg_remote_mode -Dremote_default_mode=legacy
 %endif
 
-%if %{with_userfaultfd_sysctl}
-    %define arg_userfaultfd_sysctl -Duserfaultfd_sysctl=enabled
-%else
-    %define arg_userfaultfd_sysctl -Duserfaultfd_sysctl=disabled
-%endif
-
 %define when  %(date +"%%F-%%T")
 %define where %(hostname)
 %define who   %{?packager}%{!?packager:Unknown}
@@ -1228,7 +1220,6 @@ export SOURCE_DATE_EPOCH=$(stat --printf='%Y' %{_specdir}/libvirt.spec)
            -Dqemu_datadir=%{qemu_datadir} \
            -Dtls_priority=%{tls_priority} \
            -Dsysctl_config=enabled \
-           %{?arg_userfaultfd_sysctl} \
            -Dssh_proxy=enabled \
            %{?enable_werror} \
            -Dexpensive_tests=enabled \
@@ -1993,9 +1984,6 @@ exit 0
     %if %{with_qemu}
 %files daemon-driver-qemu
 %config(noreplace) %{_sysconfdir}/libvirt/virtqemud.conf
-    %if %{with_userfaultfd_sysctl}
-%config(noreplace) %{_prefix}/lib/sysctl.d/60-qemu-postcopy-migration.conf
-    %endif
 %{_datadir}/augeas/lenses/virtqemud.aug
 %{_datadir}/augeas/lenses/tests/test_virtqemud.aug
 %{_sysusersdir}/libvirt-qemu.conf
@@ -2230,6 +2218,11 @@ exit 0
 %endif
 
 %changelog
+* Fri Dec 04 2026 Harshit Gupta <guptaharshit@microsoft.com> - 11.10.0-1
+- Upgrade to 11.10.0.
+- Remove the upstreamed CVE-2025-13193 patch.
+- Remove the obsolete userfaultfd sysctl build option and file entry.
+
 * Thu Sep 17 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 11.9.0-2
 - Patch for CVE-2026-77159
 
