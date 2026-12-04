@@ -18,7 +18,7 @@
 Summary:        Mariner kernel that has MSHV Host support
 Name:           kernel-mshv
 Version:        6.18.58.mshv2
-Release:        3%{?dist}
+Release:        4%{?dist}
 License:        GPLv2
 Group:          Development/Tools
 Vendor:         Microsoft Corporation
@@ -266,6 +266,10 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %{_includedir}/perf/perf_dlfilter.h
 
 %changelog
+* Wed Dec 02 2026 Siddharth Chintamaneni <siddharthc@microsoft.com> - 6.18.58.mshv2-4
+- x86_64: enable legacy cgroup v1 controllers (CONFIG_MEMCG_V1, CONFIG_CPUSETS_V1)
+  and pressure stall information tracking (CONFIG_PSI)
+
 * Tue Nov 24 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.58.mshv2-3
 - Unconditionally reset the KVM MMU context when emulating INIT
 
