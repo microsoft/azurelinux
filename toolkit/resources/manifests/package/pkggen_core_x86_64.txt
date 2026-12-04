@@ -57,7 +57,7 @@ sed-lang-4.9-2.azl3.x86_64.rpm
 procps-ng-4.0.4-1.azl3.x86_64.rpm
 procps-ng-devel-4.0.4-1.azl3.x86_64.rpm
 procps-ng-lang-4.0.4-1.azl3.x86_64.rpm
-m4-1.4.19-2.azl3.x86_64.rpm
+m4-1.4.19-3.azl3.x86_64.rpm
 grep-3.11-2.azl3.x86_64.rpm
 grep-lang-3.11-2.azl3.x86_64.rpm
 diffutils-3.10-1.azl3.x86_64.rpm
