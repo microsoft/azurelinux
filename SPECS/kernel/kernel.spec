@@ -31,7 +31,7 @@
 
 Summary:        Linux Kernel
 Name:           kernel
-Version:        6.6.161.1
+Version:        6.6.163.1
 Release:        1%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
@@ -440,6 +440,12 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %{_sysconfdir}/bash_completion.d/bpftool
 
 %changelog
+* Mon Nov 30 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.6.163.1-1
+- Auto-upgrade to 6.6.163.1
+
+* Mon Nov 23 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.6.162.1-1
+- Auto-upgrade to 6.6.162.1
+
 * Wed Nov 04 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.6.161.1-1
 - Auto-upgrade to 6.6.161.1
 
