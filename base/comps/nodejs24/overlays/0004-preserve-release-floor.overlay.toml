@@ -1,0 +1,9 @@
+[metadata]
+category = "azl-release-management"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Keep the rebuild above the published 24.22.3-1.azl4 after migrating the default-stream overlays"
+type = "spec-update-tag"
+tag = "Release"
+value = "%autorelease -b 2"
