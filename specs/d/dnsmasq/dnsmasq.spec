@@ -87,6 +87,8 @@ Patch11: dnsmasq-2.93-CVE-2026-12969.patch
 Patch12: dnsmasq-CVE-2026-93007.patch
 Patch13: dnsmasq-CVE-2026-93006.patch
 Patch14: dnsmasq-CVE-2026-93009.patch
+Patch15: dnsmasq-CVE-2026-133730.patch
+Patch16: dnsmasq-CVE-2026-133730-radv.patch
 %description
 Dnsmasq is lightweight, easy to configure DNS forwarder and DHCP server.
 It is designed to provide DNS and, optionally, DHCP, to a small network.
