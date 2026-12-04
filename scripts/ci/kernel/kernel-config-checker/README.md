@@ -81,6 +81,8 @@ python -m pytest tests/ \
 
 Omit the flags to default to `HEAD^..HEAD`. The harness walks the diff, filters to `base/comps/kernel*/*config*` paths whose kernel appears in the policy JSON's `overrides`, and runs the same `check_kernel_config` logic used by the CLI. Deletions of tracked kernel config files fail a dedicated test.
 
+The workflow also runs when the checker (including `requirements.txt`) or its workflow file changes. If no tracked kernel configs changed, the changed-config validation cases are skipped, but the static tests and policy schema loading still run.
+
 To add a new check (e.g. a lint over the policy JSON, or a per-arch invariant), drop another `test_*.py` into `tests/` — no workflow changes required.
 
 ## Configuration Schema
