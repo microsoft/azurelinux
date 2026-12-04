@@ -1,12 +1,12 @@
 #!/bin/sh
 # Adapted from NVIDIA's Azure driver packaging:
-# https://gitlab.com/nvidia/packages/azure/nvidia-driver/-/tree/610?ref_type=heads
+# https://gitlab.com/nvidia/packages/azure/nvidia-driver/-/tree/620?ref_type=heads
 set -e
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
 set_vars() {
-    VERSION=${VERSION:-610.43.02}
+    VERSION=${VERSION:-620.70.10}
    DL_SITE=${DL_SITE:-http://download.nvidia.com/XFree86}
    TEMP_UNPACK=${ARCH}
    PLATFORM=Linux-${ARCH}

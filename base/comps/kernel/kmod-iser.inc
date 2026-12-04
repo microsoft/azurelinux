@@ -5,9 +5,9 @@
 # file from kernel.spec.
 #
 # Requires these defines/sources in kernel.spec:
-#   ofa_version  — source tag (e.g. 26.04)
-#   ofa_release  — vendor release stamp (e.g. OFED.26.04.0.8.5.1)
-#   SOURCE6100   — MLNX_OFED_SRC-%{ofa_version}-%{ofa_vendor_release}.tgz bundle
+#   ofa_version  — inner source version
+#   ofa_release  — vendor release stamp
+#   SOURCE6100   — %{ofa_bundle_dir}.tgz bundle
 
 # =========================================================================
 # Phase: package — subpackage declaration
@@ -22,6 +22,7 @@
 
 %package -n iser
 Summary:        iser Driver
+License:        GPL-2.0-only
 Version:        %{ofa_version}
 Release:        %{ofa_release}.%{_azl_kver}.%{_azl_krel}
 # Restore the kernel NVR macros clobbered by the Version/Release tags above so
@@ -55,14 +56,14 @@ Mellanox iSER kernel modules built from iser %{ofa_version}
 %ifarch x86_64 aarch64
 pushd %{_builddir}
 tar -xf %{SOURCE6100}
-_iser_srpm=$(find MLNX_OFED_SRC-* -path '*/SRPMS/iser-*.src.rpm' -print -quit)
+_iser_srpm=$(find %{ofa_bundle_dir} -name 'iser-%{ofa_version}-%{ofa_srpm_release}.src.rpm' -print -quit)
 if [ -z "$_iser_srpm" ]; then
     echo "ERROR: iser SRPM not found inside %{SOURCE6100}" >&2
     exit 1
 fi
-rpm2cpio "$_iser_srpm" | cpio -idm '*iser-%{ofa_version}.tgz'
-tar -xf iser-%{ofa_version}.tgz
-rm -rf MLNX_OFED_SRC-* iser-%{ofa_version}.tgz
+rpm2cpio "$_iser_srpm" | cpio -idm '*iser-%{ofa_version}.tar.gz'
+tar -xf iser-%{ofa_version}.tar.gz
+rm -rf %{ofa_bundle_dir} iser-%{ofa_version}.tar.gz
 popd
 %endif
 
@@ -101,6 +102,10 @@ export KVER=%{KVERREL}
 export OFA_DIR=%{_builddir}/mlnx-ofa_kernel-%{ofa_version}/obj/default
 make install KERNELRELEASE=%{KVERREL}
 popd
+
+# AZL: the iser tarball has no license file; ship the OFED GPL text.
+install -D -m 0644 %{_builddir}/mlnx-ofa_kernel-%{ofa_version}/source/COPYING \
+    %{buildroot}%{_datadir}/licenses/iser-%{KVERREL}/COPYING
 
 # AZL: mlnx-ofa_kernel ships a dummy ib_iser (zz01 override) and kernel-modules
 # ships the in-tree one. Like upstream's iser.spec, add a zz02 override so a
@@ -149,6 +154,7 @@ if [ -e /lib/modules/%{KVERREL}/vmlinuz ]; then
 fi
 
 %files -n iser
+%license %{_datadir}/licenses/iser-%{KVERREL}/COPYING
 /lib/modules/%{KVERREL}/extra/iser/
 %config(noreplace) %{_sysconfdir}/depmod.d/zz02-iser-%{KVERREL}.conf
 

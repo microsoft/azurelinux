@@ -5,7 +5,7 @@
 # file from kernel.spec.
 #
 # Requires these defines/sources in kernel.spec:
-#   SOURCE6100 - MLNX_OFED_SRC-%{ofa_bundle_version}-%{ofa_vendor_release}.tgz bundle
+#   SOURCE6100 - %{ofa_bundle_dir}.tgz bundle
 #
 # The XPMEM source RPM and inner source archive are extracted from that bundle.
 # XPMEM builds directly against the kernel tree and does not depend on
@@ -19,7 +19,7 @@
 %if "%{_kmod_phase}" == "package" && %{with_up_base}
 
 %ifarch x86_64 aarch64
-%global xpmem_version 2604.0.2
+%global xpmem_version 2610.0.3
 %global xpmem_release 1
 %global _azl_kver %{version}
 %global _azl_krel %{release}
@@ -88,14 +88,14 @@ XPMEM kernel module built from xpmem %{xpmem_version} against kernel %{KVERREL}.
 %ifarch x86_64 aarch64
 pushd %{_builddir}
 tar -xf %{SOURCE6100}
-_xpmem_srpm=$(find MLNX_OFED_SRC-* -path '*/SRPMS/xpmem-*.src.rpm' -print -quit)
+_xpmem_srpm=$(find %{ofa_bundle_dir} -name 'xpmem-%{xpmem_version}-%{xpmem_release}.src.rpm' -print -quit)
 if [ -z "$_xpmem_srpm" ]; then
     echo "ERROR: XPMEM source RPM not found inside %{SOURCE6100}" >&2
     exit 1
 fi
 rpm2cpio "$_xpmem_srpm" | cpio -idm '*xpmem-%{xpmem_version}.tar.gz'
 tar -xf xpmem-%{xpmem_version}.tar.gz
-rm -rf MLNX_OFED_SRC-* xpmem-%{xpmem_version}.tar.gz
+rm -rf %{ofa_bundle_dir} xpmem-%{xpmem_version}.tar.gz
 popd
 %endif
 
