@@ -56,7 +56,7 @@
 Summary:        Contains the GNU compiler collection
 Name:           gcc
 Version:        13.2.0
-Release:        8%{?dist}
+Release:        9%{?dist}
 License:        GPLv2+
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -71,6 +71,7 @@ Patch4:         CVE-2026-114690.patch
 Patch5:         CVE-2026-114691.patch
 Patch6:         CVE-2026-115455.patch
 Patch7:         CVE-2026-115456.patch
+Patch8:         CVE-2026-125709.patch
 
 BuildRequires:  gmp-devel
 BuildRequires:  mpfr-devel
@@ -533,6 +534,9 @@ $tests_ok
 %do_files aarch64-linux-gnu %{build_cross}
 
 %changelog
+* Tue Nov 17 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 13.2.0-9
+- Patch for CVE-2026-125709
+
 * Tue Oct 13 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 13.2.0-8
 - Patch for CVE-2026-95619, CVE-2026-102010, CVE-2026-115456, CVE-2026-115455, CVE-2026-114691, CVE-2026-114690
 
