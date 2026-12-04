@@ -38,7 +38,7 @@ Requires:       %{name} = %{version}-%{release}
 Documentation files for zstd
 
 %prep
-%autosetup
+%autosetup -p1
 
 %build
 %make_build
