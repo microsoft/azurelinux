@@ -7,7 +7,7 @@
 
 Name:           puppet
 Version:        8.10.0
-Release: 4%{?dist}
+Release: 5%{?dist}
 Summary:        Network tool for managing many disparate systems
 License:        Apache-2.0
 URL:            https://puppet.com
@@ -62,6 +62,7 @@ Obsoletes: puppet-headless < 6.0.0
 Obsoletes: puppet-server < 6.0.0
 Obsoletes: puppet < 6.0.0
 
+Patch2: CVE-2026-115731.patch
 %description
 Puppet lets you centrally manage every important aspect of your system using a
 cross-platform specification language that manages all the separate elements
