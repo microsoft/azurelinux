@@ -24,9 +24,12 @@ Use the azldev skills for the mechanics:
   `nvidia-fabric-manager` (when present) must all carry the same driver version.
 - **One OFED bundle everywhere.** Every component that consumes `MLNX_OFED_SRC-*.tgz`
   must reference the same filename and SHA-512.
-- **Kernel modules never `Requires:` user-space packages.** Kmods may require the kernel
-  and other kmods (`kmod-nvidia-open`, `mlnx-ofa_kernel-modules`). User space may depend
-  on kernel-side virtual provides, never the other way round.
+- **Kernel modules do not `Requires:` user-space packages, with one exception.** Kmods may
+  require the kernel and other kmods (`kmod-nvidia-open`, `mlnx-ofa_kernel-modules`). User
+  space may depend on kernel-side virtual provides, never the other way round. The exception
+  is `kmod-gdrcopy`, which keeps `Requires: nvidia-kmod-common = <driver version>` so that
+  installing it always brings in the matching GSP firmware. Never remove that line during an
+  upgrade; only its version follows the driver.
 - **Never downgrade** a pinned version, and never take a **major** driver-branch jump
   (for example 610 → 620) or a DOCA major/minor jump without explicit user approval.
 - **Private (unreleased) drops stay local.** This repository is public. Do not commit,
@@ -165,11 +168,16 @@ component you touched. Check that `specs/k/kernel/sources` contains the new hash
 
 ## Step 6: Build in dependency order
 
-If other builds might be running, use a unique Mock root so they do not block each other:
+Allocate a fresh workspace for every run and use its identifier for both the Mock root and the local
+repository. A fixed root name makes concurrent runs contend for one Mock root, and a fixed repository
+lets a later run reuse the previous upgrade's RPMs, which masks missing prerequisites (see the
+isolated latest-only builds rule in [AGENTS.md](../../../AGENTS.md)).
 
 ```bash
-OPT="--mock-config-opt root=azl-4.0-preview-$(uname -m)-gpu-stack --preserve-buildenv on-failure"
-OUT=base/build/work/scratch/gpu-stack-upgrade/repo
+RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)-$$"
+OPT="--mock-config-opt root=azl-4.0-preview-$(uname -m)-gpu-stack-$RUN_ID --preserve-buildenv on-failure"
+OUT="base/build/work/scratch/gpu-stack-upgrade/$RUN_ID/repo"
+mkdir -p "$OUT"
 
 # 1. Kernel: builds kmod-nvidia-open, mlnx-ofa_kernel, and the other kmods together
 azldev comp build -p kernel $OPT --local-repo-with-publish "$OUT"
@@ -203,7 +211,9 @@ The kernel build takes roughly 45 minutes. Use the
 
 2. **Dependency direction:** `rpm -qpR` on every `kmod-*`, `iser*`, `srp`,
    `mlnx-nfsrdma`, and `mlnx-ofa_kernel-modules` RPM must list only kernel-side
-   requirements (`kernel-core-uname-r`, other kmods, `kmod`, `/bin/sh`).
+   requirements (`kernel-core-uname-r`, other kmods, `kmod`, `/bin/sh`). The one allowed
+   user-space requirement is `nvidia-kmod-common = <driver version>` on `kmod-gdrcopy`;
+   confirm it is still present and matches the driver version.
 
 3. **Module ABI:** for `gdrdrv`, `nvidia-peermem`, and the OFED ULP modules, confirm the
    modversion CRCs they import match the providing modules (`modprobe --dump-modversions`

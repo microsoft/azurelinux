@@ -31,11 +31,12 @@
 
 Summary:        Mellanox userland tools and scripts
 Name:           mlnx-tools-ofed
-Version:        2604.0.13
+Version:        2610.0.1
 Release:        %autorelease
 License:        CPL-1.0 OR BSD-2-Clause OR GPL-2.0-only
 URL:            https://github.com/Mellanox/mlnx-tools
-Source6000:     MLNX_OFED_SRC-26.04-0.8.5.0.tgz
+%global ofa_bundle_dir MLNX_OFED_SRC-3.6.0-070000
+Source6000:     %{ofa_bundle_dir}.tgz
 BuildArch:      noarch
 BuildRequires:  make
 Requires:       ethtool
@@ -49,13 +50,13 @@ Mellanox userland tools and scripts
 
 %prep
 tar -xf %{SOURCE6000}
-_mlnx_tools_srpm=$(find MLNX_OFED_SRC-* -path '*/SRPMS/mlnx-tools-%{version}-*.src.rpm' -print -quit)
+_mlnx_tools_srpm=$(find %{ofa_bundle_dir} -name 'mlnx-tools-%{version}-1.src.rpm' -print -quit)
 if [ -z "$_mlnx_tools_srpm" ]; then
     echo "ERROR: mlnx-tools source RPM not found inside %{SOURCE6000}" >&2
     exit 1
 fi
 rpm2cpio "$_mlnx_tools_srpm" | cpio -idm './mlnx-tools-%{version}.tar.gz'
-rm -rf MLNX_OFED_SRC-*
+rm -rf %{ofa_bundle_dir}
 tar -xf mlnx-tools-%{version}.tar.gz
 %setup -T -D -n %{upstream_name}-%{version}
 

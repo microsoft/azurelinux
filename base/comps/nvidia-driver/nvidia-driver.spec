@@ -4,7 +4,7 @@
 %global __strip /bin/true
 
 Name:           nvidia-driver
-Version:        610.43.02
+Version:        620.70.10
 Release:        %autorelease
 Summary:        NVIDIA's proprietary display driver for NVIDIA graphic cards
 License:        NVIDIA License

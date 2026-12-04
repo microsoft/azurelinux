@@ -5,9 +5,9 @@
 # file from kernel.spec.
 #
 # Requires these defines/sources in kernel.spec:
-#   ofa_version - source tag (e.g. 26.04)
-#   ofa_release - vendor release stamp (e.g. OFED.26.04.0.8.5.1)
-#   SOURCE6100  - MLNX_OFED_SRC-%{ofa_bundle_version}-%{ofa_vendor_release}.tgz bundle
+#   ofa_version - inner source version
+#   ofa_release - vendor release stamp
+#   SOURCE6100  - %{ofa_bundle_dir}.tar.gz bundle
 
 # =========================================================================
 # Phase: package - subpackage declaration
@@ -44,21 +44,21 @@ Mellanox SCSI RDMA Protocol (SRP) kernel modules built from srp %{ofa_version}
 %endif
 
 # =========================================================================
-# Phase: prep - extract srp tarball from MLNX_OFED_SRC bundle
+# Phase: prep - extract srp tarball from DOCA_BASE_SRC bundle
 # =========================================================================
 %if "%{_kmod_phase}" == "prep" && %{with_up_base}
 
 %ifarch x86_64 aarch64
 pushd %{_builddir}
 tar -xf %{SOURCE6100}
-_srp_srpm=$(find MLNX_OFED_SRC-* -path '*/SRPMS/srp-*.src.rpm' -print -quit)
+_srp_srpm=$(find %{ofa_bundle_dir} -name 'srp-%{ofa_version}-%{ofa_srpm_release}.src.rpm' -print -quit)
 if [ -z "$_srp_srpm" ]; then
     echo "ERROR: SRP source RPM not found inside %{SOURCE6100}" >&2
     exit 1
 fi
-rpm2cpio "$_srp_srpm" | cpio -idm '*srp-%{ofa_version}.tgz'
-tar -xf srp-%{ofa_version}.tgz
-rm -rf MLNX_OFED_SRC-* srp-%{ofa_version}.tgz
+rpm2cpio "$_srp_srpm" | cpio -idm '*srp-%{ofa_version}.tar.gz'
+tar -xf srp-%{ofa_version}.tar.gz
+rm -rf %{ofa_bundle_dir} srp-%{ofa_version}.tar.gz
 popd
 %endif
 

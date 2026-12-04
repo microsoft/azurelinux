@@ -5,9 +5,9 @@
 # file from kernel.spec.
 #
 # Requires these defines/sources in kernel.spec:
-#   ofa_version  — source tag (e.g. 26.04)
-#   ofa_release  — vendor release stamp (e.g. OFED.26.04.0.8.5.1)
-#   SOURCE6100   — MLNX_OFED_SRC-%{ofa_version}-%{ofa_vendor_release}.tgz bundle
+#   ofa_version  — inner source version
+#   ofa_release  — vendor release stamp
+#   SOURCE6100   — %{ofa_bundle_dir}.tar.gz bundle
 
 # =========================================================================
 # Phase: package — subpackage declaration
@@ -48,21 +48,21 @@ Mellanox iSER kernel modules built from iser %{ofa_version}
 %endif
 
 # =========================================================================
-# Phase: prep — extract iser tarball from MLNX_OFED_SRC bundle
+# Phase: prep — extract iser tarball from DOCA_BASE_SRC bundle
 # =========================================================================
 %if "%{_kmod_phase}" == "prep" && %{with_up_base}
 
 %ifarch x86_64 aarch64
 pushd %{_builddir}
 tar -xf %{SOURCE6100}
-_iser_srpm=$(find MLNX_OFED_SRC-* -path '*/SRPMS/iser-*.src.rpm' -print -quit)
+_iser_srpm=$(find %{ofa_bundle_dir} -name 'iser-%{ofa_version}-%{ofa_srpm_release}.src.rpm' -print -quit)
 if [ -z "$_iser_srpm" ]; then
     echo "ERROR: iser SRPM not found inside %{SOURCE6100}" >&2
     exit 1
 fi
-rpm2cpio "$_iser_srpm" | cpio -idm '*iser-%{ofa_version}.tgz'
-tar -xf iser-%{ofa_version}.tgz
-rm -rf MLNX_OFED_SRC-* iser-%{ofa_version}.tgz
+rpm2cpio "$_iser_srpm" | cpio -idm '*iser-%{ofa_version}.tar.gz'
+tar -xf iser-%{ofa_version}.tar.gz
+rm -rf %{ofa_bundle_dir} iser-%{ofa_version}.tar.gz
 popd
 %endif
 

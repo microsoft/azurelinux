@@ -7,7 +7,7 @@
 %global __strip /bin/true
 
 Name:           nvidia-kmod-common
-Version:        610.43.02
+Version:        620.70.10
 Release:        %autorelease
 Summary:        Common file for NVIDIA's proprietary driver kernel modules
 License:        NVIDIA License

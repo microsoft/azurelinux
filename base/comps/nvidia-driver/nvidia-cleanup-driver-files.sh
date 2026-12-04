@@ -26,3 +26,9 @@ rm -rf \
     libnvidia-pkcs11.so.* \
     libnvidia-mncc.so.* \
     *.swidtag *nvidia*.json 32
+
+# These payloads belong to Fabric Manager, IMEX, graphics, and Tegra, which
+# are not shipped by the compute-only driver packages.
+rm -f \
+    libnvidia-fmdrv.so.* libnvidia-imex.so.* \
+    libnvidia-ngx-builtin-dlssd.so.* libnvidia-rmapi-tegra.so.*
