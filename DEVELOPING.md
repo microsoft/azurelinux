@@ -189,6 +189,7 @@ In addition to prompts, the repo includes **chat agents** that can be selected f
 |-------|--------------|
 | `azl-diagnose` | Diagnose build failures — fetch task info/logs, identify root cause, and suggest fixes. Give it a task ID, URL, or package name. |
 | `spec-review` | Review spec files against packaging best practices and produce a structured findings report. |
+| `azl-nvidia-gpu-stack-upgrade` | Upgrade the NVIDIA driver and DOCA/MLNX OFED stacks together: bump every kmod and user-space pin, build in order, and verify version consistency. |
 
 Example: select **azl-diagnose** from the dropdown, then type:
 
