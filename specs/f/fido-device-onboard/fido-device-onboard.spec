@@ -20,6 +20,7 @@ Patch1:         0001-use-released-aws-nitro-enclaves-cose-version.patch
 # - Update nix dependency from 0.26 to 0.31
 #   https://github.com/fdo-rs/fido-device-onboard-rs/pull/803
 Patch1000:      fido-device-onboard-fix-metadata.diff
+Patch1001: pin-libcryptsetup-rs-0.13.2.patch
 
 # Because nobody cares
 ExcludeArch: %{ix86}
@@ -39,7 +40,6 @@ BuildRequires:  tpm2-tss-devel
 BuildRequires:  sqlite-devel
 BuildRequires:  libpq-devel
 
-Patch1001: pin-libcryptsetup-rs-0.13.2.patch
 %description
 %{summary}.
 

@@ -33,13 +33,13 @@ Patch:          openssl-fix-metadata.diff
 # * set "PROFILE=SYSTEM" as default argument for SSL_CTX_set_cipher_list so
 #   applications that use the "default" context follow system crypto policy
 Patch2:         0001-set-PROFILE-SYSTEM-as-default-cipher-list.patch
+Patch3: 0001-Re-mint-expired-X.509-test-fixtures.patch
 
 BuildRequires:  cargo-rpm-macros >= 24
 
 %global _description %{expand:
 OpenSSL bindings.}
 
-Patch3: 0001-Re-mint-expired-X.509-test-fixtures.patch
 %description %{_description}
 
 %package        devel

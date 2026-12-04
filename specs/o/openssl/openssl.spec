@@ -105,6 +105,8 @@ Patch0055: 0055-Add-a-define-to-disable-symver-attributes.patch
 Patch0056: 0056-Add-targets-to-skip-build-of-non-installable-program.patch
 Patch0057: 0057-Disable-RSA-PKCS1.5-FIPS-POST-not-relevant-for-RHEL.patch
 Patch0058: 0058-Skip-tests-not-matching-Fedora-RHEL-FIPS-changes.patch
+Patch59: 0080-azl-load-registered-fips-provider.patch
+Patch60: 0081-azl-adapt-fipsinstall-tests.patch
 
 License: Apache-2.0
 URL: http://www.openssl.org/
@@ -124,8 +126,6 @@ Requires: coreutils
 Requires: %{name}-libs%{?_isa} = %{epoch}:%{version}-%{release}
 Obsoletes: oqsprovider < 0.9.0
 
-Patch59: 0080-azl-load-registered-fips-provider.patch
-Patch60: 0081-azl-adapt-fipsinstall-tests.patch
 %description
 The OpenSSL toolkit provides support for secure communications between
 machines. OpenSSL includes a certificate management tool and shared

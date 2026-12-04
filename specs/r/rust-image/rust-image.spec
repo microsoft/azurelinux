@@ -30,6 +30,7 @@ Source:         %{crates_source}
 # * relax dav1d dependency to allow building with both v0.10 and v0.11
 Patch:          image-fix-metadata.diff
 Patch2:         0001-Skip-compiling-test-that-embeds-unavailable-test-dat.patch
+Patch3: image-drop-avif-features.patch
 
 BuildRequires:  cargo-rpm-macros >= 24
 
@@ -37,7 +38,6 @@ BuildRequires:  cargo-rpm-macros >= 24
 Imaging library. Provides basic image processing and encoders/decoders
 for common image formats.}
 
-Patch3: image-drop-avif-features.patch
 %description %{_description}
 
 %package        devel
