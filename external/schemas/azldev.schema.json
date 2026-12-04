@@ -345,7 +345,32 @@
         "skip-file-filter": {
           "type": "boolean",
           "title": "Skip file filter",
-          "description": "Disable post-render file filtering for specs with unexpandable macros in Source/Patch tags"
+          "description": "Disable post-render file filtering for locked components with unexpandable macros in Source/Patch tags. Lockless rendering always preserves all prepared files except .git."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "ComponentTMTConfig": {
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "functional",
+            "performance"
+          ]
+        },
+        "required-capabilities": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "plan": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/GitSourceConfig"
         }
       },
       "additionalProperties": false,
@@ -397,6 +422,10 @@
           "type": "array",
           "title": "Tests",
           "description": "Per-component test or test-group references"
+        },
+        "tmt": {
+          "$ref": "#/$defs/ComponentTMTConfig",
+          "title": "Component TMT test"
         }
       },
       "additionalProperties": false,
@@ -487,6 +516,11 @@
           "type": "object",
           "title": "Tests",
           "description": "Definitions of individual tests"
+        },
+        "tmt": {
+          "$ref": "#/$defs/TmtDiscoveryConfig",
+          "title": "TMT discovery",
+          "description": "Project-wide TMT discovery metadata"
         },
         "test-groups": {
           "additionalProperties": {
@@ -681,6 +715,26 @@
       },
       "additionalProperties": false,
       "type": "object"
+    },
+    "GitSourceConfig": {
+      "properties": {
+        "git-url": {
+          "type": "string",
+          "title": "Git URL",
+          "description": "URL of the git repository"
+        },
+        "ref": {
+          "type": "string",
+          "title": "Ref",
+          "description": "Commit SHA to check out (full hex hash)"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object",
+      "required": [
+        "git-url",
+        "ref"
+      ]
     },
     "ImageCapabilities": {
       "properties": {
@@ -1679,6 +1733,32 @@
           "uniqueItems": true,
           "title": "SKU groups",
           "description": "SKU groups used by external test orchestration"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "TmtDiscoveryConfig": {
+      "properties": {
+        "dist-git": {
+          "$ref": "#/$defs/TmtDistGitConfig",
+          "title": "Dist-git TMT discovery",
+          "description": "Opt-in metadata for component-owned dist-git TMT tests"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "TmtDistGitConfig": {
+      "properties": {
+        "enabled-components": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "uniqueItems": true,
+          "title": "Enabled components",
+          "description": "Source component names opted into dist-git TMT discovery"
         }
       },
       "additionalProperties": false,

@@ -22,13 +22,21 @@ overlays before it stay applied.
 2. Re-render and inspect the result:
 
    ```sh
+   # Locked component:
    azldev comp render -p <name>
+   # Lockless component (listed in lockless-components.txt):
+   azldev comp render -p <name> --commit-message "Describe the overlay changes"
    ```
 
    Read the rendered spec (under `specs/`) to confirm the change
    landed where you intended, and iterate until it is correct.
-3. Finalize the lock and changelog with the normal end-of-work refresh (see the
-   `azldev-update-component` skill): update the lock, commit, then re-render and amend.
+3. For a locked component, finalize the lock and changelog with the normal
+   end-of-work refresh (see the `azldev-update-component` skill): update the lock,
+   commit, then re-render and amend.
+   For a lockless component, stage and commit the overlay inputs and rendered
+   output together. Do not update its lock file or re-render after committing;
+   see the `azldev-refresh-upstream-commit` skill. Refresh the upstream commit
+   only when source resolution changes, not for overlay-only edits.
 
 Config errors reference the offending overlay by its `description`, so give every
 overlay a short, specific `description`.
