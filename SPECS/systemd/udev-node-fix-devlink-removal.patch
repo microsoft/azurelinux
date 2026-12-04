@@ -1,0 +1,254 @@
+From: Yu Watanabe <watanabe.yu+github@gmail.com>
+Subject: [PATCH] udev: fix stale devlink removal when device numbers change
+
+When a device pathname is reused with a different device number, looking
+up the current device ID through an old devlink can incorrectly identify
+it as another device's link and skip removal.
+
+Check the devlink target instead of inferring its owner from the current
+device number. Backport systemd/systemd#38419:
+
+  239c9a2e5fd9cd6d0163886fa8cd667cfd946432
+  453e1375d0606a212433e137c7f204279a8ecc35
+
+[Azure Linux: adapted to systemd v255's node_symlink(),
+device_get_device_id(), stack directory locking and link removal.
+Preserve v255's add/priority behavior. Port the partition relabel stress
+case from fdb86005755ab0e6764696e1c862ec25bf1bca60 to testsuite-64.sh;
+omit unrelated test cleanups.]
+
+Fixes: https://github.com/systemd/systemd/issues/37823
+
+diff --git a/src/udev/udev-node.c b/src/udev/udev-node.c
+index e12c26c..8e231ca 100644
+--- a/src/udev/udev-node.c
++++ b/src/udev/udev-node.c
+@@ -423,8 +423,32 @@ static int node_get_current(const char *slink, int dirfd, char **ret_id, int *re
+         return 0;
+ }
+ 
++static int link_search_and_update(sd_device *dev, const char *slink, int dirfd, bool add) {
++        _cleanup_free_ char *devnode = NULL;
++        int r;
++
++        assert(dev);
++        assert(slink);
++        assert(dirfd >= 0);
++
++        r = stack_directory_find_prioritized_devnode(dev, dirfd, add, &devnode);
++        if (r < 0)
++                return log_device_debug_errno(dev, r, "Failed to determine device node with the highest priority for '%s': %m", slink);
++        if (r > 0)
++                return node_symlink(dev, devnode, slink);
++
++        log_device_debug(dev, "No reference left for '%s', removing", slink);
++
++        if (unlink(slink) < 0 && errno != ENOENT)
++                log_device_debug_errno(dev, errno, "Failed to remove '%s', ignoring: %m", slink);
++
++        (void) rmdir_parents(slink, "/dev");
++
++        return 0;
++}
++
+ static int link_update(sd_device *dev, const char *slink, bool add) {
+-        _cleanup_free_ char *current_id = NULL, *devnode = NULL;
++        _cleanup_free_ char *current_id = NULL;
+         _cleanup_close_ int dirfd = -EBADF, lockfd = -EBADF;
+         int r, current_prio;
+ 
+@@ -435,78 +459,86 @@ static int link_update(sd_device *dev, const char *slink, bool add) {
+         if (r < 0)
+                 return r;
+ 
+-        r = node_get_current(slink, dirfd, &current_id, add ? &current_prio : NULL);
+-        if (r < 0 && !ERRNO_IS_DEVICE_ABSENT(r))
+-                return log_device_debug_errno(dev, r, "Failed to get the current device node priority for '%s': %m", slink);
++        if (add) {
++                r = node_get_current(slink, dirfd, &current_id, &current_prio);
++                if (r < 0 && !ERRNO_IS_DEVICE_ABSENT(r))
++                        return log_device_debug_errno(dev, r, "Failed to get the current device node priority for '%s': %m", slink);
++        }
+ 
+         r = stack_directory_update(dev, dirfd, add);
+         if (r < 0)
+                 return log_device_debug_errno(dev, r, "Failed to update stack directory for '%s': %m", slink);
+ 
+-        if (current_id) {
+-                const char *id;
++        if (!add) {
++                _cleanup_free_ char *target = NULL;
++
++                /* Device numbers may already have been reused. Read the devlink instead of
++                 * deriving its owner from the current device number. */
++                r = readlink_malloc(slink, &target);
++                if (r < 0) {
++                        if (r != -ENOENT)
++                                log_device_debug_errno(dev, r, "Failed to read symbolic link '%s', ignoring: %m", slink);
++
++                        return link_search_and_update(dev, slink, dirfd, add);
++                }
+ 
+-                r = device_get_device_id(dev, &id);
++                const char *node;
++                r = sd_device_get_devname(dev, &node);
+                 if (r < 0)
+-                        return log_device_debug_errno(dev, r, "Failed to get device id: %m");
++                        return log_device_debug_errno(dev, r, "Failed to get device node: %m");
+ 
+-                if (add) {
+-                        int prio;
++                if (streq(node, target))
++                        return link_search_and_update(dev, slink, dirfd, add);
+ 
+-                        r = device_get_devlink_priority(dev, &prio);
+-                        if (r < 0)
+-                                return log_device_debug_errno(dev, r, "Failed to get devlink priority: %m");
+-
+-                        if (streq(current_id, id)) {
+-                                if (current_prio <= prio)
+-                                        /* The devlink is ours and already exists, and the new priority is
+-                                         * equal or higher than the previous. Hence, it is not necessary to
+-                                         * recreate it. */
+-                                        return 0;
+-
+-                                /* The devlink priority is downgraded. Another device may have a higher
+-                                 * priority now. Let's find the device node with the highest priority. */
+-                        } else {
+-                                if (current_prio > prio)
+-                                        /* The devlink with a higher priority already exists and is owned by
+-                                         * another device. Hence, it is not necessary to recreate it. */
+-                                        return 0;
+-
+-                                /* This device has the equal or a higher priority than the current. Let's
+-                                 * create the devlink to our device node. */
+-                                return node_symlink(dev, NULL, slink);
+-                        }
++                if (!path_startswith(target, "/dev/")) {
++                        log_device_debug(dev, "Symbolic link '%s' points to '%s' which is outside of '/dev/', updating it.", slink, target);
++                        return link_search_and_update(dev, slink, dirfd, add);
++                }
+ 
+-                } else {
+-                        if (!streq(current_id, id))
+-                                /* The devlink already exists and is owned by another device. Hence, it is
+-                                 * not necessary to recreate it. */
+-                                return 0;
++                struct stat st;
++                if (lstat(target, &st) < 0) {
++                        if (errno != ENOENT)
++                                log_device_debug_errno(dev, errno, "Failed to stat '%s', ignoring: %m", target);
+ 
+-                        /* The current devlink is ours, and the target device will be removed. Hence, we need
+-                         * to search the device that has the highest priority. and update the devlink. */
++                        return link_search_and_update(dev, slink, dirfd, add);
+                 }
+-        } else {
++
++                if (!IN_SET(st.st_mode & S_IFMT, S_IFBLK, S_IFCHR)) {
++                        log_device_debug(dev, "Symbolic link '%s' points to '%s' which is not a device node, updating it.", slink, target);
++                        return link_search_and_update(dev, slink, dirfd, add);
++                }
++
++                return 0;
++        }
++
++        if (!current_id)
+                 /* The requested devlink does not exist, or the target device does not exist and the devlink
+                  * points to a non-existing device. Let's search the device that has the highest priority,
+                  * and update the devlink. */
+-                ;
+-        }
++                return link_search_and_update(dev, slink, dirfd, add);
+ 
+-        r = stack_directory_find_prioritized_devnode(dev, dirfd, add, &devnode);
++        const char *id;
++        r = device_get_device_id(dev, &id);
+         if (r < 0)
+-                return log_device_debug_errno(dev, r, "Failed to determine device node with the highest priority for '%s': %m", slink);
+-        if (r > 0)
+-                return node_symlink(dev, devnode, slink);
++                return log_device_debug_errno(dev, r, "Failed to get device id: %m");
+ 
+-        log_device_debug(dev, "No reference left for '%s', removing", slink);
++        int prio;
++        r = device_get_devlink_priority(dev, &prio);
++        if (r < 0)
++                return log_device_debug_errno(dev, r, "Failed to get devlink priority: %m");
+ 
+-        if (unlink(slink) < 0 && errno != ENOENT)
+-                log_device_debug_errno(dev, errno, "Failed to remove '%s', ignoring: %m", slink);
++        if (streq(current_id, id)) {
++                if (current_prio <= prio)
++                        return 0;
+ 
+-        (void) rmdir_parents(slink, "/dev");
++                /* Our priority was downgraded; another device may now have a higher priority. */
++                return link_search_and_update(dev, slink, dirfd, add);
++        }
+ 
+-        return 0;
++        if (current_prio > prio)
++                return 0;
++
++        return node_symlink(dev, NULL, slink);
+ }
+ 
+ static int device_get_devpath_by_devnum(sd_device *dev, char **ret) {
+diff --git a/test/units/testsuite-64.sh b/test/units/testsuite-64.sh
+index 81edb0a..f97c3e6 100755
+--- a/test/units/testsuite-64.sh
++++ b/test/units/testsuite-64.sh
+@@ -507,9 +507,52 @@ EOF
+     echo "## $iterations iterations end: $(date '+%H:%M:%S.%N')"
+ }
+ 
++testcase_simultaneous_events_3() {
++    local device i iterations link num_part part script_dir timeout
++
++    # Regression test for systemd/systemd#37823. Uses only the VM's test disk.
++    script_dir="$(mktemp --directory "/tmp/test-udev-storage.script.XXXXXXXXXX")"
++    # shellcheck disable=SC2064
++    trap "rm -rf '$script_dir'" RETURN
++
++    num_part=5
++    iterations=30
++    if [[ -v ASAN_OPTIONS || "$(systemd-detect-virt -v)" == "qemu" ]]; then
++        timeout=120
++    else
++        timeout=60
++    fi
++
++    link="/dev/disk/by-id/scsi-0QEMU_QEMU_HARDDISK_deadbeeftest0"
++    device="$(readlink -f "$link")"
++    if [[ ! -b "$device" ]]; then
++        echo "ERROR: failed to find the test SCSI block device $link"
++        return 1
++    fi
++
++    for ((i = 1; i <= iterations; i++)); do
++        cat >"$script_dir/partscript-$i" <<EOF
++$(for ((part = 1; part <= num_part; part++)); do printf 'name="test3-%d", size=1M\n' "$i"; done)
++EOF
++    done
++
++    udevadm lock --timeout="$timeout" --device="$device" \
++        bash -c "for ((i = 1; i <= $iterations; i++)); do sfdisk -q -X gpt $device <$script_dir/partscript-\$i; done"
++    udevadm settle --timeout="$timeout"
++
++    for ((i = 1; i < iterations; i++)); do
++        udevadm wait --settle --timeout=10 --removed "/dev/disk/by-partlabel/test3-$i"
++    done
++    udevadm wait --settle --timeout=10 "/dev/disk/by-partlabel/test3-$iterations"
++
++    udevadm lock --timeout="$timeout" --device="$device" sfdisk -q --delete "$device"
++    udevadm wait --settle --timeout="$timeout" --removed "/dev/disk/by-partlabel/test3-$iterations"
++}
++
+ testcase_simultaneous_events() {
+     testcase_simultaneous_events_1
+     testcase_simultaneous_events_2
++    testcase_simultaneous_events_3
+ }
+ 
+ testcase_lvm_basic() {
