@@ -1,3 +1,4 @@
 # Managed by azldev component update. Do not edit manually.
 version = 1
-input-fingerprint = 'sha256:56d8936c053e8e54d5898504a9beeefc082786e02d6d005b66e3d04ab378ddcb'
+manual-bump = 1
+input-fingerprint = 'sha256:0b20b198a83afa2b9e7a639060153c99c178060fb999722da4c96322f9a8685f'

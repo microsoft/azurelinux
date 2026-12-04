@@ -1,6 +1,6 @@
 #!/bin/sh
 # Adapted from NVIDIA's Azure driver packaging:
-# https://gitlab.com/nvidia/packages/azure/nvidia-driver/-/blob/610/nvidia-driver/nvidia-generate-tarballs.sh
+# https://gitlab.com/nvidia/packages/azure/nvidia-driver/-/blob/620/nvidia-driver/nvidia-generate-tarballs.sh
 set -e
 
 : "${VERSION:?VERSION must be set}"
@@ -25,4 +25,7 @@ rm -rf \
     libnvoptix.so.* libvdpau_nvidia.so.* \
     libnvidia-pkcs11.so.* \
     libnvidia-mncc.so.* \
-    *.swidtag *nvidia*.json 32
+    libnvidia-ngx-builtin-dlssd.so.* \
+    *.dll *.exe \
+    *.swidtag *nvidia*.json 32 \
+    ngx-builtins nvidia

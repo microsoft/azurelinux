@@ -1,5 +1,5 @@
 # Adapted from NVIDIA's Azure driver packaging:
-# https://gitlab.com/nvidia/packages/azure/nvidia-driver/-/tree/610?ref_type=heads
+# https://gitlab.com/nvidia/packages/azure/nvidia-driver/-/tree/620?ref_type=heads
 %global _dracut_conf_d  %{_prefix}/lib/dracut/dracut.conf.d
 
 # The package contains prebuilt device firmware, not host binaries with sources.
@@ -7,7 +7,7 @@
 %global __strip /bin/true
 
 Name:           nvidia-kmod-common
-Version:        610.43.02
+Version:        620.70.10
 Release:        %autorelease
 Summary:        Common file for NVIDIA's proprietary driver kernel modules
 License:        NVIDIA License
@@ -47,20 +47,17 @@ sh %{SOURCE0} --extract-only --target %{name}-%{version}-%{_arch}
 sh %{SOURCE2} --extract-only --target %{name}-%{version}-%{_arch}
 %endif
 %setup -q -T -D -n %{name}-%{version}-%{_arch}
-# This package only consumes firmware from the driver payload.
-find . -mindepth 1 -maxdepth 1 ! -name firmware -exec rm -rf -- {} +
+# This package only consumes firmware from the driver payload; keep LICENSE for %%license.
+find . -mindepth 1 -maxdepth 1 ! -name firmware ! -name LICENSE -exec rm -rf -- {} +
 
 %install
-# Load nvidia-uvm, blacklist nouveau/nova:
+# Blacklist nouveau/nova:
 install -p -m 0644 -D %{SOURCE20} %{buildroot}%{_modprobedir}/nvidia.conf
 
 # Avoid Nvidia modules getting in the initrd:
 install -p -m 0644 -D %{SOURCE21} %{buildroot}%{_dracut_conf_d}/99-nvidia.conf
 
 # UDev rules:
-# https://github.com/NVIDIA/nvidia-modprobe/blob/master/modprobe-utils/nvidia-modprobe-utils.h#L33-L46
-# https://github.com/negativo17/nvidia-kmod-common/issues/11
-# https://github.com/negativo17/nvidia-driver/issues/27
 install -p -m 644 -D %{SOURCE22} %{buildroot}%{_udevrulesdir}/60-nvidia.rules
 
 # Firmware files:
@@ -98,6 +95,7 @@ fi ||:
 %endif
 
 %files
+%license LICENSE
 %{_dracut_conf_d}/99-nvidia.conf
 %{_modprobedir}/nvidia.conf
 %dir %{_prefix}/lib/firmware

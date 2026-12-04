@@ -1,7 +1,5 @@
 # Adapted from NVIDIA's Azure driver packaging:
-# https://gitlab.com/nvidia/packages/azure/nvidia-driver/-/tree/610?ref_type=heads
-# Device nodes are created by nvidia-modprobe, which is called by the nvidia DDX.
-# In case the DDX is not started, the device nodes are never created, so call
-# nvidia-modprobe in the udev rules to cover the Wayland/EGLStream and compute
-# case without a started display.
-ACTION=="add|bind", KERNEL=="nvidia", RUN+="/usr/bin/nvidia-modprobe"
+# https://gitlab.com/nvidia/packages/azure/nvidia-driver/-/tree/620?ref_type=heads
+# Load UVM and create its base and tools device nodes when GPU is present. Minor 0 tells nvidia-modprobe to create both UVM nodes.
+# This is usually done via NVIDIA libraries calling nvidia-modprobe; but containers lack the privileges to do that so we preload it here.
+ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x030000|0x030200", RUN+="/usr/bin/nvidia-modprobe -u -c 0"
