@@ -11,7 +11,7 @@
 # This spec file has been modified by azldev to include build configuration overlays.
 # Do not edit manually; changes may be overwritten.
 
-Name:           systemd-boot
+Name:           systemx-boot
 Version:        258.11
 Release:        %autorelease
 Summary:        UEFI boot manager
@@ -46,11 +46,11 @@ This package contains the signed version that works with SecureBoot.}
 
 %description %_description
 
-%package -n systemd-boot-%{efi_arch}
+%package -n systemx-boot-%{efi_arch}
 Summary:        %{summary}
 Version:        %(echo %{source_rpm_version} | sed 's/-.*//')
 
-Provides: systemd-boot-signed-%{efi_arch} = %version-%release
+Provides: systemx-boot-signed-%{efi_arch} = %version-%release
 Provides: bundled(%{source_rpm_name}) = %{source_rpm_version}
 
 # Obsolete the package with the version before the split to install all
@@ -60,7 +60,7 @@ Obsoletes:      systemd-udev < 252.2-2
 
 BuildArch:      noarch
 
-%description -n systemd-boot-%{efi_arch} %_description
+%description -n systemx-boot-%{efi_arch} %_description
 
 Built from %{source_rpm_name}-%{source_rpm_version}.
 
@@ -89,14 +89,14 @@ ln %{buildroot}%{_prefix}/lib/systemd/boot/efi/systemd-boot%{efi_arch}.efi.signe
 
 install -m0644 -Dt %{buildroot}%{_licensedir}/%{name}/ %{_datadir}/licenses/systemd/LICENSE.LGPL2.1
 
-%postun -n systemd-boot-%{efi_arch}
+%postun -n systemx-boot-%{efi_arch}
 # This part will need to be updated in bootctl first, and then here.
 if [ $1 -ge 1 ] && bootctl is-installed &>/dev/null; then
   echo "Updating systemd-boot…"
   bootctl update || :
 fi
 
-%files -n systemd-boot-%{efi_arch}
+%files -n systemx-boot-%{efi_arch}
 %license %{_licensedir}/%{name}/LICENSE.LGPL2.1
 %dir %{_prefix}/lib/systemd
 %dir %{_prefix}/lib/systemd/boot
