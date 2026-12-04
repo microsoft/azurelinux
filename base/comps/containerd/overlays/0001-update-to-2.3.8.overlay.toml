@@ -1,0 +1,81 @@
+# Fedora f44 moved to containerd 2.4 and f43 carries 2.2, so neither has 2.3.8. Update the
+# pinned f44 2.3.5 spec to the upstream 2.3.8 patch release for these CVE fixes:
+# CVE-2026-53493, CVE-2026-95839 (containerd), CVE-2026-56852 (golang.org/x/text 0.42.0),
+# CVE-2026-84304, CVE-2026-84445 (google.golang.org/grpc 1.83.2),
+# CVE-2026-116585, CVE-2026-116586, CVE-2026-116587 (github.com/go-jose/go-jose/v4 4.1.7),
+# CVE-2026-116591 (github.com/klauspost/compress 1.20.2),
+# CVE-2026-81870, CVE-2026-128085, CVE-2026-128086 (go.opentelemetry.io/otel 1.47.0),
+# CVE-2026-61801, CVE-2026-135844 (github.com/moby/sys/user 0.5.1),
+# CVE-2026-78659, CVE-2026-78660, CVE-2026-78663, CVE-2026-78669, CVE-2026-97032
+# (golang.org/x/net 0.60.0)
+#
+# Upstream commits vendor/ in the release tag. Fedora's containerd-2.3.5-vendor.tar.bz2 has
+# the same vendor/, go.mod and go.sum as the 2.3.5 tag (diff -r shows no difference), and
+# `go mod vendor` on the 2.3.8 tag reproduces its vendor/ exactly, so build from the in-tree
+# vendor/ (%goprep -k keeps it) and drop the separate vendor archive.
+#
+# 2.3.8 newly vendors two license files askalono can't identify: cloudflare/circl's LICENSE
+# and go.yaml.in/yaml/v3's LICENSE. Fedora's f44 containerd 2.4 go-vendor-tools.toml lists
+# both; add them here too, giving the yaml one the same expression as the identical
+# gopkg.in/yaml.v3 LICENSE above it. The License tag doesn't change.
+# Remove this overlay once the imported Fedora spec packages 2.3.8 or newer.
+
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update to upstream 2.3.8"
+type = "spec-update-tag"
+tag = "Version"
+value = "2.3.8"
+
+[[overlays]]
+description = "Drop the separate vendor archive; the release tarball ships vendor/"
+type = "spec-remove-tag"
+tag = "Source1"
+value = "%{archivename}-vendor.tar.bz2"
+
+[[overlays]]
+description = "Keep the upstream vendor/ directory, which %goprep deletes by default"
+type = "spec-search-replace"
+section = "%prep"
+regex = '^%goprep -p1$'
+replacement = "%goprep -k -p1"
+
+[[overlays]]
+description = "Do not unpack the dropped vendor archive"
+type = "spec-search-replace"
+section = "%prep"
+regex = '^tar -xf %\{S:1\}$'
+replacement = "# vendor/ comes from the upstream release tarball"
+
+[[overlays]]
+description = "Declare the vendored license files askalono can't identify in 2.3.8"
+type = "file-search-replace"
+file = "go-vendor-tools.toml"
+regex = '(?m)^expression = "MIT AND \(MIT AND Apache-2\.0\)"$'
+replacement = """
+expression = "MIT AND (MIT AND Apache-2.0)"
+
+[[licensing.licenses]]
+path = "vendor/github.com/cloudflare/circl/LICENSE"
+sha256sum = "b0da1764fe4d13d610b695536fc3f2ebc362482d053a1cd258e36975bc6b97a7"
+expression = "BSD-3-Clause"
+
+[[licensing.licenses]]
+path = "vendor/go.yaml.in/yaml/v3/LICENSE"
+sha256sum = "d18f6323b71b0b768bb5e9616e36da390fbd39369a81807cca352de4e4e6aa0b"
+expression = "MIT AND (MIT AND Apache-2.0)\""""
+
+[[overlays]]
+description = "Remove the obsolete containerd-2.3.5.tar.gz source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(containerd-2\.3\.5\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Remove the obsolete containerd-2.3.5-vendor.tar.bz2 source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(containerd-2\.3\.5-vendor\.tar\.bz2\) = [0-9a-f]+(?:\r?\n|$)'
