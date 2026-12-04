@@ -54,6 +54,7 @@ Source3: pubkey.asc
 Patch0001: 0001-PAM-fix-use-after-free-during-p11_child-processing.patch
 Patch0002: 0002-gpo-reject-path-traversal-in-gPCFileSysPath.patch
 Patch0003: 0003-sudo-warn-when-ldap_sudo_search_base-falls-back-to-r.patch
+Patch4: fix-platform-m4-version-overwrite.patch
 
 ### Downstream only patches ###
 # Place your downstream only patches here:
@@ -163,7 +164,6 @@ BuildRequires: gpgverify
 %endif
 
 
-Patch4: fix-platform-m4-version-overwrite.patch
 %description
 Provides a set of daemons to manage access to remote directories and
 authentication mechanisms. It provides an NSS and PAM interface toward

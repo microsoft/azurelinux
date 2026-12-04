@@ -40,6 +40,8 @@ Patch2:  pam-1.5.3-unix-nomsg.patch
 Patch3:  pam-1.7.1-pam-unix-remove-obsolete-defines.patch
 # https://github.com/linux-pam/linux-pam/commit/30708d973b63891bf700299ce3ae0f1086398284
 Patch4:  pam-1.7.2-pam-userdb-fix-password-leak.patch
+Patch5: 0001-configure-cis-pam-policy.patch
+Patch6: 0002-pam-unix-sha512-fallback.patch
 
 %{load:%{SOURCE3}}
 
@@ -77,8 +79,6 @@ BuildRequires: pkgconfig
 BuildRequires: sed
 BuildRequires: systemd
 
-Patch5: 0001-configure-cis-pam-policy.patch
-Patch6: 0002-pam-unix-sha512-fallback.patch
 %description
 PAM (Pluggable Authentication Modules) is a system security tool that
 allows system administrators to set authentication policy without

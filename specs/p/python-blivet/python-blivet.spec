@@ -32,6 +32,7 @@ Patch4: 0005-tests-Skip-test_detect_virt-on-systems-without-runni.patch
 Patch101: 0001-Fix-working-with-fstype-in-FSTabManager.get_device.patch
 Patch102: 0002-Fix-working-with-mountpoint-in-FSTabManager.get_devi.patch
 Patch103: 0003-Fix-setting-mount-options-in-FSTabManager.get_device.patch
+Patch104: bb696202-fix-cpe-2.3-version-parsing.patch
 
 # Versions of required components (done so we make sure the buildrequires
 # match the requires versions of things).
@@ -45,7 +46,6 @@ Patch103: 0003-Fix-setting-mount-options-in-FSTabManager.get_device.patch
 
 BuildArch: noarch
 
-Patch104: bb696202-fix-cpe-2.3-version-parsing.patch
 %description
 The python-blivet package is a python module for examining and modifying
 storage configuration.

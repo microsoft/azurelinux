@@ -68,6 +68,7 @@ Patch5:         %{url}/commit/b0baa1d8bd68a2ce2f7c5f2b62333e410e9122a1.patch
 Patch6:         0001-comgr-link-with-static-llvm.patch
 
 Patch8:         0001-rocm-llvm-work-around-new-assert-in-array.patch
+Patch9: 0001-Clang-Add-azurelinux-to-fallback-triples.patch
 
 BuildRequires:  cmake
 BuildRequires:  perl
@@ -103,7 +104,6 @@ ExclusiveArch:  x86_64
 %endif
 %endif
 
-Patch9: 0001-Clang-Add-azurelinux-to-fallback-triples.patch
 %description
 %{summary}
 

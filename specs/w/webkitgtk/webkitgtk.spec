@@ -72,6 +72,7 @@ Source2:        webkitgtk-keys.gpg
 
 # https://bugs.webkit.org/show_bug.cgi?id=312677
 Patch:          skia-s390x.patch
+Patch1: webkitgtk-optional-gstreamer-mpegts.patch
 
 BuildRequires:  bison
 BuildRequires:  bubblewrap
@@ -145,7 +146,6 @@ BuildRequires:  pkgconfig(xt)
 # Filter out provides for private libraries
 %global __provides_exclude_from ^(%{_libdir}/webkit2gtk-4\\.0/.*\\.so|%{_libdir}/webkit2gtk-4\\.1/.*\\.so|%{_libdir}/webkitgtk-6\\.0/.*\\.so)$
 
-Patch1: webkitgtk-optional-gstreamer-mpegts.patch
 %description
 WebKitGTK is the port of the WebKit web rendering engine to the
 GTK platform.
