@@ -6,8 +6,8 @@
 
 Summary:        A screen manager that supports multiple logins on one terminal
 Name:           screen
-Version:        5.0.1
-Release: 9%{?dist}
+Version: 5.0.3
+Release: 10%{?dist}
 License:        GPL-3.0-or-later
 URL:            http://www.gnu.org/software/screen
 BuildRequires: make
@@ -22,9 +22,7 @@ Source1:        screen.pam
 
 Patch1:         screen-5.0.0-screenrc.patch
 Patch2:         screen-5.0.0-suppress_remap.patch
-Patch3:         screen-5.0.1-fix-unescaped-in-email-address.patch
-# https://cgit.git.savannah.gnu.org/cgit/screen.git/commit/?h=screen-v5&id=ccd0b27504707e4f3099f0b9fd7a89489c6973fb
-Patch4:        screen-5.0.1-big-endian.patch
+
 
 %description
 The screen utility allows you to have multiple logins on just one
