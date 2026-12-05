@@ -36,8 +36,8 @@ print(string.sub(hash, 0, 16))
 
 Summary: Utilities from the general purpose cryptography library with TLS implementation
 Name: openssl
-Version: 3.5.9
-Release: 13%{?dist}
+Version: 3.5.10
+Release: 14%{?dist}
 Epoch: 1
 Source0: openssl-%{version}.tar.gz
 Source1: fips-hmacify.sh
@@ -126,6 +126,7 @@ Obsoletes: oqsprovider < 0.9.0
 
 Patch59: 0080-azl-load-registered-fips-provider.patch
 Patch60: 0081-azl-adapt-fipsinstall-tests.patch
+Patch61: 0082-azl-exercise-pedantic-rsa-pss-check.patch
 %description
 The OpenSSL toolkit provides support for secure communications between
 machines. OpenSSL includes a certificate management tool and shared
