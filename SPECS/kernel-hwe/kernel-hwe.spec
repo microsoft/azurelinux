@@ -30,8 +30,8 @@
 
 Summary:        Linux Kernel
 Name:           kernel-hwe
-Version:        6.18.64.1
-Release:        2%{?dist}
+Version:        6.18.66.1
+Release:        1%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -430,6 +430,9 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %{_sysconfdir}/bash_completion.d/bpftool
 
 %changelog
+* Sat Dec 05 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.66.1-1
+- Auto-upgrade to 6.18.66.1
+
 * Wed Dec 02 2026 Suresh Thelkar <sthelkar@microsoft.com> - 6.18.64.1-2
 - Enable CONFIG_CRYPTO_BENCHMARK=m on x86_64 and aarch64 to restore tcrypt for dracut FIPS initialization.
 
