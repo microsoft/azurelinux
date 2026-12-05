@@ -6,7 +6,7 @@ set -e
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 
 set_vars() {
-    VERSION=${VERSION:-610.43.02}
+    VERSION=${VERSION:-620.70.10}
    DL_SITE=${DL_SITE:-http://download.nvidia.com/XFree86}
    TEMP_UNPACK=${ARCH}
    PLATFORM=Linux-${ARCH}
