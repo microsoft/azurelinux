@@ -1,4 +1,4 @@
-From 5089cc785d0f04f66fe27e941fa142d1a99ce654 Mon Sep 17 00:00:00 2001
+From 17202862fbea756b89968f599755a0c969abdc6c Mon Sep 17 00:00:00 2001
 From: Daniel Stenberg <daniel@haxx.se>
 Date: Thu, 4 Dec 2025 00:14:20 +0100
 Subject: [PATCH] ldap: call ldap_init() before setting the options
@@ -110,6 +110,3 @@ index 40e72af0d7..f6da886242 100644
  #ifdef USE_WIN32_LDAP
    ldap_set_option(server, LDAP_OPT_PROTOCOL_VERSION, &ldap_proto);
    rc = ldap_win_bind(data, server, user, passwd);
--- 
-2.52.0
-
