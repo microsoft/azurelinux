@@ -5,7 +5,7 @@
 
 Name:           fontforge
 Version:        20230101
-Release: 24%{?dist}
+Release: 25%{?dist}
 Summary:        Outline and bitmap font editor
 
 License:        GPL-3.0-or-later
@@ -69,6 +69,7 @@ BuildRequires: make
 %py_provides python3-fontforge
 %py_provides python3-psMat
 
+Patch9: CVE-2026-135295.patch
 %description
 FontForge (former PfaEdit) is a font editor for outline and bitmap
 fonts. It supports a range of font formats, including PostScript
