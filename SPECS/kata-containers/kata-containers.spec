@@ -9,7 +9,7 @@ URL:            https://github.com/microsoft/kata-containers
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 Source0:        https://github.com/microsoft/kata-containers/archive/refs/tags/%{version}.tar.gz#/%{name}-%{version}.tar.gz
-Source1:        %{name}-%{version}-cargo.tar.gz
+Source1:        %{name}-%{version}-cargo-v2.tar.gz
 Patch0:         pathrs-tolerate-dot-separated-localversions.patch
 Patch1:         CVE-2025-11065.patch
 Patch2:         CVE-2026-41602.patch
@@ -21,16 +21,16 @@ Patch7:         CVE-2026-78660.patch
 Patch8:         CVE-2026-78663.patch
 Patch9:         CVE-2026-78669.patch
 Patch10:        CVE-2026-97032.patch
-Patch11:        CVE-2026-81870.patch
-Patch12:        CVE-2026-107325.patch
-Patch13:        CVE-2026-116591.patch
-Patch14:        CVE-2026-95838.patch
-Patch15:        CVE-2026-123609.patch
-Patch16:        CVE-2026-123611.patch
-Patch17:        CVE-2026-123613.patch
-Patch18:        CVE-2026-134056.patch
+Patch11:        CVE-2026-107325.patch
+Patch12:        CVE-2026-116591.patch
+Patch13:        CVE-2026-95838.patch
+Patch14:        CVE-2026-123609.patch
+Patch15:        CVE-2026-123611.patch
+Patch16:        CVE-2026-123613.patch
+Patch17:        CVE-2026-134056.patch
+Patch18:        CVE-2026-128085.patch
 BuildRequires:  azurelinux-release
-BuildRequires:  golang >= 1.25
+BuildRequires:  golang >= 1.26
 BuildRequires:  protobuf-compiler
 BuildRequires:  rust >= 1.85.0
 BuildRequires:  libseccomp-devel
@@ -143,6 +143,8 @@ popd
 %changelog
 * Wed Dec 02 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 4.1.0.kata2-2
 - Patch for CVE-2026-134056, CVE-2026-123613, CVE-2026-123611, CVE-2026-123609
+- Patch for CVE-2026-128085 and CVE-2026-128086
+- Remove CVE-2026-81870 patch, fixed upstream in otel/sdk v1.45.0
 
 * Thu Nov 12 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 4.1.0.kata2-1
 - Auto-upgrade to 4.1.0.kata2
