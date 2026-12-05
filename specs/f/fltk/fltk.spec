@@ -16,7 +16,7 @@
 
 Name:		    fltk
 Version:	    1.3.11
-Release: 6%{?dist}
+Release: 7%{?dist}
 Summary:	    C++ user interface toolkit
 
 # see COPYING (or http://www.fltk.org/COPYING.php ) for exceptions details
@@ -32,6 +32,7 @@ Patch0:         fltk-cmake.patch
 Patch1:         fltk-1.3.4-fltk_config.patch
 # Fix cmake install location for MinGW build
 Patch2:         mingw-fltk-cmake.patch
+Patch3: CVE-2026-135433.patch
 
 BuildRequires:  cmake
 BuildRequires:  desktop-file-utils
