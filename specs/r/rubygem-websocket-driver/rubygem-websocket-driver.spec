@@ -6,7 +6,7 @@
 
 Name: rubygem-%{gem_name}
 Version: 0.7.5
-Release: 19%{?dist}
+Release: 20%{?dist}
 Summary: WebSocket protocol handler with pluggable I/O
 # Automatically converted from old format: ASL 2.0 - review is highly recommended.
 License: Apache-2.0
@@ -29,6 +29,7 @@ BuildRequires: rubygem(base64)
 BuildRequires: rubygem(websocket-extensions)
 BuildRequires: rubygem(rspec)
 
+Patch1: CVE-2026-140016.patch
 %description
 This module provides a complete implementation of the WebSocket protocols that
 can be hooked up to any TCP library. It aims to simplify things by decoupling
@@ -47,6 +48,8 @@ Documentation for %{name}.
 
 %prep
 %setup -q -n %{gem_name}-%{version} -b1
+
+%patch -P1 -p1
 
 %build
 gem build ../%{gem_name}-%{version}.gemspec
