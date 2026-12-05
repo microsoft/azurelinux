@@ -16,7 +16,7 @@
 
 Name:		    fltk
 Version:	    1.3.11
-Release: 6%{?dist}
+Release: 7%{?dist}
 Summary:	    C++ user interface toolkit
 
 # see COPYING (or http://www.fltk.org/COPYING.php ) for exceptions details
@@ -82,6 +82,7 @@ FLTK (pronounced "fulltick") is a cross-platform C++ GUI toolkit. \
 It provides modern GUI functionality without the bloat, and supports \
 3D graphics via OpenGL and its built-in GLUT emulation.
 
+Patch3: CVE-2026-135433.patch
 %description
 %{_description}
 
