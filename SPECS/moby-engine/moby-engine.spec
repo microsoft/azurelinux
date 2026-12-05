@@ -3,7 +3,7 @@
 Summary: The open-source application container engine
 Name:    moby-engine
 Version: 25.0.18
-Release: 3%{?dist}
+Release: 4%{?dist}
 License: ASL 2.0
 Group:   Tools/Container
 URL: https://mobyproject.org
@@ -33,6 +33,8 @@ Patch15: CVE-2026-95838.patch
 Patch16: CVE-2026-121520.patch
 Patch17: CVE-2026-115538.patch
 Patch18: CVE-2026-115539.patch
+Patch19: CVE-2026-135124.patch
+Patch20: CVE-2026-135844.patch
 
 %{?systemd_requires}
 
@@ -128,6 +130,9 @@ fi
 %{_unitdir}/*
 
 %changelog
+* Sat Dec 05 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 25.0.18-4
+- Patch for CVE-2026-135844, CVE-2026-135124
+
 * Wed Nov 18 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 25.0.18-3
 - Patch for CVE-2026-115539, CVE-2026-115538, CVE-2026-121520
 
