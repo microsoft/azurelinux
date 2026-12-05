@@ -1,0 +1,14 @@
+[components.nmap]
+
+# Sources for the 7.992 update overlay; drop together with it once Fedora ships 7.992 or newer.
+[[components.nmap.source-files]]
+filename = "nmap-7.992.tar.bz2"
+hash = "0c38610b78190b1865d5adb900e9bdc5813a29f6f5d47b768f4b1c9d0d36a26de476f7c7fc55b04e2421c6e6b149890ab0207ea1740786158bbf594a834fedc7"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://nmap.org/dist/nmap-7.992.tar.bz2" }
+
+[[components.nmap.source-files]]
+filename = "nmap-7.992.tar.bz2.asc"
+hash = "cde422be0a4f2a96e58989c69e08bab4d9000e247cc425aa6fd3ecb8c2c43823cccd683f833677da7c87f04741a47ee54bdca88b894233702db5d58629c08e49"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://nmap.org/dist/sigs/nmap-7.992.tar.bz2.asc" }

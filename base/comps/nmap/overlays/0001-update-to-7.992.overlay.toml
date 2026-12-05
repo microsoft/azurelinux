@@ -1,0 +1,52 @@
+# Fedora f43 packages nmap 7.92. Update its spec in-line to upstream 7.992.
+# Remove this overlay once Fedora packages 7.992 or newer.
+
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update nmap to upstream 7.992 for NSE security fixes"
+type = "spec-update-tag"
+tag = "Version"
+value = "7.992"
+
+[[overlays]]
+description = "Drop the PCRE2 migration backport included upstream since 7.95"
+type = "patch-remove"
+file = "nmap-pcre2.patch"
+
+[[overlays]]
+description = "Drop the CVE-2026-58058 fix already present in upstream 7.992"
+type = "patch-remove"
+file = "nmap-CVE-2026-58058.patch"
+
+[[overlays]]
+description = "Remove the obsolete PCRE2 backport comment"
+type = "spec-search-replace"
+regex = '^# backport of upstream pcre2 migration, rhbz#2128336$'
+replacement = ""
+
+[[overlays]]
+description = "Remove the obsolete CVE-2026-58058 backport comment"
+type = "spec-search-replace"
+regex = '^# https://bugzilla\.redhat\.com/show_bug\.cgi\?id=2494410$'
+replacement = ""
+
+[[overlays]]
+description = "Remove the obsolete CVE backport commit comment"
+type = "spec-search-replace"
+regex = '^# https://github\.com/nmap/nmap/commit/bb6754e$'
+replacement = ""
+
+[[overlays]]
+description = "Remove the obsolete nmap-7.92.tar.bz2 source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(nmap-7\.92\.tar\.bz2\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Remove the obsolete nmap-7.92.tar.bz2.asc source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(nmap-7\.92\.tar\.bz2\.asc\) = [0-9a-f]+(?:\r?\n|$)'
