@@ -1,1 +1,4 @@
+# Pin to Fedora f43 librsvg2-2.61.5-1 for CVE-2026-96889:
+# https://src.fedoraproject.org/rpms/librsvg2/c/3a63ac8cdf64dd647b6ceb28676a34a69b187a85
 [components.librsvg2]
+spec = { type = "upstream", upstream-commit = "3a63ac8cdf64dd647b6ceb28676a34a69b187a85" }
