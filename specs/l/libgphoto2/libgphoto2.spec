@@ -8,7 +8,7 @@
 
 Name:           libgphoto2
 Version: 2.5.34
-Release: 5%{?dist}
+Release: 6%{?dist}
 Summary:        Library for accessing digital cameras
 License:        GPL-2.0-only AND GPL-2.0-or-later AND LGPL-2.0-only AND LGPL-2.0-or-later AND LGPL-2.1-or-later AND LGPL-3.0-or-later AND BSD-3-Clause AND IJG-short AND (MIT OR Unlicense)
 URL:            http://www.gphoto.org/
@@ -45,6 +45,7 @@ BuildRequires:  pkgconfig(libusb-1.0)
 # Temporarily required for patch3
 BuildRequires: autoconf automake libtool gettext-devel
 
+Patch3: CVE-2026-138158.patch
 %description
 libgphoto2 is a library that can be used by applications to access
 various digital cameras. libgphoto2 itself is not a GUI application,
