@@ -12,7 +12,7 @@
 # Do not edit manually; changes may be overwritten.
 
 Name:           kea
-Version:        3.0.3
+Version:        3.0.5
 Release:        %autorelease
 Summary:        DHCPv4, DHCPv6 and DDNS server from ISC
 License:        MPL-2.0 AND BSL-1.0
@@ -22,9 +22,12 @@ URL:            http://kea.isc.org
 %bcond_with sysrepo
 %bcond_with tests
 
-%global keama_version 4.5.0
-# Bundled version of Bind libraries linked into Keama
-%global bind_version 9.11.36
+# The upstream tagged the 4.5.0 on Sep 19, 2023; grab the latest Keama from git instead
+# To switch to a tagged release: uncomment keama_version
+#%%global keama_version 4.5.0
+%global keama_commit 046ceef7a5db084211179dac42e986cda88a3c0e
+%global keama_shortcommit %{lua:print(rpm.expand("%{keama_commit}"):sub(1,7))}
+%global keama_dir keama-%{?keama_version}%{!?keama_version:%{keama_shortcommit}}
 
 # Conflict with kea-next
 %global upstream_name kea
@@ -36,8 +39,12 @@ Conflicts: %1 \
 
 Source0:        https://downloads.isc.org/isc/kea/%{version}/kea-%{version}.tar.xz
 Source1:        https://downloads.isc.org/isc/kea/%{version}/kea-%{version}.tar.xz.asc
+%if 0%{?keama_version:1}
 Source2:        https://downloads.isc.org/isc/keama/%{keama_version}/keama-%{keama_version}.tar.gz
 Source3:        https://downloads.isc.org/isc/keama/%{keama_version}/keama-%{keama_version}.tar.gz.asc
+%else
+Source2:        https://gitlab.isc.org/isc-projects/keama/-/archive/%{keama_shortcommit}/keama-%{keama_shortcommit}.tar.gz
+%endif
 Source10:       https://www.isc.org/docs/isc-keyblock.asc
 Source11:       kea-dhcp4.service
 Source12:       kea-dhcp6.service
@@ -143,7 +150,6 @@ This package contains shared libraries used by Kea DHCP server.
 
 %package keama
 Summary: Experimental migration assistant for Kea
-Provides: bundled(bind-libs) = %{bind_version}
 
 %description keama
 The KEA Migration Assistant is an experimental tool which helps to translate
@@ -152,10 +158,12 @@ ISC DHCP configurations to Kea.
 %prep
 %if 0%{?fedora} || 0%{?rhel} > 8
 %{gpgverify} --keyring='%{S:10}' --signature='%{S:1}' --data='%{S:0}'
+%if 0%{?keama_version:1}
 %{gpgverify} --keyring='%{S:10}' --signature='%{S:3}' --data='%{S:2}'
 %endif
+%endif
 
-%autosetup -T -b2 -N -n keama-%{keama_version}
+%autosetup -T -b2 -N -n %{keama_dir}
 %autosetup -p1 -n kea-%{version}
 
 %build
@@ -184,26 +192,9 @@ export KEA_PKG_TYPE_IN_CONFIGURE="rpm"
 %meson_build doc
 
 # Configure & build Keama
-pushd ../keama-%{keama_version}
-
-# We need to unpack the embedded copy of bind and call autoreconf to
-# ensure that config.{sub,guess} is up to date, since the copies
-# included in the archive are extremely old (2013) and unaware of
-# more recent architectures such as riscv64. The Keama build system
-# would normally take care of unpacking the archive, but it also
-# handles gracefully us doing it ourselves
-tar -C bind/ -zxvf bind/bind.tar.gz
-
-pushd bind/bind-%{bind_version}/
+pushd ../%{keama_dir}
 
 autoreconf --verbose --force --install
-
-# Back to Keama. Its build system will take care of configuring and
-# building the embedded copy of bind
-popd
-
-autoreconf --verbose --force --install
-
 %configure \
     --disable-dependency-tracking \
     --disable-silent-rules
@@ -220,23 +211,16 @@ popd
 %meson_install
 
 # Install Keama
-pushd ../keama-%{keama_version}
+pushd ../%{keama_dir}
 %make_install
 popd
 
-# Remove Keama's static library, dhcp headers and man pages
-rm %{buildroot}/%{_libdir}/libdhcp.a
-rm -rf %{buildroot}/%{_includedir}/omapip/
-rm -rf %{buildroot}%{_mandir}/man5/
-
 # Remove keactrl
-rm %{buildroot}%{_sysconfdir}/kea/keactrl.conf
-rm %{buildroot}%{_sbindir}/keactrl 
-rm %{buildroot}%{_mandir}/man8/keactrl.8*
+find %{buildroot} -name keactrl\* -delete
 
 %if %{without sysrepo}
 # Remove netconf files
-rm %{buildroot}%{_mandir}/man8/kea-netconf.8
+find %{buildroot} -name kea-netconf\* -delete
 %endif
 
 rm %{buildroot}%{_pkgdocdir}/COPYING
@@ -406,33 +390,32 @@ fi
 
 %files libs
 %license COPYING
-# older: find `rpm --eval %%{_topdir}`/BUILDROOT/kea-*/usr/lib64/ -type f | grep /usr/lib64/libkea | sed -e 's#.*/usr/lib64\(.*\.so\.[0-9]\+\)\.[0-9]\+\.[0-9]\+#%%{_libdir}\1*#' | sort
-# >=f41: find `rpm --eval %%{_topdir}`/BUILD/kea-*/BUILDROOT/usr/lib64/ -type f | grep /usr/lib64/libkea | sed -e 's#.*/usr/lib64\(.*\.so\.[0-9]\+\)\.[0-9]\+\.[0-9]\+#%%{_libdir}\1*#' | sort
-%{_libdir}/libkea-asiodns.so.62*
-%{_libdir}/libkea-asiolink.so.88*
-%{_libdir}/libkea-cc.so.83*
+# find `rpm --eval %%{_topdir}`/BUILD/kea-*/BUILDROOT/usr/lib64/ -type f | grep /usr/lib64/libkea | sed -e 's#.*/usr/lib64\(.*\.so\.[0-9]\+\)\.[0-9]\+\.[0-9]\+#%%{_libdir}\1*#' | sort
+%{_libdir}/libkea-asiodns.so.63*
+%{_libdir}/libkea-asiolink.so.90*
+%{_libdir}/libkea-cc.so.84*
 %{_libdir}/libkea-cfgrpt.so.3*
 %{_libdir}/libkea-config.so.84*
-%{_libdir}/libkea-cryptolink.so.64*
-%{_libdir}/libkea-d2srv.so.63*
+%{_libdir}/libkea-cryptolink.so.65*
+%{_libdir}/libkea-d2srv.so.64*
 %{_libdir}/libkea-database.so.76*
-%{_libdir}/libkea-dhcp_ddns.so.68*
-%{_libdir}/libkea-dhcp.so.109*
-%{_libdir}/libkea-dhcpsrv.so.131*
-%{_libdir}/libkea-dns.so.71*
-%{_libdir}/libkea-eval.so.84*
+%{_libdir}/libkea-dhcp_ddns.so.69*
+%{_libdir}/libkea-dhcp.so.111*
+%{_libdir}/libkea-dhcpsrv.so.133*
+%{_libdir}/libkea-dns.so.72*
+%{_libdir}/libkea-eval.so.86*
 %{_libdir}/libkea-exceptions.so.45*
-%{_libdir}/libkea-hooks.so.121*
+%{_libdir}/libkea-hooks.so.123*
 %{_libdir}/libkea-http.so.87*
 %{_libdir}/libkea-log-interprocess.so.3*
 %{_libdir}/libkea-log.so.75*
-%{_libdir}/libkea-mysql.so.88*
+%{_libdir}/libkea-mysql.so.89*
 %{_libdir}/libkea-pgsql.so.88*
-%{_libdir}/libkea-process.so.91*
+%{_libdir}/libkea-process.so.92*
 %{_libdir}/libkea-stats.so.53*
 %{_libdir}/libkea-tcp.so.33*
 %{_libdir}/libkea-util-io.so.12*
-%{_libdir}/libkea-util.so.102*
+%{_libdir}/libkea-util.so.104*
 
 %files keama
 %license COPYING
@@ -441,6 +424,15 @@ fi
 
 %changelog
 ## START: Generated by rpmautospec
+* Thu Dec 03 2026 Kanishk Bansal <kanbansal@microsoft.com> - 3.0.5-2
+- fix(kea): upgrade to 3.0.5 to address CVEs
+
+* Sat Oct 31 2026 Martin Osvald <mosvald@redhat.com> - 3.0.5-1
+- New version 3.0.5
+
+* Mon Oct 05 2026 Martin Osvald <mosvald@redhat.com> - 3.0.4-1
+- New version 3.0.4
+
 * Mon Oct 05 2026 Dan Streetman <ddstreet@ieee.org> - 3.0.3-2
 - chore: update 'lock' files and render changed components
 
