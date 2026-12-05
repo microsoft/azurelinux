@@ -1,0 +1,2 @@
+[components.python-semver]
+overlay-files = ["overlays/*.overlay.toml"]
