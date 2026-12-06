@@ -1,7 +1,7 @@
 # This spec file has been modified by azldev to include build configuration overlays.
 # Do not edit manually; changes may be overwritten.
 
-%global base_version 3.16
+%global base_version 3.17
 
 # Run optional test
 %if ! (0%{?rhel})
@@ -15,8 +15,8 @@
 %bcond_without perl_libnet_enables_ssl
 
 Name:           perl-libnet
-Version:        3.16
-Release: 5%{?dist}
+Version:        3.17
+Release: 6%{?dist}
 Summary:        Perl clients for various network protocols
 License:        GPL-1.0-or-later OR Artistic-1.0-Perl
 URL:            https://metacpan.org/release/libnet
@@ -67,6 +67,7 @@ BuildRequires:  perl(Config)
 BuildRequires:  perl(Cwd)
 BuildRequires:  perl(File::Temp)
 BuildRequires:  perl(IO::File)
+BuildRequires:  perl(IO::Socket::INET)
 BuildRequires:  perl(Test::More)
 %if %{with perl_libnet_enables_optional_test}
 # Optional tests:
@@ -135,6 +136,10 @@ make test
 %{_mandir}/man3/Net::*
 
 %changelog
+* Tue Nov 24 2026 Jitka Plesnikova <jplesnik@redhat.com> - 3.17-1
+- 3.17 bump (rhbz#2580692)
+- Fix CVE-2026-40558 (Net::FTP::pasv() followed the server-supplied IP address in the 227 reply)
+
 * Tue Oct 27 2026 Jitka Plesnikova <jplesnik@redhat.com> - 3.16-1
 - 3.16 bump (rhbz#2560316)
 - Fix CVE-2026-93469 (unbounded response buffering in Net::Cmd)
