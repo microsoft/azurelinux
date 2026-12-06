@@ -1,0 +1,14 @@
+# The 2.24.2 test_sshsig_rsa_sig_algorithms test signs with ssh-rsa (SHA-1),
+# which the 4.0 OpenSSL crypto policy rejects. Take Fedora rawhide's test fix
+# that skips the SHA-1 RSA algorithms when the backend can't sign with them.
+# Remove this overlay once the imported Fedora spec carries the same patch.
+
+[metadata]
+category = "upstream-backport"
+upstream-status = "upstreamed"
+commits = [{ url = "https://src.fedoraproject.org/rpms/python-asyncssh/c/b609b5067c3c565a9b1946cc73b4a5ee83b5028d" }]
+
+[[overlays]]
+description = "Skip SHA-1 RSA signature algorithms in the SSHSIG test when unsupported"
+type = "patch-add"
+source = "../asyncssh-test-sshsig-skip-sha1-rsa.patch"

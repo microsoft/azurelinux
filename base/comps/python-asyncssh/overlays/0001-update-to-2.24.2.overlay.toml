@@ -1,0 +1,32 @@
+# Fedora f43 ships python-asyncssh 2.23.1 and f44 ships 2.24.0, which lacks the
+# 2.24.1 and 2.24.2 security fixes. Update the f43 spec to upstream 2.24.2 for:
+# CVE-2026-62949, CVE-2026-102643, CVE-2026-77473, CVE-2026-138375,
+# CVE-2026-138376, CVE-2026-144666
+# Remove this overlay once the imported Fedora spec packages 2.24.2 or newer.
+
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update to upstream 2.24.2"
+type = "spec-update-tag"
+tag = "Version"
+value = "2.24.2"
+
+[[overlays]]
+description = "Remove the obsolete asyncssh-2.23.1.tar.gz source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(asyncssh-2\.23\.1\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'
+
+# 2.24 adds coverage and coverage_conditional_plugin to the tox test deps. The
+# test suite does not use them (coverage is already not desired here) and
+# coverage_conditional_plugin is not packaged, so drop both with pytest-cov,
+# as Fedora rawhide does with %pyproject_patch_dependency.
+[[overlays]]
+description = "Drop the unused coverage tox test deps added in 2.24"
+type = "spec-search-replace"
+section = "%prep"
+regex = "^sed '/pytest-cov/d' tox\\.ini -i  # coverage not desired$"
+replacement = "sed -E '/pytest-cov|^ +coverage(_conditional_plugin)?$/d' tox.ini -i  # coverage not desired"

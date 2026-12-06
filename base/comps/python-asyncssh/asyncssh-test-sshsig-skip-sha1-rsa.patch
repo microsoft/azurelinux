@@ -1,0 +1,45 @@
+Skip SHA-1 RSA signature algorithms in the SSHSIG test when unsupported
+
+Taken from Fedora rawhide python-asyncssh openssl4-sha1.diff:
+https://src.fedoraproject.org/rpms/python-asyncssh/c/b609b5067c3c565a9b1946cc73b4a5ee83b5028d
+
+The OpenSSL crypto policy in Azure Linux 4.0 rejects SHA-1 for RSA signing,
+so the new 2.24.2 test_sshsig_rsa_sig_algorithms test fails for ssh-rsa.
+
+--- a/tests/test_sshsig.py	2026-11-27 19:19:30.486042700 -0300
++++ b/tests/test_sshsig.py	2026-11-30 11:59:10.068640629 -0300
+@@ -30,6 +30,24 @@
+ from .util import TempDirTestCase, get_test_key
+
+
++def _sha1_rsa_signing_supported() -> bool:
++    """Check if the crypto backend supports SHA1 for RSA signing"""
++
++    try:
++        from cryptography.hazmat.primitives import hashes
++        from cryptography.hazmat.primitives.asymmetric import padding
++        from cryptography.hazmat.primitives.asymmetric import rsa
++
++        key = rsa.generate_private_key(65537, 2048)
++        key.sign(b'x', padding.PKCS1v15(), hashes.SHA1())
++        return True
++    except Exception:
++        return False
++
++
++_SHA1_RSA_SIGNING = _sha1_rsa_signing_supported()
++
++
+ class _TestSSHSIG(TempDirTestCase):
+     """Unit tests for sshsig module"""
+
+@@ -272,6 +290,9 @@
+             (('principal', None, self._rsa_keypair),))
+
+         for sig_alg in sorted(self._rsa_keypair.all_sig_algorithms):
++            if not _SHA1_RSA_SIGNING and \
++                    sig_alg in (b'ssh-rsa', b'rsa1024-sha1'):
++                continue
+             with self.subTest(sig_alg=sig_alg):
+                 sig = (b'SSHSIG' + UInt32(1) +
+                        String(self._rsa_keypair.public_data) +
