@@ -1,0 +1,289 @@
+diff --git a/test/multicast-diagnostics.h b/test/multicast-diagnostics.h
+new file mode 100644
+index 0000000..7df62d6
+--- /dev/null
++++ b/test/multicast-diagnostics.h
+@@ -0,0 +1,35 @@
++#include <errno.h>
++
++#define MCAST_LOG(...)                       \
++  do {                                       \
++    fprintf(stderr, "[multicast] ");         \
++    fprintf(stderr, __VA_ARGS__);             \
++    fputc('\n', stderr);                      \
++    fflush(stderr);                          \
++  } while (0)
++
++static int mcast_result(const char* operation, int status) {
++  MCAST_LOG("%s: %d (%s)", operation, status,
++            status < 0 ? uv_strerror(status) : "OK");
++  return status;
++}
++
++static void mcast_dump_memberships(const char* path) {
++  char line[256];
++  FILE* file;
++
++  file = fopen(path, "r");
++  if (file == NULL) {
++    MCAST_LOG("open %s: %s", path, strerror(errno));
++    return;
++  }
++  MCAST_LOG("memberships from %s:", path);
++  while (fgets(line, sizeof(line), file) != NULL) {
++    fputs("[multicast] ", stderr);
++    fputs(line, stderr);
++  }
++  if (ferror(file))
++    MCAST_LOG("read %s: %s", path, strerror(errno));
++  fclose(file);
++  fflush(stderr);
++}
+diff --git a/test/test-udp-multicast-join.c b/test/test-udp-multicast-join.c
+index 7e8fbe3..3e09a3f 100644
+--- a/test/test-udp-multicast-join.c
++++ b/test/test-udp-multicast-join.c
+@@ -26,6 +26,8 @@
+ #include <stdlib.h>
+ #include <string.h>
+ 
++#include "multicast-diagnostics.h"
++
+ #define CHECK_HANDLE(handle) \
+   ASSERT_NE((uv_udp_t*)(handle) == &server || (uv_udp_t*)(handle) == &client, 0)
+ 
+@@ -35,6 +37,7 @@ static uv_udp_t server;
+ static uv_udp_t client;
+ static uv_udp_send_t req;
+ static uv_udp_send_t req_ss;
++static uv_timer_t diagnostic_timer;
+ 
+ static int cl_recv_cb_called;
+ 
+@@ -42,6 +45,12 @@ static int sv_send_cb_called;
+ 
+ static int close_cb_called;
+ 
++static void diagnostic_cb(uv_timer_t* handle) {
++  MCAST_LOG("still waiting: sends=%d receives=%d closes=%d",
++            sv_send_cb_called, cl_recv_cb_called, close_cb_called);
++  mcast_dump_memberships("/proc/net/igmp");
++}
++
+ static void alloc_cb(uv_handle_t* handle,
+                      size_t suggested_size,
+                      uv_buf_t* buf) {
+@@ -61,7 +70,8 @@ static void close_cb(uv_handle_t* handle) {
+ 
+ static void sv_send_cb(uv_udp_send_t* req, int status) {
+   ASSERT_NOT_NULL(req);
+-  ASSERT_OK(status);
++  ASSERT_OK(mcast_result(req == &req_ss ? "source-specific send complete"
++                                      : "initial send complete", status));
+   CHECK_HANDLE(req->handle);
+ 
+   sv_send_cb_called++;
+@@ -98,6 +108,7 @@ static void cl_recv_cb(uv_udp_t* handle,
+   ASSERT_OK(flags);
+ 
+   if (nread < 0) {
++    mcast_result("receive", nread);
+     ASSERT(0 && "unexpected error");
+   }
+ 
+@@ -112,6 +123,7 @@ static void cl_recv_cb(uv_udp_t* handle,
+   ASSERT(!memcmp("PING", buf->base, nread));
+ 
+   cl_recv_cb_called++;
++  MCAST_LOG("received packet %d (%zd bytes)", cl_recv_cb_called, nread);
+ 
+   if (cl_recv_cb_called == 2) {
+     /* we are done with the server handle, we can close it */
+@@ -122,17 +134,18 @@ static void cl_recv_cb(uv_udp_t* handle,
+ 
+     r = uv_ip4_name((const struct sockaddr_in*)addr, source_addr, sizeof(source_addr));
+     ASSERT_OK(r);
++    MCAST_LOG("first packet source: %s", source_addr);
+ 
+     r = uv_udp_set_membership(&server, MULTICAST_ADDR, NULL, UV_LEAVE_GROUP);
+-    ASSERT_OK(r);
++    ASSERT_OK(mcast_result("leave initial group", r));
+ 
+ #if !defined(__OpenBSD__) && !defined(__NetBSD__)
+     r = uv_udp_set_source_membership(&server, MULTICAST_ADDR, NULL, source_addr, UV_JOIN_GROUP);
+-    ASSERT_OK(r);
++    ASSERT_OK(mcast_result("join source-specific group", r));
+ #endif
+ 
+     r = do_send(&req_ss);
+-    ASSERT_OK(r);
++    ASSERT_OK(mcast_result("queue source-specific send", r));
+   }
+ }
+ 
+@@ -144,6 +157,8 @@ TEST_IMPL(udp_multicast_join) {
+   int r;
+   struct sockaddr_in addr;
+ 
++  MCAST_LOG("IPv4 bind=0.0.0.0:%d group=%s interface=kernel-selected",
++            TEST_PORT, MULTICAST_ADDR);
+   ASSERT_OK(uv_ip4_addr("0.0.0.0", TEST_PORT, &addr));
+ 
+   r = uv_udp_init(uv_default_loop(), &server);
+@@ -154,24 +169,30 @@ TEST_IMPL(udp_multicast_join) {
+ 
+   /* bind to the desired port */
+   r = uv_udp_bind(&server, (const struct sockaddr*) &addr, 0);
+-  ASSERT_OK(r);
++  ASSERT_OK(mcast_result("bind receiver", r));
+ 
+   /* join the multicast channel */
+   r = uv_udp_set_membership(&server, MULTICAST_ADDR, NULL, UV_JOIN_GROUP);
++  mcast_result("join initial group", r);
+   if (r == UV_ENODEV)
+     RETURN_SKIP("No multicast support.");
+   ASSERT_OK(r);
+ 
+   r = uv_udp_recv_start(&server, alloc_cb, cl_recv_cb);
+-  ASSERT_OK(r);
++  ASSERT_OK(mcast_result("start receive", r));
+ 
+   r = do_send(&req);
+-  ASSERT_OK(r);
++  ASSERT_OK(mcast_result("queue initial send", r));
+ 
+   ASSERT_OK(close_cb_called);
+   ASSERT_OK(cl_recv_cb_called);
+   ASSERT_OK(sv_send_cb_called);
+ 
++  ASSERT_OK(uv_timer_init(uv_default_loop(), &diagnostic_timer));
++  ASSERT_OK(uv_timer_start(&diagnostic_timer, diagnostic_cb, 2500, 0));
++  /* Take a snapshot before the runner's 5-second timeout without extending the test. */
++  uv_unref((uv_handle_t*) &diagnostic_timer);
++
+   /* run the loop till all events are processed */
+   uv_run(uv_default_loop(), UV_RUN_DEFAULT);
+ 
+diff --git a/test/test-udp-multicast-join6.c b/test/test-udp-multicast-join6.c
+index 11efb0a..6f8dd88 100644
+--- a/test/test-udp-multicast-join6.c
++++ b/test/test-udp-multicast-join6.c
+@@ -26,6 +26,8 @@
+ #include <stdlib.h>
+ #include <string.h>
+ 
++#include "multicast-diagnostics.h"
++
+ 
+ #define CHECK_HANDLE(handle) \
+   ASSERT_NE((uv_udp_t*)(handle) == &server || (uv_udp_t*)(handle) == &client, 0)
+@@ -46,6 +48,7 @@ static uv_udp_t server;
+ static uv_udp_t client;
+ static uv_udp_send_t req;
+ static uv_udp_send_t req_ss;
++static uv_timer_t diagnostic_timer;
+ 
+ static int cl_recv_cb_called;
+ 
+@@ -53,6 +56,12 @@ static int sv_send_cb_called;
+ 
+ static int close_cb_called;
+ 
++static void diagnostic_cb(uv_timer_t* handle) {
++  MCAST_LOG("still waiting: sends=%d receives=%d closes=%d",
++            sv_send_cb_called, cl_recv_cb_called, close_cb_called);
++  mcast_dump_memberships("/proc/net/igmp6");
++}
++
+ static void alloc_cb(uv_handle_t* handle,
+                      size_t suggested_size,
+                      uv_buf_t* buf) {
+@@ -72,7 +81,8 @@ static void close_cb(uv_handle_t* handle) {
+ 
+ static void sv_send_cb(uv_udp_send_t* req, int status) {
+   ASSERT_NOT_NULL(req);
+-  ASSERT_OK(status);
++  ASSERT_OK(mcast_result(req == &req_ss ? "source-specific send complete"
++                                      : "initial send complete", status));
+   CHECK_HANDLE(req->handle);
+ 
+   sv_send_cb_called++;
+@@ -109,6 +119,7 @@ static void cl_recv_cb(uv_udp_t* handle,
+   ASSERT_OK(flags);
+ 
+   if (nread < 0) {
++    mcast_result("receive", nread);
+     ASSERT(0 && "unexpected error");
+   }
+ 
+@@ -123,6 +134,7 @@ static void cl_recv_cb(uv_udp_t* handle,
+   ASSERT(!memcmp("PING", buf->base, nread));
+ 
+   cl_recv_cb_called++;
++  MCAST_LOG("received packet %d (%zd bytes)", cl_recv_cb_called, nread);
+ 
+   if (cl_recv_cb_called == 2) {
+     /* we are done with the server handle, we can close it */
+@@ -133,15 +145,16 @@ static void cl_recv_cb(uv_udp_t* handle,
+ 
+     r = uv_ip6_name((const struct sockaddr_in6*)addr, source_addr, sizeof(source_addr));
+     ASSERT_OK(r);
++    MCAST_LOG("first packet source: %s", source_addr);
+ 
+     r = uv_udp_set_membership(&server, MULTICAST_ADDR, INTERFACE_ADDR, UV_LEAVE_GROUP);
+-    ASSERT_OK(r);
++    ASSERT_OK(mcast_result("leave initial group", r));
+ 
+     r = uv_udp_set_source_membership(&server, MULTICAST_ADDR, INTERFACE_ADDR, source_addr, UV_JOIN_GROUP);
+-    ASSERT_OK(r);
++    ASSERT_OK(mcast_result("join source-specific group", r));
+ 
+     r = do_send(&req_ss);
+-    ASSERT_OK(r);
++    ASSERT_OK(mcast_result("queue source-specific send", r));
+   }
+ }
+ 
+@@ -172,6 +185,8 @@ TEST_IMPL(udp_multicast_join6) {
+   if (!can_ipv6_external())
+     RETURN_SKIP("No external IPv6 interface available");
+ 
++  MCAST_LOG("IPv6 bind=[::]:%d group=%s interface=%s", TEST_PORT, MULTICAST_ADDR,
++            INTERFACE_ADDR == NULL ? "kernel-selected" : INTERFACE_ADDR);
+   ASSERT_OK(uv_ip6_addr("::", TEST_PORT, &addr));
+ 
+   r = uv_udp_init(uv_default_loop(), &server);
+@@ -182,9 +197,10 @@ TEST_IMPL(udp_multicast_join6) {
+ 
+   /* bind to the desired port */
+   r = uv_udp_bind(&server, (const struct sockaddr*) &addr, 0);
+-  ASSERT_OK(r);
++  ASSERT_OK(mcast_result("bind receiver", r));
+ 
+   r = uv_udp_set_membership(&server, MULTICAST_ADDR, INTERFACE_ADDR, UV_JOIN_GROUP);
++  mcast_result("join initial group", r);
+   if (r == UV_ENODEV) {
+     MAKE_VALGRIND_HAPPY(uv_default_loop());
+     RETURN_SKIP("No ipv6 multicast route");
+@@ -197,15 +213,19 @@ TEST_IMPL(udp_multicast_join6) {
+   RETURN_SKIP("Test does not currently work in QEMU");
+ #endif
+   r = uv_udp_recv_start(&server, alloc_cb, cl_recv_cb);
+-  ASSERT_OK(r);
++  ASSERT_OK(mcast_result("start receive", r));
+   
+   r = do_send(&req);
+-  ASSERT_OK(r);
++  ASSERT_OK(mcast_result("queue initial send", r));
+ 
+   ASSERT_OK(close_cb_called);
+   ASSERT_OK(cl_recv_cb_called);
+   ASSERT_OK(sv_send_cb_called);
+ 
++  ASSERT_OK(uv_timer_init(uv_default_loop(), &diagnostic_timer));
++  ASSERT_OK(uv_timer_start(&diagnostic_timer, diagnostic_cb, 2500, 0));
++  uv_unref((uv_handle_t*) &diagnostic_timer);
++
+   /* run the loop till all events are processed */
+   uv_run(uv_default_loop(), UV_RUN_DEFAULT);
+ 
