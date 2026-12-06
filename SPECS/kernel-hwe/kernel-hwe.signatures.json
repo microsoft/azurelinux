@@ -1,13 +1,8 @@
 {
   "Signatures": {
     "azurelinux-ca-20230216.pem": "d545401163c75878319f01470455e6bc18a5968e39dd964323225e3fe308849b",
-<<<<<<< HEAD
-    "config": "51e190af391c38b48a35d9914a9763323f232cdcb5c95a03af401f96b6b0cda0",
-    "config_aarch64": "68a99dff5eeadfec739f364ef1f6ce2a7e059f961364b014cfc85fd5790c2b27",
-=======
     "config": "6a21b7799d60d23585da8a5b4023446826c51b7df56cf4751de3d83572ff7ab2",
     "config_aarch64": "13b17d4fd137f84c72c6bcc3101e9c3edd5f01c047167023a37e93bcbcf5b9e4",
->>>>>>> 81cdd500a3 ([AUTOPATCHER-kernel] Kernel upgrade to version 6.18.66.1 - branch fasttrack/3.0 (#20749))
     "cpupower": "d7518767bf2b1110d146a49c7d42e76b803f45eb8bd14d931aa6d0d346fae985",
     "cpupower.service": "b057fe9e5d0e8c36f485818286b80e3eba8ff66ff44797940e99b1fd5361bb98",
     "sha512hmac-openssl.sh": "8bb4094cb09cd7a8bced236ccb44c3cabc82716679ce497bf040332897e47cd0",
