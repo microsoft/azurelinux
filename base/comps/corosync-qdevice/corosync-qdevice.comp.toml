@@ -1,0 +1,4 @@
+# Pin to Fedora f44 corosync-qdevice-3.0.5-2 for CVE-2026-137818 (f43 still has 3.0.4 without the fix).
+# https://src.fedoraproject.org/rpms/corosync-qdevice/c/8f69a850bbcb34eeab0a6c2bbca8573427b3365e
+[components.corosync-qdevice]
+spec = { type = "upstream", upstream-distro = { name = "fedora", version = "44" }, upstream-commit = "8f69a850bbcb34eeab0a6c2bbca8573427b3365e" }
