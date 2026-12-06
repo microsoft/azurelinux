@@ -26614,8 +26614,8 @@
         "type": "other",
         "other": {
           "name": "rpcbind",
-          "version": "1.2.9",
-          "downloadUrl": "https://downloads.sourceforge.net/rpcbind/rpcbind-1.2.9.tar.bz2"
+          "version": "1.3.1",
+          "downloadUrl": "https://downloads.sourceforge.net/rpcbind/rpcbind-1.3.1.tar.bz2"
         }
       }
     },
