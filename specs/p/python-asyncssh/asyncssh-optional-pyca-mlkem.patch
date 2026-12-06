@@ -1,0 +1,51 @@
+From 4364e26ef4b339c2de0c4d0102f77282b5715b3c Mon Sep 17 00:00:00 2001
+From: Kanishk Bansal <kanbansal@microsoft.com>
+Date: Sun, 6 Dec 2026 07:44:22 +0000
+Subject: [PATCH] Fall back to liboqs ML-KEM when PyCA cryptography lacks it
+
+AsyncSSH 2.24.0 imports cryptography.hazmat.primitives.asymmetric.mlkem
+unconditionally, which only exists in cryptography 47 and later. Azure
+Linux 4.0 ships cryptography 46, where importing asyncssh then fails.
+Make the PyCA ML-KEM import optional so ML-KEM falls back to liboqs
+when it is available, as in asyncssh 2.23.1.
+---
+ asyncssh/crypto/pq.py | 12 +++++++++---
+ 1 file changed, 9 insertions(+), 3 deletions(-)
+
+diff --git a/asyncssh/crypto/pq.py b/asyncssh/crypto/pq.py
+index c35f2f9..0c9c5ac 100644
+--- a/asyncssh/crypto/pq.py
++++ b/asyncssh/crypto/pq.py
+@@ -25,7 +25,12 @@ import ctypes.util
+ from typing import Mapping, Optional, Protocol, Tuple, Type, Union
+
+ from cryptography.hazmat.backends.openssl import backend
+-from cryptography.hazmat.primitives.asymmetric import mlkem
++
++try:
++    from cryptography.hazmat.primitives.asymmetric import mlkem
++    _pyca_mlkem_available = True
++except ImportError: # pragma: no cover
++    _pyca_mlkem_available = False
+
+
+ _OQS_SUCCESS = 0
+@@ -65,7 +70,7 @@ _pq_alg_sizes: Mapping[bytes, Tuple[int, int, int, int]] = {
+ _pyca_pq_alg_classes: Mapping[bytes, Tuple[Type, Type]] = {
+     b'mlkem768': (mlkem.MLKEM768PrivateKey, mlkem.MLKEM768PublicKey),
+     b'mlkem1024': (mlkem.MLKEM1024PrivateKey, mlkem.MLKEM1024PublicKey)
+-}
++} if _pyca_mlkem_available else {}
+
+ _oqs_pq_alg_names: Mapping[bytes, str] = {
+     b'mlkem768':  'KEM_ml_kem_768',
+@@ -186,7 +191,8 @@ sntrup_available = False
+ MLKEM = _PyCAKEM  # type: Union[Type[_PyCAKEM], Type[_OQSKEM]]
+ SNTRUP = _OQSKEM
+
+-if backend.mlkem_supported(): # pragma: no branch
++if _pyca_mlkem_available and \
++        backend.mlkem_supported(): # pragma: no branch
+     mlkem_available = True
+
+ for lib in ('oqs', 'liboqs'):
