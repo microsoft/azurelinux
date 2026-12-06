@@ -19,8 +19,8 @@
 
 Summary:        Container native virtualization
 Name:           kubevirt
-Version:        1.8.4
-Release:        5%{?dist}
+Version:        1.9.1
+Release:        1%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -35,14 +35,11 @@ Patch3:         CVE-2026-78662.patch
 Patch4:         CVE-2026-93450.patch
 Patch5:         CVE-2026-107324.patch
 Patch6:         CVE-2026-107325.patch
-Patch7:         CVE-2026-61801.patch
 Patch8:         CVE-2026-78659.patch
 Patch9:         CVE-2026-78660.patch
 Patch10:        CVE-2026-78663.patch
 Patch11:        CVE-2026-78669.patch
 Patch12:        CVE-2026-97032.patch
-Patch13:        CVE-2026-13201.patch
-Patch14:        CVE-2026-13622.patch
 Patch15:        CVE-2026-78661.patch
 Patch16:        CVE-2026-97045.patch
 
@@ -50,7 +47,7 @@ Patch16:        CVE-2026-97045.patch
 BuildRequires:  swtpm-tools
 BuildRequires:  glibc-devel
 BuildRequires:  glibc-static >= 2.38-21%{?dist}
-BuildRequires:  golang >= 1.25
+BuildRequires:  golang >= 1.26
 BuildRequires:  golang-packaging
 BuildRequires:  pkgconfig
 BuildRequires:  rsync
@@ -302,6 +299,13 @@ install -p -m 0644 cmd/virt-launcher/qemu.conf %{buildroot}%{_datadir}/kube-virt
 %{_bindir}/virt-tests
 
 %changelog
+* Fri Dec 04 2026 Harshit Gupta <guptaharshit@microsoft.com> - 1.9.1-1
+- Upgrade to 1.9.1 and require Go 1.26 as specified by upstream.
+- Regenerate the vendor archive with the existing security dependency pins.
+- Refresh the grpc and swag module metadata patches.
+- Remove upstreamed safepath and migration-proxy patches.
+- Remove the runc user parsing patch; runc is no longer vendored upstream.
+
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.8.4-5
 - Patch for CVE-2026-97045, CVE-2026-78661
 
