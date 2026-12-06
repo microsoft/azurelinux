@@ -1,4 +1,4 @@
-# Pin to Fedora f43 perl-libnet-3.16-1 (FEDORA-2026-9fb6c92cfb).
-# https://src.fedoraproject.org/rpms/perl-libnet/c/36960b0013365233936bf604c8ec140982d0a17d
+# Pin to Fedora f43 perl-libnet-3.17-1 for CVE-2026-40558.
+# https://src.fedoraproject.org/rpms/perl-libnet/c/8b03925897112ea00350a8292251677c5819609f
 [components.perl-libnet]
-spec = { type = "upstream", upstream-commit = "36960b0013365233936bf604c8ec140982d0a17d" }
+spec = { type = "upstream", upstream-commit = "8b03925897112ea00350a8292251677c5819609f" }
