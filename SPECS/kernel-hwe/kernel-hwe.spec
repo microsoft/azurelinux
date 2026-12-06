@@ -30,13 +30,8 @@
 
 Summary:        Linux Kernel
 Name:           kernel-hwe
-<<<<<<< HEAD
-Version:        6.18.64.1
-Release:        2%{?dist}
-=======
 Version:        6.18.66.1
-Release:        1%{?dist}
->>>>>>> 81cdd500a3 ([AUTOPATCHER-kernel] Kernel upgrade to version 6.18.66.1 - branch fasttrack/3.0 (#20749))
+Release:        2%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -435,16 +430,20 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %{_sysconfdir}/bash_completion.d/bpftool
 
 %changelog
-<<<<<<< HEAD
-* Wed Dec 02 2026 Suresh Thelkar <sthelkar@microsoft.com> - 6.18.64.1-2
-- Enable CONFIG_CRYPTO_BENCHMARK=m on x86_64 and aarch64 to restore tcrypt for dracut FIPS initialization.
-=======
-* Sat Dec 05 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.66.1-1
-- Auto-upgrade to 6.18.66.1
->>>>>>> 81cdd500a3 ([AUTOPATCHER-kernel] Kernel upgrade to version 6.18.66.1 - branch fasttrack/3.0 (#20749))
+ * Sun Dec 06 2026 Suresh Thelkar <sthelkar@microsoft.com> - 6.18.66.1-2
+ - Enable CONFIG_CRYPTO_BENCHMARK=m on x86_64 and aarch64 to restore tcrypt for dracut FIPS initialization.
 
-* Sat Nov 21 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.64.1-1
-- Auto-upgrade to 6.18.64.1
+ * Sat Dec 05 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.66.1-1
+ - Auto-upgrade to 6.18.66.1
+
+ * Sat Nov 21 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.64.1-1
+ - Auto-upgrade to 6.18.64.1
+
+* Sat Oct 17 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.57.1-1
+- Auto-upgrade to 6.18.57.1
+
+* Wed Sep 30 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.54.1-1
+- Auto-upgrade to 6.18.54.1
 
 * Sat Oct 17 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.57.1-1
 - Auto-upgrade to 6.18.57.1
