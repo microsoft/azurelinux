@@ -157,10 +157,19 @@ modules=($(grep -E '/lib/modules/.+\.ko(\.gz|\.bz2|\.xz|\.zst)?$') "$@")
 if [ ${#modules[@]} -gt 0 ]; then
     kernel=$(/sbin/modinfo -F vermagic "${modules[0]}" | sed -e 's: .*::' -e q)
 
+    kernel_symvers="/usr/src/kernels/$kernel/Module.symvers"
+    if [ ! -r "$kernel_symvers" ]; then
+        kernel_symvers="/usr/src/linux-headers-$kernel/Module.symvers"
+    fi
+    if [ ! -r "$kernel_symvers" ]; then
+        echo "$0: cannot read Module.symvers for target kernel $kernel" >&2
+        exit 1
+    fi
+
     # get all that kernel provides
     symvers=$(mktemp -t ${0##*/}.XXXXX)
 
-    cat /usr/src/kernels/$kernel/Module.symvers | awk '
+    cat "$kernel_symvers" | awk '
         BEGIN { FS = "\t" ; OFS = "\t" }
         { print $2 ":" $1 }
     ' \
