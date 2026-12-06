@@ -1,0 +1,19 @@
+# Fedora f43/f44 package python-lxml-html-clean 0.4.6. Update the current f43 spec in-line
+# to upstream 0.4.7 (bug fix release) for CVE-2026-141555 and CVE-2026-141556.
+# Remove this overlay once the imported Fedora spec packages 0.4.7 or newer.
+
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update to upstream 0.4.7"
+type = "spec-update-tag"
+tag = "Version"
+value = "0.4.7"
+
+[[overlays]]
+description = "Remove the obsolete 0.4.6 source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(0\.4\.6\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'
