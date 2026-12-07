@@ -75,8 +75,25 @@ def test_node_http_server(container_exec_shell: ExecShell, write_file_in_contain
     assert result.exit_code == 0, f"HTTP probe failed: {result.output}"
     assert result.stdout.splitlines() == ["200", HTTP_RESPONSE], f"unexpected HTTP response: {result.output}"
 
+
 def test_npm(container_exec_shell: ExecShell) -> None:
     """Npm must be present and report a version."""
     result = container_exec_shell("npm --version")
     assert result.exit_code == 0, f"npm --version failed: {result.output}"
     assert result.stdout.strip()[:2].isdigit(), f"unexpected npm --version output: {result.output}"
+
+
+def test_node_full_i18n(container_exec_shell: ExecShell) -> None:
+    """Node must format dates using a non-English locale.
+
+    This verifies that Spanish locale data is installed via full ICU.
+    """
+    result = container_exec_shell(
+        'node -p "new Intl.DateTimeFormat(\'es\', '
+        '{ month: \'long\', timeZone: \'UTC\' })'
+        '.format(new Date(\'2026-01-15\'))"'
+    )
+
+    assert result.stdout.strip().lower() == "enero", (
+        f"unexpected Spanish month formatting: {result.output}"
+    )
