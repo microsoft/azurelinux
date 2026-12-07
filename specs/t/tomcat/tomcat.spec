@@ -2,7 +2,7 @@
 ## (rpmautospec version 0.8.3)
 ## RPMAUTOSPEC: autorelease
 %define autorelease(e:s:pb:n) %{?-p:0.}%{lua:
-    release_number = 2;
+    release_number = 3;
     base_release_number = tonumber(rpm.expand("%{?-b*}%{!?-b:1}"));
     print(release_number + base_release_number - 1);
 }%{?-e:.%{-e*}}%{?-s:.%{-s*}}%{!?-n:%{?dist}}
@@ -95,6 +95,7 @@ Patch3:        %{name}-%{major_version}.%{minor_version}-catalina-policy.patch
 Patch4:        %{name}-%{major_version}.%{minor_version}-bnd-annotation.patch
 Patch5:        %{name}-%{major_version}.%{minor_version}-JDTCompiler.patch
 Patch6:        rhbz-1857043.patch
+Patch7: CVE-2026-133325.patch
 
 BuildArch:     noarch
 ExclusiveArch:  %{java_arches} noarch
@@ -224,6 +225,8 @@ cat >tomcat.sysusers.conf <<EOF
 u tomcat %{tcuid} 'Apache Tomcat' %{homedir} -
 EOF
 
+
+%patch -P7 -p1
 
 %build
 # we don't care about the tarballs and we're going to replace jars
