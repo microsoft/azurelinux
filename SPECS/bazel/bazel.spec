@@ -13,15 +13,18 @@ URL:            https://bazel.io/
 Source0:        https://github.com/bazelbuild/%{name}/releases/download/%{version}/%{name}-%{version}-dist.zip
 Patch0:         fix-bazel-version-check.patch
 Patch1:         0001-JDK17.patch
-Patch2:         CVE-2024-7254.patch
-Patch3:         CVE-2026-124851.patch
-Patch4:         CVE-2026-90852.patch
-Patch5:         CVE-2026-90560.patch
-Patch6:         CVE-2026-87795.patch
-Patch7:         CVE-2026-87824.patch
-Patch8:         CVE-2026-89045.patch
-Patch9:         CVE-2025-0838.patch
-Patch10:        CVE-2023-32732.patch
+# Bundled-dependency patches are applied in their extracted source directories.
+# Single-patch dependencies: 1000-1999 (Protobuf, gRPC, Abseil).
+Patch1000:      CVE-2024-7254.patch
+Patch1001:      CVE-2023-32732.patch
+Patch1002:      CVE-2025-0838.patch
+# zstd-jni: 2000-2999
+Patch2000:      CVE-2026-124851.patch
+Patch2001:      CVE-2026-90852.patch
+Patch2002:      CVE-2026-90560.patch
+Patch2003:      CVE-2026-87795.patch
+Patch2004:      CVE-2026-87824.patch
+Patch2005:      CVE-2026-89045.patch
 BuildRequires:  build-essential
 BuildRequires:  libstdc++
 BuildRequires:  libstdc++-devel
@@ -38,9 +41,8 @@ Requires:       msopenjdk-17
 A fast, scalable, multi-language and extensible build system.
 
 %prep
-%autosetup -p1 -c -n %{name}-%{version} -N
-%patch -P 0 -p1
-%patch -P 1 -p1
+%autosetup -c -n %{name}-%{version} -N
+%autopatch -p1 -M 999
 
 repack_tar_gz()
 {
@@ -66,8 +68,10 @@ protobuf_classes=unpacked_protobuf-classes
 echo "Manually Patching $protobuf_archive for CVE-2024-7254"
 mkdir "$protobuf_source"
 tar -xzf "$protobuf_archive" -C "$protobuf_source"
-patch --no-backup-if-mismatch --fuzz=0 -p1 \
-    -d "$protobuf_source/protobuf-3.19.6" < %{PATCH2}
+(
+    cd "$protobuf_source/protobuf-3.19.6" || exit 1
+    %autopatch -p1 1000
+)
 
 # The full runtime delegates its common parsing implementation to liblite.jar.
 # Recompile and replace the affected classes so Bazel's bootstrap Java tools
@@ -116,8 +120,10 @@ grpc_original_sha256=271bdc890bf329a8de5b65819f0f9590a5381402429bca37625b63546ed
 echo "Manually Patching $grpc_archive for CVE-2023-32732"
 mkdir "$grpc_source"
 tar -xzf "$grpc_archive" -C "$grpc_source"
-patch --no-backup-if-mismatch --fuzz=0 -p1 \
-    -d "$grpc_source/grpc-1.47.0" < %{PATCH10}
+(
+    cd "$grpc_source/grpc-1.47.0" || exit 1
+    %autopatch -p1 1001
+)
 repack_tar_gz "$grpc_source" "$grpc_archive" grpc-1.47.0
 mv "$grpc_archive.new" "$grpc_archive"
 grpc_sha256=$(sha256sum "$grpc_archive" | cut -d' ' -f1)
@@ -137,8 +143,10 @@ absl_original_sha256=59d2976af9d6ecf001a81a35749a6e551a335b949d34918cfade07737b9
 echo "Manually Patching $absl_archive for CVE-2025-0838"
 mkdir "$absl_source"
 tar -xzf "$absl_archive" -C "$absl_source"
-patch --no-backup-if-mismatch --fuzz=0 -p1 \
-    -d "$absl_source/abseil-cpp-20230802.0" < %{PATCH9}
+(
+    cd "$absl_source/abseil-cpp-20230802.0" || exit 1
+    %autopatch -p1 1002
+)
 repack_tar_gz "$absl_source" "$absl_archive" abseil-cpp-20230802.0
 mv "$absl_archive.new" "$absl_archive"
 absl_sha256=$(sha256sum "$absl_archive" | cut -d' ' -f1)
@@ -159,19 +167,12 @@ zstd_jni_native="$zstd_jni_source/src/main/native"
 zstd_jni_classes="$zstd_jni_unpack/classes"
 zstd_jni_jar=derived/jars/zstd-jni/libzstd-jni.jar
 
-echo "Manually Patching $zstd_jni_archive for CVE-2026-124851"
+echo "Patching $zstd_jni_archive for the zstd-jni CVE patches"
 unzip -q "$zstd_jni_archive" -d "$zstd_jni_unpack"
-patch --no-backup-if-mismatch --fuzz=0 -p1 -d "$zstd_jni_source" < %{PATCH3}
-echo "Manually Patching $zstd_jni_archive for CVE-2026-90852"
-patch --no-backup-if-mismatch --fuzz=0 -p1 -d "$zstd_jni_source" < %{PATCH4}
-echo "Manually Patching $zstd_jni_archive for CVE-2026-90560"
-patch --no-backup-if-mismatch --fuzz=0 -p1 -d "$zstd_jni_source" < %{PATCH5}
-echo "Manually Patching $zstd_jni_archive for CVE-2026-87795"
-patch --no-backup-if-mismatch --fuzz=0 -p1 -d "$zstd_jni_source" < %{PATCH6}
-echo "Manually Patching $zstd_jni_archive for CVE-2026-87824"
-patch --no-backup-if-mismatch --fuzz=0 -p1 -d "$zstd_jni_source" < %{PATCH7}
-echo "Manually Patching $zstd_jni_archive for CVE-2026-89045"
-patch --no-backup-if-mismatch --fuzz=0 -p1 -d "$zstd_jni_source" < %{PATCH8}
+(
+    cd "$zstd_jni_source" || exit 1
+    %autopatch -p1 -m 2000 -M 2999
+)
 
 # Rebuild the native library and Java classes used by the bootstrap JAR.
 echo "Manually Patching $zstd_jni_jar for the zstd-jni patches"
