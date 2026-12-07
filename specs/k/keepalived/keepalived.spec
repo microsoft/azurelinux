@@ -14,7 +14,7 @@
 Name: keepalived
 Summary: High Availability monitor built upon LVS, VRRP and service pollers
 Version: 2.2.8
-Release: 11%{?dist}
+Release: 12%{?dist}
 License: GPL-2.0-or-later
 URL: http://www.keepalived.org/
 
@@ -45,6 +45,7 @@ BuildRequires: libnfnetlink-devel
 BuildRequires: file-devel
 BuildRequires: make
 
+Patch0: CVE-2024-41184.patch
 %description
 Keepalived provides simple and robust facilities for load balancing
 and high availability to Linux system and Linux based infrastructures.
