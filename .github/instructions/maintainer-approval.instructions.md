@@ -17,8 +17,7 @@ excludeAgent: "cloud-agent"
   approver. Keep the prefix in the comment body even if GitHub generates a
   different display heading.
 - State that maintainer sign-off is required before merging. Use the severity
-  and evidence specified by the checkpoint; low severity does not make approval
-  optional.
+  and evidence specified by the checkpoint.
 - Evaluate each checkpoint independently. Follow its finding-placement and
   consolidation rules; do not assume one finding per component across all
   checkpoints.
@@ -61,15 +60,12 @@ ambiguous versions.
 
 ### Severity
 
-Use the finding's actual review severity, not merely a severity label in its
-comment text:
-
-- Major-version change: **high**.
-- Minor-version change: **medium**.
-
-These severities represent the required level of maintainer scrutiny, not
-whether a defect has been demonstrated. Apply them to the reported review
-findings even when the change is intentional and otherwise correct.
+- A change to a new **major version** (for example, `1.9.4` to `2.0.0`) requires
+  a **high-severity** review comment stating that maintainer approval is required
+  before merging.
+- A change to a new **minor version** within the same major version (for example,
+  `1.9.4` to `1.10.0`) requires a **medium-severity** review comment stating that
+  maintainer approval is required before merging.
 
 ### Finding
 
@@ -99,7 +95,8 @@ No channel definition or effective channel assignment is added or removed.
 
 ### Severity
 
-**Low** for approval-only findings.
+Low severity is appropriate for approval-only findings; it does not make
+maintainer approval optional.
 
 ### Finding
 
