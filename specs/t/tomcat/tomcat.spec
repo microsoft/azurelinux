@@ -2,7 +2,7 @@
 ## (rpmautospec version 0.8.3)
 ## RPMAUTOSPEC: autorelease
 %define autorelease(e:s:pb:n) %{?-p:0.}%{lua:
-    release_number = 2;
+    release_number = 3;
     base_release_number = tonumber(rpm.expand("%{?-b*}%{!?-b:1}"));
     print(release_number + base_release_number - 1);
 }%{?-e:.%{-e*}}%{?-s:.%{-s*}}%{!?-n:%{?dist}}
@@ -122,6 +122,7 @@ Requires(postun): systemd
 # added after log4j sub-package was removed
 Provides:         %{name}-log4j = %{epoch}:%{version}-%{release}
 
+Patch7: CVE-2026-133325.patch
 %description
 Tomcat is the servlet container that is used in the official Reference
 Implementation for the Java Servlet and JavaServer Pages technologies.
@@ -224,6 +225,8 @@ cat >tomcat.sysusers.conf <<EOF
 u tomcat %{tcuid} 'Apache Tomcat' %{homedir} -
 EOF
 
+
+%patch -P7 -p1
 
 %build
 # we don't care about the tarballs and we're going to replace jars
