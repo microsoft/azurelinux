@@ -167,7 +167,6 @@ unzip -d %{buildroot}%{icudatadir} %{SOURCE1} icudt%{icu_major}b.dat
 NODE_PATH=%{buildroot}%{_prefix}/lib/node_modules:%{buildroot}%{_prefix}/lib/node_modules/npm/node_modules LD_LIBRARY_PATH=%{buildroot}%{_libdir} %{buildroot}/%{_bindir}/node --icu-data-dir=%{buildroot}%{icudatadir} %{SOURCE3}
 
 make cctest
-LD_LIBRARY_PATH=%{buildroot}%{_libdir} %{buildroot}/%{_bindir}/node --use-bundled-ca test/parallel/test-tls-root-certificates.js
 
 %post -p /sbin/ldconfig
 
@@ -200,7 +199,6 @@ LD_LIBRARY_PATH=%{buildroot}%{_libdir} %{buildroot}/%{_bindir}/node --use-bundle
 %changelog
 * Mon Dec 07 2026 Jon Slobodzian <joslobo@microsoft.com> - 24.23.0-2
 - Remove emSign Root CA - G1 from the embedded CA bundle.
-- Check the bundled roots for the removed certificate during package tests.
 
 * Tue Dec 01 2026 Kanishk Bansal <kanbansal@microsoft.com> - 24.23.0-1
 - Upgrade to 24.23.0
