@@ -143,7 +143,7 @@ popd
 %changelog
 * Wed Dec 02 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 4.1.0.kata2-3
 - Patch for CVE-2026-134056, CVE-2026-123613, CVE-2026-123611, CVE-2026-123609
-- Patch for CVE-2026-128085 and CVE-2026-128086
+- Patch for CVE-2026-128085 and CVE-2026-128086 by upgrading the vendored otel modules to v1.47.0
 - Remove CVE-2026-81870 patch, fixed upstream in otel/sdk v1.45.0
 
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 4.1.0.kata2-2
