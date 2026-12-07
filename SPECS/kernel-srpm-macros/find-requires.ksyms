@@ -161,10 +161,6 @@ if [ ${#modules[@]} -gt 0 ]; then
     if [ ! -r "$kernel_symvers" ]; then
         kernel_symvers="/usr/src/linux-headers-$kernel/Module.symvers"
     fi
-    if [ ! -r "$kernel_symvers" ]; then
-        echo "$0: cannot read Module.symvers for target kernel $kernel" >&2
-        exit 1
-    fi
 
     # get all that kernel provides
     symvers=$(mktemp -t ${0##*/}.XXXXX)
