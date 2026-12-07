@@ -5,7 +5,7 @@
 
 Name:           kata-containers-preview
 Version:        3.27.0~preview2
-Release:        2%{?dist}
+Release:        3%{?dist}
 
 Summary:        Kata Containers preview package developed for Pod Sandboxing on AKS
 License:        ASL 2.0
@@ -20,7 +20,7 @@ Patch1:         rust-1.96-protection-cpuid.patch
 BuildRequires:  azurelinux-release
 BuildRequires:  golang
 BuildRequires:  protobuf-compiler
-BuildRequires:  rust >= 1.85.0
+BuildRequires:  rust = 1.98.1
 BuildRequires:  libseccomp-devel
 BuildRequires:  openssl-devel
 BuildRequires:  clang
@@ -118,6 +118,9 @@ popd
 %{tools_pkg}/tools/osbuilder/node-builder/azure-linux/agent-install/usr/lib/systemd/system/kata-agent.service
 
 %changelog
+* Mon Dec 07 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 3.27.0~preview2-3
+- Pin Rust build dependency to 1.98.1.
+
 * Wed Aug 19 2026 Kavya Sree Kaitepalli <kkaitepalli@microsoft.com> - 3.27.0~preview2-2
 - Bump release to rebuild with rust
 
