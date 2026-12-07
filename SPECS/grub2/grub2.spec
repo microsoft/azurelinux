@@ -7,7 +7,7 @@
 Summary:        GRand Unified Bootloader
 Name:           grub2
 Version:        2.06
-Release:        28%{?dist}
+Release:        29%{?dist}
 License:        GPLv3+
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -131,6 +131,21 @@ Patch:          CVE-2025-61661.patch
 Patch:          CVE-2025-61662.patch
 Patch:          CVE-2025-61663.patch
 Patch:          CVE-2025-0622.patch
+Patch:          CVE-2026-128422.patch
+Patch:          CVE-2026-92728.patch
+Patch:          CVE-2026-13017.patch
+Patch:          CVE-2026-112817.patch
+Patch:          CVE-2026-113747.patch
+Patch:          CVE-2026-112713.patch
+Patch:          CVE-2026-128421.patch
+Patch:          CVE-2026-128418.patch
+Patch:          CVE-2026-115872.patch
+Patch:          CVE-2026-103945.patch
+Patch:          CVE-2026-138643.patch
+Patch:          CVE-2026-138620.patch
+Patch:          CVE-2026-136524.patch
+Patch:          CVE-2026-138623.patch
+Patch:          CVE-2026-128419.patch
 # Following are included as part of above CVEs and kept here as nopatch
 # and commented out, because from patch command perspective, these files
 # have garbage content.
@@ -141,6 +156,7 @@ Patch:          CVE-2025-0622.patch
 #Patch:          CVE-2025-0689.nopatch
 #Patch:          CVE-2024-45779.nopatch
 #Patch:          CVE-2025-1125.nopatch
+#Patch:         CVE-2026-136678.nopatch
 
 BuildRequires:  autoconf
 BuildRequires:  device-mapper-devel
@@ -468,6 +484,24 @@ cp $GRUB_PXE_MODULE_SOURCE $EFI_BOOT_DIR/$GRUB_PXE_MODULE_NAME
 %config(noreplace) %{_sysconfdir}/grub.d/41_custom
 
 %changelog
+* Thu Dec 03 2026 Lynsey Rydberg <lyrydber@microsoft.com> - 2.06-29
+- Patch CVE-2026-128422
+- Patch CVE-2026-92728
+- Patch CVE-2026-13017
+- Patch CVE-2026-112817
+- Patch CVE-2026-113747
+- Patch CVE-2026-112713
+- Patch CVE-2026-128421
+- Patch CVE-2026-128418
+- Patch CVE-2026-115872
+- Patch CVE-2026-103945
+- Patch CVE-2026-138643
+- Patch CVE-2026-138620
+- Patch CVE-2026-136524
+- Patch CVE-2026-138623
+- Patch CVE-2026-128419
+- Mark CVE-2026-136678 as not affecting GRUB 2.06
+
 * Tue Sep 29 2026 Lynsey Rydberg <lyrydber@microsoft.com> - 2.06-28
 - Bump SBAT to grub,6 to indicate Feb 2025 CVEs are patched
 
