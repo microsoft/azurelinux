@@ -16,7 +16,7 @@ Name:           nodejs
 # WARNINGS: MUST check and update the 'npm_version' macro for every version update of this package.
 #           The version of NPM can be found inside the sources under 'deps/npm/package.json'.
 Version:        24.23.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 License:        BSD AND MIT AND Public Domain AND NAIST-2003 AND Artistic-2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -35,6 +35,7 @@ Patch2:         CVE-2024-22195.patch
 Patch3:         CVE-2020-28493.patch
 Patch4:         CVE-2024-34064.patch
 Patch5:         CVE-2025-27516.patch
+Patch6:         remove-emudhra-ca-root.patch
 
 BuildRequires:  brotli-devel >= 1.2.1
 BuildRequires:  c-ares-devel
@@ -166,6 +167,7 @@ unzip -d %{buildroot}%{icudatadir} %{SOURCE1} icudt%{icu_major}b.dat
 NODE_PATH=%{buildroot}%{_prefix}/lib/node_modules:%{buildroot}%{_prefix}/lib/node_modules/npm/node_modules LD_LIBRARY_PATH=%{buildroot}%{_libdir} %{buildroot}/%{_bindir}/node --icu-data-dir=%{buildroot}%{icudatadir} %{SOURCE3}
 
 make cctest
+LD_LIBRARY_PATH=%{buildroot}%{_libdir} %{buildroot}/%{_bindir}/node --use-bundled-ca test/parallel/test-tls-root-certificates.js
 
 %post -p /sbin/ldconfig
 
@@ -196,6 +198,10 @@ make cctest
 %{_prefix}/lib/node_modules/*
 
 %changelog
+* Mon Dec 07 2026 Jon Slobodzian <joslobo@microsoft.com> - 24.23.0-2
+- Remove emSign Root CA - G1 from the embedded CA bundle.
+- Check the bundled roots for the removed certificate during package tests.
+
 * Tue Dec 01 2026 Kanishk Bansal <kanbansal@microsoft.com> - 24.23.0-1
 - Upgrade to 24.23.0
 
