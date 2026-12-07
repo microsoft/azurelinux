@@ -67,8 +67,9 @@ comment text:
 - Major-version change: **high**.
 - Minor-version change: **medium**.
 
-Do not lower severity because the change is intentional or requires approval
-rather than fixing a demonstrated defect.
+These severities represent the required level of maintainer scrutiny, not
+whether a defect has been demonstrated. Apply them to the reported review
+findings even when the change is intentional and otherwise correct.
 
 ### Finding
 
