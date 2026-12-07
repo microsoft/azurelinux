@@ -1,19 +1,20 @@
 Summary:        A macro processor
 Name:           m4
 Version:        1.4.19
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        GPLv3+
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 Group:          Development/Tools
 URL:            https://www.gnu.org/software/m4
 Source0:        https://ftp.gnu.org/gnu/m4/%{name}-%{version}.tar.gz
+Patch0:         CVE-2026-107189.patch
 
 %description
 The M4 package contains a macro processor
 
 %prep
-%setup -q
+%autosetup -p1
 
 %build
 ./configure \
@@ -37,6 +38,9 @@ make  %{?_smp_mflags}  check
 %{_datadir}/locale/*/*
 
 %changelog
+* Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.4.19-3
+- Patch for CVE-2026-107189
+
 * Wed Sep 20 2023 Jon Slobodzian <joslobo@microsoft.com> - 1.4.19-2
 - Recompile with stack-protection fixed gcc version (CVE-2023-4039)
 
