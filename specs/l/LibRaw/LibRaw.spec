@@ -6,11 +6,14 @@
 Summary: Library for reading RAW files obtained from digital photo cameras
 Name: LibRaw
 Version: 0.21.5
-Release: 4%{?dist}
+Release: 5%{?dist}
 License: BSD-3-Clause and (CDDL-1.0 or LGPL-2.1-only)
 URL: https://www.libraw.org
 Source0: %{url}/data/%{name}-%{version}.tar.gz
 Patch0: LibRaw-pkgconfig.patch
+Patch1: CVE-2026-20884.patch
+Patch2: CVE-2026-21413.patch
+Patch3: CVE-2026-24450.patch
 
 BuildRequires: gcc-c++
 BuildRequires: pkgconfig(lcms2)
