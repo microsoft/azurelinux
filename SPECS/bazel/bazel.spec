@@ -84,34 +84,6 @@ tar -xzf "$protobuf_archive" -C "$protobuf_source"
 # do not retain the vulnerable implementation.
 echo "Manually Patching $protobuf_lite_jar for CVE-2024-7254"
 export JAVA_HOME=$(find %{_libdir}/jvm -maxdepth 1 -type d -name "msopenjdk*" -print -quit)
-# Update the main ASM source and bootstrap JAR.
-asm_source=unpacked_asm-9.2
-asm_classes=unpacked_asm-classes
-unzip -q third_party/asm/asm-9.2-sources.jar -d "$asm_source"
-(
-    cd "$asm_source" || exit 1
-    %autopatch -p5 -m 3000 -M 3999
-)
-mkdir "$asm_classes"
-"$JAVA_HOME/bin/javac" --release 8 -cp third_party/asm/asm-9.2.jar \
-    -d "$asm_classes" \
-    "$asm_source/org/objectweb/asm/ClassReader.java" \
-    "$asm_source/org/objectweb/asm/ClassWriter.java"
-find "$asm_source" "$asm_classes" -type f -exec touch -d '@1262304000' {} +
-(
-    cd "$asm_classes"
-    export TZ=UTC LC_ALL=C
-    "$JAVA_HOME/bin/jar" uf "$OLDPWD/third_party/asm/asm-9.2.jar" \
-        $(find org -type f -name '*.class' -print | sort)
-)
-(
-    cd "$asm_source"
-    export TZ=UTC LC_ALL=C
-    "$JAVA_HOME/bin/jar" uf "$OLDPWD/third_party/asm/asm-9.2-sources.jar" \
-        org/objectweb/asm/ClassReader.java org/objectweb/asm/ClassWriter.java
-)
-rm -rf "$asm_source" "$asm_classes"
-
 mkdir "$protobuf_classes"
 "$JAVA_HOME/bin/javac" -source 11 -target 11 \
     -cp "$protobuf_lite_jar" \
@@ -145,6 +117,33 @@ sed -i "s/$protobuf_original_sha256/$protobuf_sha256/" \
 echo "Patched Protobuf archive sha256: $protobuf_sha256"
 rm -rf "$protobuf_source" "$protobuf_classes"
 
+# Update the main ASM source and bootstrap JAR.
+asm_source=unpacked_asm-9.2
+asm_classes=unpacked_asm-classes
+unzip -q third_party/asm/asm-9.2-sources.jar -d "$asm_source"
+(
+    cd "$asm_source" || exit 1
+    %autopatch -p5 -m 3000 -M 3999
+)
+mkdir "$asm_classes"
+"$JAVA_HOME/bin/javac" --release 8 -cp third_party/asm/asm-9.2.jar \
+    -d "$asm_classes" \
+    "$asm_source/org/objectweb/asm/ClassReader.java" \
+    "$asm_source/org/objectweb/asm/ClassWriter.java"
+find "$asm_source" "$asm_classes" -type f -exec touch -d '@1262304000' {} +
+(
+    cd "$asm_classes"
+    export TZ=UTC LC_ALL=C
+    "$JAVA_HOME/bin/jar" uf "$OLDPWD/third_party/asm/asm-9.2.jar" \
+        $(find org -type f -name '*.class' -print | sort)
+)
+(
+    cd "$asm_source"
+    export TZ=UTC LC_ALL=C
+    "$JAVA_HOME/bin/jar" uf "$OLDPWD/third_party/asm/asm-9.2-sources.jar" \
+        org/objectweb/asm/ClassReader.java org/objectweb/asm/ClassWriter.java
+)
+rm -rf "$asm_source" "$asm_classes"
 
 # Manual patching for CVE-2023-32732
 grpc_archive=derived/distdir/v1.47.0.tar.gz
