@@ -21,7 +21,6 @@ Distribution:   Azure Linux
 Group:          System/Management
 URL:            https://github.com/microsoft/kubevirt
 Source0:        https://github.com/microsoft/kubevirt/archive/refs/tags/openvmm-%{srctag}.tar.gz#/%{name}-%{srctag}.tar.gz
-Patch0:         CVE-2026-13622.patch
 Patch1:         CVE-2026-33814.patch
 Patch2:         CVE-2026-39821.patch
 Patch3:         CVE-2026-56852.patch
@@ -309,6 +308,7 @@ install -D -p -m 0644 %{SOURCE3} %{buildroot}/openvmm/uefi-templates/x64-confide
 %changelog
 * Tue Nov 24 2026 Harshit Gupta <guptaharshit@microsoft.com> - 1.9.1-1
 - Upgrade spec to v1.9.1-1 (upstream v1.9.1 plus OpenVMM changes)
+- Drop CVE-2026-13622 patch; fixes are included upstream
 
 * Sat Nov 07 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.9.0-2
 - Patch for CVE-2026-97032, CVE-2026-78663, CVE-2026-78660, CVE-2026-78659, CVE-2026-56852, CVE-2026-39821, CVE-2026-33814, CVE-2026-13622, CVE-2026-83530, CVE-2026-78669
