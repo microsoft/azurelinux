@@ -25,9 +25,7 @@ style long file names, OS/2 XDF disks, and 2m disks
 Mtools should be installed if you need to use MS-DOS disks
 
 %prep
-%setup -q -n %{name}-%{version}
-%patch 0 -p1 -b .conf
-%patch 1 -p1
+%autosetup -p1 -n %{name}-%{version}
 
 %build
 autoreconf -fiv
