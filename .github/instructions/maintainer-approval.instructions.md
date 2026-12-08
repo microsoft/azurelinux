@@ -10,7 +10,9 @@ excludeAgent: "cloud-agent"
 - These checkpoints request maintainer sign-off before merging, even when the
   change is intentional. An approval requirement alone is not a correctness
   error: do not describe the change as broken or recommend reverting it solely
-  because it triggers a checkpoint.
+  because it triggers a checkpoint. The frozen components checkpoint is an
+  exception: it requires recommending rejection and closure of the PR for
+  the affected component's listed freeze reason.
 - Start each finding's title and opening sentence with "Maintainer approval
   required:" followed by the affected component or group and the change.
   Do not shorten this to "Approve ..."; identify the maintainer as the required
@@ -37,6 +39,62 @@ Each checkpoint uses the following fields in addition to the shared contract:
 - **Does not trigger when:** exclusions and ambiguity handling.
 - **Severity:** severity level to assign to approval-only review comments.
 - **Finding:** required evidence, placement, and any consolidation rules.
+
+## Frozen components
+
+### Inspect
+
+The following components must not be updated for the listed reasons:
+
+| Component | Freeze reason |
+| --- | --- |
+| `SymCrypt` | Changes affect FIPS certification |
+| `openssl-fips-provider` | Changes affect FIPS certification |
+
+Inspect all direct and indirect changes that could alter their shipped
+binaries, not just upstream version changes. Examine component definitions,
+local specs, sources, patches, overlays, pins, lock files, release/rebuild
+changes, and effective build settings, including shared defaults, toolchains,
+and build dependencies. Use component configuration and rendered specs to
+trace indirect changes to the affected frozen component.
+
+### Requires approval when
+
+Any change could alter a listed frozen component's shipped binaries, including
+patch-only updates, downstream patches, build-setting changes, and rebuilds
+without an upstream version change. Apply this checkpoint even when the
+change is intentional, described as a security fix, or passes build and
+runtime tests. Do not require proof of changed binary bytes before reporting
+an input change that could alter them.
+
+These are frozen components, not routine updates awaiting sign-off. Warn
+maintainers of the affected component's listed freeze reason and recommend
+rejecting and closing the PR rather than approving it as a normal update.
+
+### Does not trigger when
+
+The change only affects documentation, comments, or organization and cannot
+alter the frozen components' shipped binaries or cause their rebuild. Do not
+flag unrelated changes merely because they mention a freeze reason or depend
+on a frozen component. `SymCrypt-OpenSSL` and `openssl` are not themselves on this frozen
+list; changes to them trigger this checkpoint only if they could also alter
+a listed component's shipped binaries.
+
+### Severity
+
+Assign the review comment a **severity level of High**, regardless of whether
+the change is a major, minor, patch-only, or release-only update.
+
+### Finding
+
+Report an inline review comment on the changed line responsible for the
+change, with one frozen-component finding per affected component. Start the
+title and opening sentence with "Maintainer approval required:" and identify
+the frozen component and change. Explain the direct or indirect effect on
+its shipped binaries, include old/new versions when applicable, and explain
+the affected component's listed freeze reason. Explicitly recommend that
+maintainers **reject and close the PR**; passing tests or ordinary maintainer sign-off
+does not remove this freeze.
 
 ## Component version changes
 
