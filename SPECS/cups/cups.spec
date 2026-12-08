@@ -9,8 +9,8 @@
 %bcond_with missing_dependencies
 Summary:        CUPS printing system
 Name:           cups
-Version:        2.4.19
-Release:        2%{?dist}
+Version:        2.4.21
+Release:        1%{?dist}
 License:        ASL 2.0 with exceptions
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -58,7 +58,6 @@ Patch11:        cups-web-devices-timeout.patch
 Patch12:        cups-failover-backend.patch
 # add device id for dymo printer
 Patch13:        cups-dymo-deviceid.patch
-Patch14:        CVE-2026-87875.patch
 #### UPSTREAM PATCHES (starts with 1000) ####
 ##### Patches removed because IMHO they aren't no longer needed
 ##### but still I'll leave them in git in case their removal
@@ -236,7 +235,6 @@ to CUPS daemon. This solution will substitute printer drivers and raw queues in 
 # Ignore rpm save/new files in the banners directory.
 %patch 3 -p1 -b .banners
 # Don't export SSLLIBS to cups-config.
-%patch 4 -p1 -b .no-export-ssllibs
 # Allow file-based usb device URIs.
 %patch 5 -p1 -b .direct-usb
 # Increase driverd timeout to 70s to accommodate foomatic (bug #744715).
@@ -643,6 +641,9 @@ rm -f %{cups_serverbin}/backend/smb
 %{_mandir}/man7/ippeveps.7.gz
 
 %changelog
+* Tue Dec 08 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 2.4.21-1
+- Auto-upgrade to 2.4.21 - for CVE-2026-55480, CVE-2026-55453, CVE-2026-61702, CVE-2026-107888, CVE-2026-107890, CVE-2026-87876, CVE-2026-55467, CVE-2026-105326, CVE-2026-107886, CVE-2026-107655, CVE-2026-107885
+
 * Wed Oct 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.4.19-2
 - Patch for CVE-2026-87875
 
