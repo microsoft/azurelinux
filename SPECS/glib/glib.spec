@@ -2,7 +2,7 @@
 Summary:        Low-level libraries useful for providing data structure handling for C.
 Name:           glib
 Version:        2.78.6
-Release:        11%{?dist}
+Release:        12%{?dist}
 License:        LGPLv2+
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -28,6 +28,8 @@ Patch15:        CVE-2026-58014.patch
 Patch16:        CVE-2026-58015.patch
 Patch17:        CVE-2026-58016.patch
 Patch18:        CVE-2026-15588.patch
+Patch19:        CVE-2026-139844.patch
+Patch20:        CVE-2026-140124.patch
 BuildRequires:  cmake
 BuildRequires:  gtk-doc
 BuildRequires:  libffi-devel
@@ -141,6 +143,9 @@ touch %{buildroot}%{_libdir}/gio/modules/giomodule.cache
 %doc %{_datadir}/gtk-doc/html/*
 
 %changelog
+* Wed Dec 02 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.78.6-12
+- Patch for CVE-2026-140124, CVE-2026-139844
+
 * Thu Jul 23 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.78.6-11
 - Patch for CVE-2026-15588
 
