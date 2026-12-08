@@ -12,7 +12,7 @@
 Summary: Qt6 - Qt3D QML bindings and C++ APIs
 Name:    qt6-%{qt_module}
 Version: 6.10.3
-Release: 6%{?dist}
+Release: 7%{?dist}
 
 %global examples 1
 
@@ -29,6 +29,12 @@ Source0: https://download.qt.io/official_releases/qt/%{majmin}/%{version}/submod
 Source1: qt3dcore-config-multilib_p.h
 
 Patch0:  qt3d-assimp-fix-build.patch
+Patch1: CVE-2026-138382.patch
+Patch2: CVE-2026-134859.patch
+Patch3: CVE-2026-137092.patch
+Patch4: CVE-2026-134861.patch
+Patch5: CVE-2026-136172.patch
+Patch6: CVE-2026-136170.patch
 
 BuildRequires: gcc-c++
 BuildRequires: cmake
