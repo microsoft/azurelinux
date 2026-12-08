@@ -235,6 +235,7 @@ to CUPS daemon. This solution will substitute printer drivers and raw queues in 
 # Ignore rpm save/new files in the banners directory.
 %patch 3 -p1 -b .banners
 # Don't export SSLLIBS to cups-config.
+%patch 4 -p1 -b .no-export-ssllibs
 # Allow file-based usb device URIs.
 %patch 5 -p1 -b .direct-usb
 # Increase driverd timeout to 70s to accommodate foomatic (bug #744715).
@@ -253,9 +254,6 @@ to CUPS daemon. This solution will substitute printer drivers and raw queues in 
 %patch 12 -p1 -b .failover
 # Added IEEE 1284 Device ID for a Dymo device (bug #747866).
 %patch 13 -p1 -b .dymo-deviceid
-
-# UPSTREAM PATCHES
-%patch 14 -p1
 
 # LSPP support.
 %patch 100 -p1 -b .lspp
