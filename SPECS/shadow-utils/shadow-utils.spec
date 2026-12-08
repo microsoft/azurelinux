@@ -67,8 +67,7 @@ Requires:       %{name}-subid = %{version}-%{release}
 Libraries and headers for libsubid
 
 %prep
-%setup -q -n shadow-%{version}
-%patch 0 -p1
+%autosetup -p1 -n shadow-%{version}
 
 autoreconf -fiv
 
