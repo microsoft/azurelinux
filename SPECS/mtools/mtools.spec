@@ -2,12 +2,13 @@ Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 Summary: Programs for accessing MS-DOS disks without mounting the disks
 Name: mtools
-Version: 4.0.43
-Release: 2%{?dist}
+Version: 4.0.50
+Release: 1%{?dist}
 License: GPLv3+
-Source0: ftp://ftp.gnu.org/gnu/mtools/mtools-%{version}.tar.gz
+Source0: https://ftp.gnu.org/gnu/mtools/mtools-%{version}.tar.gz
 Url: https://www.gnu.org/software/mtools/
 Patch0: mtools-3.9.6-config.patch
+Patch1: CVE-2026-137327.patch
 
 BuildRequires: make
 BuildRequires: gcc
@@ -24,8 +25,7 @@ style long file names, OS/2 XDF disks, and 2m disks
 Mtools should be installed if you need to use MS-DOS disks
 
 %prep
-%setup -q -n %{name}-%{version}
-%patch 0 -p1 -b .conf
+%autosetup -p1 -n %{name}-%{version}
 
 %build
 autoreconf -fiv
@@ -57,6 +57,10 @@ ln -s mtools.5.gz %{buildroot}%{_mandir}/man5/mtools.conf.5.gz
 %{_infodir}/mtools.info*
 
 %changelog
+* Thu Dec 03 2026 Kanishk Bansal <kanbansal@microsoft.com> - 4.0.50-1
+- Upgrade to 4.0.50 for CVE-2026-118384
+- Patch for CVE-2026-137327
+
 * Fri Jun 02 2023 Vince Perri <viperri@microsoft.com> 4.0.43-2
 - License verified.
 - Initial CBL-Mariner import from Fedora 39 (license: MIT).
