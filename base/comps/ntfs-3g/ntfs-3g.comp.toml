@@ -1,0 +1,2 @@
+[components.ntfs-3g]
+overlay-files = ["overlays/*.overlay.toml"]
