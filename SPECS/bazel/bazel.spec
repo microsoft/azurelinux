@@ -25,6 +25,12 @@ Patch2002:      CVE-2026-90560.patch
 Patch2003:      CVE-2026-87795.patch
 Patch2004:      CVE-2026-87824.patch
 Patch2005:      CVE-2026-89045.patch
+Patch2006:      CVE-2026-87823.patch
+Patch2007:      CVE-2026-87825.patch
+Patch2008:      CVE-2026-87877.patch
+# ASM: 3000-3999.
+Patch3000:      CVE-2026-110257.patch
+Patch3001:      CVE-2026-110259.patch
 BuildRequires:  build-essential
 BuildRequires:  libstdc++
 BuildRequires:  libstdc++-devel
@@ -78,6 +84,34 @@ tar -xzf "$protobuf_archive" -C "$protobuf_source"
 # do not retain the vulnerable implementation.
 echo "Manually Patching $protobuf_lite_jar for CVE-2024-7254"
 export JAVA_HOME=$(find %{_libdir}/jvm -maxdepth 1 -type d -name "msopenjdk*" -print -quit)
+# Update the main ASM source and bootstrap JAR.
+asm_source=unpacked_asm-9.2
+asm_classes=unpacked_asm-classes
+unzip -q third_party/asm/asm-9.2-sources.jar -d "$asm_source"
+(
+    cd "$asm_source" || exit 1
+    %autopatch -p5 -m 3000 -M 3999
+)
+mkdir "$asm_classes"
+"$JAVA_HOME/bin/javac" --release 8 -cp third_party/asm/asm-9.2.jar \
+    -d "$asm_classes" \
+    "$asm_source/org/objectweb/asm/ClassReader.java" \
+    "$asm_source/org/objectweb/asm/ClassWriter.java"
+find "$asm_source" "$asm_classes" -type f -exec touch -d '@1262304000' {} +
+(
+    cd "$asm_classes"
+    export TZ=UTC LC_ALL=C
+    "$JAVA_HOME/bin/jar" uf "$OLDPWD/third_party/asm/asm-9.2.jar" \
+        $(find org -type f -name '*.class' -print | sort)
+)
+(
+    cd "$asm_source"
+    export TZ=UTC LC_ALL=C
+    "$JAVA_HOME/bin/jar" uf "$OLDPWD/third_party/asm/asm-9.2-sources.jar" \
+        org/objectweb/asm/ClassReader.java org/objectweb/asm/ClassWriter.java
+)
+rm -rf "$asm_source" "$asm_classes"
+
 mkdir "$protobuf_classes"
 "$JAVA_HOME/bin/javac" -source 11 -target 11 \
     -cp "$protobuf_lite_jar" \
@@ -159,7 +193,8 @@ echo "Patched Abseil archive sha256: $absl_sha256"
 rm -rf "$absl_source"
 
 # Manual patching for CVE-2026-124851, CVE-2026-87795,
-# CVE-2026-87824, CVE-2026-89045, and the CVE-2026-90852 context fix.
+# CVE-2026-87824, CVE-2026-89045, CVE-2026-87823, CVE-2026-87825,
+# CVE-2026-87877, and the CVE-2026-90852 context fix.
 zstd_jni_archive=derived/distdir/v1.5.2-3.zip
 zstd_jni_unpack=unpacked_zstd-jni-1.5.2-3
 zstd_jni_source="$zstd_jni_unpack/zstd-jni-1.5.2-3"
@@ -245,10 +280,11 @@ cp ./scripts/packages/bazel.sh %{buildroot}/%{_bindir}/bazel
 %attr(0755,root,root) %{_bindir}/bazel-real
 
 %changelog
-* Fri Dec 04 2026 Sushil Sati <v-sushilsati@microsoft.com> - 6.5.0-3
+* Wed Dec 09 2026 Sushil Sati <v-sushilsati@microsoft.com> - 6.5.0-3
 - Patch bazel for CVE-2024-7254, CVE-2026-124851, CVE-2026-90852,
   CVE-2026-90560, CVE-2026-87795, CVE-2026-87824,
-  CVE-2026-89045, CVE-2025-0838, CVE-2023-32732
+  CVE-2026-89045, CVE-2025-0838, CVE-2023-32732, CVE-2026-110257,
+  CVE-2026-110259, CVE-2026-87823, CVE-2026-87825, and CVE-2026-87877.
 
 * Mon Nov 16 2026 Jon Slobodzian <joslobo@microsoft.com> - 6.5.0-2
 - Remove distrusted AAA Certificate Services root from the bundled Google API client trust store.
