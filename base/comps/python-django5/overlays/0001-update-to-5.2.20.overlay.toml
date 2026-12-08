@@ -1,18 +1,18 @@
-# Fedora does not package python-django5 5.2.19 on f43/f44 yet. Update to the upstream
+# Fedora does not package python-django5 5.2.20 on f43/f44 yet. Update to the upstream
 # release for these CVE fixes:
-# CVE-2026-108147, CVE-2026-111211, CVE-2026-111362, CVE-2026-113593,
-# CVE-2026-114582
-# Remove this overlay once the imported Fedora spec packages 5.2.19 or newer.
+# CVE-2026-115868, CVE-2026-119642, CVE-2026-124827, CVE-2026-125673,
+# CVE-2026-127929, CVE-2026-132092, CVE-2026-132809
+# Remove this overlay once the imported Fedora spec packages 5.2.20 or newer.
 
 [metadata]
 category = "azl-temp-workaround"
 upstream-status = "upstreamable"
 
 [[overlays]]
-description = "Update to upstream 5.2.19"
+description = "Update to upstream 5.2.20"
 type = "spec-update-tag"
 tag = "Version"
-value = "5.2.19"
+value = "5.2.20"
 
 [[overlays]]
 description = "Remove the obsolete django-5.2.18.tar.gz source checksum"
