@@ -1,6 +1,7 @@
 [components.openssl-fips-provider]
 # Azure Linux owns this spec and builds the FIPS module from an independently
 # versioned OpenSSL source archive.
+# Keep the local spec alongside the source archive declarations.
 spec = { type = "local", path = "openssl-fips-provider.spec" }
 
 [[components.openssl-fips-provider.source-files]]

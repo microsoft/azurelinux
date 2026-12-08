@@ -1,4 +1,5 @@
 [components.SymCrypt]
+# Keep the local spec alongside the source archive declarations.
 spec = { type = "local", path = "SymCrypt.spec" }
 
 [[components.SymCrypt.source-files]]
