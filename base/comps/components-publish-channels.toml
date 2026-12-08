@@ -96,6 +96,7 @@ components = [
     "autofs",
     "automake",
     "avahi",
+    "azure-protected-vm-secrets",
     "azure-vm-utils",
     "azurelinux-logos",
     "azurelinux-release",
