@@ -20,7 +20,7 @@ Source10:       system-password
 Source11:       system-session
 Source12:       useradd-default
 Source13:       login-defs
-Patch0:        CVE-2026-135901.patch
+Patch0:         CVE-2026-135901.patch
 BuildRequires:  autoconf
 BuildRequires:  audit-devel
 BuildRequires:  automake
