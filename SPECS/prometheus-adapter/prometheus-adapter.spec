@@ -1,7 +1,7 @@
 Summary:        Kubernetes Custom, Resource, and External Metric APIs implemented to work with Prometheus.
 Name:           prometheus-adapter
 Version:        0.12.0
-Release:        13%{?dist}
+Release:        14%{?dist}
 License:        Apache-2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -48,6 +48,8 @@ Patch8:         CVE-2026-97032.patch
 Patch9:         CVE-2026-97044.patch
 Patch10:        CVE-2026-97047.patch
 Patch11:        CVE-2026-126533.patch
+Patch12:         CVE-2026-81870.patch
+Patch13:        CVE-2026-128085.patch
 BuildRequires:  golang >= 1.26
 
 %description
@@ -86,6 +88,9 @@ make test
 %doc README.md RELEASE.md
 
 %changelog
+* Tue Dec 15 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.12.0-14
+- Patch for CVE-2026-81870, CVE-2026-128085, CVE-2026-128086
+
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.12.0-13
 - Patch for CVE-2026-97047, CVE-2026-97044, CVE-2026-126533
 
