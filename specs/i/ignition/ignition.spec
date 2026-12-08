@@ -25,7 +25,7 @@ Version:                2.27.0
 %global dracutlibdir %{_prefix}/lib/dracut
 
 Name:           ignition
-Release: 9%{?dist}
+Release: 10%{?dist}
 Summary:        First boot installer and configuration tool
 
 # Upstream license specification: Apache-2.0
@@ -39,6 +39,11 @@ Source2:        91-ignition-authorized-keys-file.conf
 # https://github.com/coreos/ignition/pull/2316
 # https://github.com/coreos/fedora-coreos-tracker/issues/2216
 Patch0:         0001-internal-exec-stages-files-resolve-intermediate-syml.patch
+Patch1: CVE-2026-78663.patch
+Patch2: CVE-2026-78669.patch
+Patch3: CVE-2026-78660.patch
+Patch4: CVE-2026-78659.patch
+Patch5: CVE-2026-97032.patch
 
 BuildRequires: libblkid-devel
 BuildRequires: systemd-rpm-macros
