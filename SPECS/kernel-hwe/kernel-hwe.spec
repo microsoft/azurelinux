@@ -31,7 +31,7 @@
 Summary:        Linux Kernel
 Name:           kernel-hwe
 Version:        6.18.66.1
-Release:        3%{?dist}
+Release:        2%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -431,7 +431,7 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %{_sysconfdir}/bash_completion.d/bpftool
 
 %changelog
-* Tue Dec 08 2026 Mitch Zhu <mitchzhu@microsoft.com> - 6.18.66.1-3
+* Tue Dec 08 2026 Mitch Zhu <mitchzhu@microsoft.com> - 6.18.66.1-2
 - Backport upstream PCI/SMMUv3 CXL.cache ATS always-on and NVIDIA Olympus 1027 MMIO ordering patches for NVIDIA Vera Rubin.
 
 * Sun Dec 06 2026 Suresh Thelkar <sthelkar@microsoft.com> - 6.18.66.1-2
