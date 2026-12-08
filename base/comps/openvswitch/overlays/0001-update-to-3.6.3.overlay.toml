@@ -1,0 +1,17 @@
+# Fedora f43 and f44 still package 3.6.2. Remove this overlay and the
+# source override once the imported Fedora spec packages 3.6.3 or newer.
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update to upstream 3.6.3 for CVE-2026-34956"
+type = "spec-update-tag"
+tag = "Version"
+value = "3.6.3"
+
+[[overlays]]
+description = "Remove the obsolete 3.6.2 source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(openvswitch-3\.6\.2\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'
