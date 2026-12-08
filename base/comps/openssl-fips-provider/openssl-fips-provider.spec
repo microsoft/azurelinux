@@ -49,7 +49,7 @@ sed -i '/^FIPS_VENDOR=/d; /^BUILD_METADATA=/aFIPS_VENDOR=Microsoft Azure Linux' 
 grep -Fqx 'FIPS_VENDOR=Microsoft Azure Linux' VERSION.dat
 
 %build
-./Configure enable-fips
+./Configure enable-fips no-asm
 make -s %{?_smp_mflags}
 
 %check

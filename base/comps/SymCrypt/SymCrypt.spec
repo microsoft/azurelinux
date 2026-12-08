@@ -32,7 +32,7 @@ A core cryptographic library written by Microsoft
 %ifarch x86_64
 %define symcrypt_arch AMD64
 %define symcrypt_cc gcc
-%define symcrypt_c_flags "-Wno-maybe-uninitialized"
+%define symcrypt_c_flags "-Wno-maybe-uninitialized -fno-omit-frame-pointer"
 %define symcrypt_cxx g++
 %endif
 
