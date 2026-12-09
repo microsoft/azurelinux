@@ -1,17 +1,17 @@
-# Fedora does not package postgresql-jdbc 42.7.14 on f43/f44 yet. Update to the upstream
+# Fedora does not package postgresql-jdbc 42.7.15 on f43/f44 yet. Update to the upstream
 # release for these CVE fixes:
-# CVE-2026-107315, CVE-2026-54291
-# Remove this overlay once the imported Fedora spec packages 42.7.14 or newer.
+# CVE-2026-107315, CVE-2026-54291, CVE-2026-134845, CVE-2026-134846, CVE-2026-134847
+# Remove this overlay once the imported Fedora spec packages 42.7.15 or newer.
 
 [metadata]
 category = "azl-temp-workaround"
 upstream-status = "upstreamable"
 
 [[overlays]]
-description = "Update to upstream 42.7.14"
+description = "Update to upstream 42.7.15"
 type = "spec-update-tag"
 tag = "Version"
-value = "42.7.14"
+value = "42.7.15"
 
 [[overlays]]
 description = "Drop the JUnit 5.13 port; upstream tests use JUnit Jupiter since 42.7.8"
