@@ -1,15 +1,18 @@
 %global debug_package %{nil}
 %define sourceName kata-containers
+%global kata_commit 7f7541ff35b78284f86d92ac41ab7e9e1f0d94f8
+%global kata_source_dir %{sourceName}-%{kata_commit}
 
 Name:         kata-containers-cc
 Version:      4.1.0.kata3
-Release:      1%{?dist}
+Release:      3%{?dist}
 Summary:      Kata Confidential Containers package developed for Confidential Containers on AKS
 License:      ASL 2.0
 URL:          https://github.com/microsoft/kata-containers
 Vendor:       Microsoft Corporation
 Distribution: Azure Linux
-Source0:      https://github.com/microsoft/kata-containers/archive/refs/tags/%{version}.tar.gz#/%{sourceName}-%{version}.tar.gz
+Source0:      https://github.com/microsoft/kata-containers/archive/%{kata_commit}.tar.gz#/%{kata_source_dir}.tar.gz
+# Reuse the 4.1.0.kata3 vendor archive: the pinned source adds no dependencies.
 Source1:      %{sourceName}-%{version}-cargo.tar.gz
 Patch0:       pathrs-tolerate-dot-separated-localversions.patch
 Patch1:       CVE-2025-11065.patch
@@ -47,7 +50,7 @@ Requires:  containerd2
 # Image layers are converted to EROFS on the host by containerd's erofs snapshotter
 Requires:  erofs-utils
 # The runtime config points at /usr/bin/openvmm
-Requires:  openvmm
+Requires:  openvmm >= 0.6.0
 
 %description
 The Kata Confidential Containers package ships the Kata components for Confidential Containers on AKS.
@@ -65,10 +68,10 @@ Building the SNP IGVMs also needs the kernel-uvm guest kernel and prebuilt
 igvmfilegen and snp_bootshim binaries (IGVMFILEGEN and SNP_BOOTSHIM).
 
 %prep
-%autosetup -p1 -n %{sourceName}-%{version} -a 1
+%autosetup -p1 -n %{kata_source_dir} -a 1
 
 %build
-pushd %{_builddir}/%{sourceName}-%{version}/tools/osbuilder/node-builder/azure-linux
+pushd %{_builddir}/%{kata_source_dir}/tools/osbuilder/node-builder/azure-linux
 %make_build PACKAGE_VERSION=%{version}-%{release} package-confpods
 popd
 
@@ -79,7 +82,7 @@ popd
 %define tools_pkg     %{kata_path}/uvm
 
 %install
-pushd %{_builddir}/%{sourceName}-%{version}/tools/osbuilder/node-builder/azure-linux
+pushd %{_builddir}/%{kata_source_dir}/tools/osbuilder/node-builder/azure-linux
 PREFIX=%{buildroot} %make_build deploy-confpods-package
 PREFIX=%{buildroot} %make_build deploy-confpods-package-tools
 popd
@@ -151,6 +154,9 @@ popd
 %{tools_pkg}/tools/osbuilder/node-builder/azure-linux/agent-install/usr/lib/systemd/system/kata-agent.service
 
 %changelog
+* Tue Dec 08 2026 Nikola Bojanic <nbojanic@microsoft.com> - 4.1.0.kata3-3
+- Build Kata-CC from the native VMDK integration revision and require OpenVMM 0.6.0
+
 * Wed Nov 18 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 4.1.0.kata3-1
 - Upgrade to 4.1.0.kata3 and rebuild Kata-CC on OpenVMM SNP with runtime-rs
 - Ship the OpenVMM SNP runtime configs and kata-ctl; drop the CLH SNP configs
