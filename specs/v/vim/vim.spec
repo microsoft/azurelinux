@@ -46,7 +46,7 @@ Summary: The VIM editor
 URL:     https://www.vim.org/
 Name: vim
 Version: %{baseversion}.%{patchlevel}
-Release: 7%{?dist}
+Release: 8%{?dist}
 Epoch: 2
 # swift.vim contains Apache 2.0 with runtime library exception:
 # which is taken as Apache-2.0 WITH Swift-exception - reported to legal as https://gitlab.com/fedora/legal/fedora-license-data/-/issues/188
@@ -476,8 +476,7 @@ perl -pi -e "s/vimrc/virc/"  os_unix.h
   --exec-prefix=/ \
   --disable-canberra \
   --disable-gpm \
-  --disable-hardcopy-pango \
-  --disable-pixman \
+  --disable-hardcopy-pango --disable-pixman \
   --disable-libsodium \
   --disable-netbeans \
   --disable-perlinterp \
@@ -519,8 +518,7 @@ mv -f os_unix.h.save os_unix.h
   --enable-year2038 \
   --exec-prefix=%{_prefix} \
   --disable-canberra \
-  --disable-hardcopy-pango \
-  --disable-pixman \
+  --disable-hardcopy-pango --disable-pixman \
   --disable-tclinterp \
   --prefix=%{_prefix} \
   --with-compiledby="%{bugurl}" \
@@ -584,8 +582,7 @@ cp vim enhanced-vim
   --enable-cscope \
   --enable-fail-if-missing \
   --enable-fips-warning \
-  --enable-hardcopy-pango \
-  --disable-pixman \
+  --enable-hardcopy-pango --disable-pixman \
   --enable-multibyte \
   --enable-python3interp=dynamic \
   --enable-socketserver \
