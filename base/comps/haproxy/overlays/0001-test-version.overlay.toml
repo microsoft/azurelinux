@@ -18,3 +18,10 @@ regex = '(?m)^SHA512 \(haproxy-.*(?:\r?\n|$)'
 description = "Omit the Lua compatibility patch already present in this upstream version"
 type = "spec-remove-tag"
 tag = "Patch0"
+
+[[overlays]]
+description = "Package the renamed upstream README"
+type = "spec-search-replace"
+section = "%files"
+regex = '^(%doc CHANGELOG )README( doc/\* examples/)$'
+replacement = '${1}README.md${2}'
