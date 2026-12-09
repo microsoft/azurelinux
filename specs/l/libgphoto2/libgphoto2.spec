@@ -16,6 +16,7 @@ URL:            http://www.gphoto.org/
 Source0:        http://downloads.sourceforge.net/gphoto/%{name}-%{version}.tar.bz2
 Patch1:         gphoto2-pkgcfg.patch
 Patch2:         gphoto2-device-return.patch
+Patch3: CVE-2026-138158.patch
 # https://github.com/gphoto/libgphoto2/commit/7c5e5f66bb1a113123e289c221728a2eaee2411f
 
 BuildRequires:  gcc
@@ -45,7 +46,6 @@ BuildRequires:  pkgconfig(libusb-1.0)
 # Temporarily required for patch3
 BuildRequires: autoconf automake libtool gettext-devel
 
-Patch3: CVE-2026-138158.patch
 %description
 libgphoto2 is a library that can be used by applications to access
 various digital cameras. libgphoto2 itself is not a GUI application,
