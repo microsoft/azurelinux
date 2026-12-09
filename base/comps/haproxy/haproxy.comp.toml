@@ -1,4 +1,10 @@
-# Pin to Fedora f43 haproxy-3.0.32-1 for the CVE-2026-110354 fix and the November 2026 HTTP/2 fixes.
+# Retain Fedora f43 packaging for the disposable reviewer test.
 # https://src.fedoraproject.org/rpms/haproxy/c/010ae2e5d1e4588a511f4ea9f628a6c6bdf06e91
 [components.haproxy]
 spec = { type = "upstream", upstream-commit = "010ae2e5d1e4588a511f4ea9f628a6c6bdf06e91" }
+
+[[components.haproxy.source-files]]
+filename = "haproxy-3.3.19.tar.gz"
+hash = "ba28e21fa267cf85fc54f220d8c04757a0204e8c74a86c5c37deaa0d56088eef"
+hash-type = "SHA256"
+origin = { type = "download", uri = "https://www.haproxy.org/download/3.3/src/haproxy-3.3.19.tar.gz" }

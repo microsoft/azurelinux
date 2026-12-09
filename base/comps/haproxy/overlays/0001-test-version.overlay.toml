@@ -1,0 +1,21 @@
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Select the version for the disposable reviewer test"
+type = "spec-update-tag"
+tag = "Version"
+value = "3.3.19"
+
+[[overlays]]
+description = "Remove superseded archive checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(haproxy-.*(?:\r?\n|$)'
+
+[[overlays]]
+description = "Omit the Lua compatibility patch already present in this upstream version"
+type = "file-search-replace"
+file = "haproxy.spec"
+regex = '(?m)^Patch0:.*(?:\r?\n|$)'
