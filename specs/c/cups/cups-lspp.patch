@@ -1,21 +1,39 @@
-diff --git a/Makedefs.in b/Makedefs.in
-index 725066b..9e7cedd 100644
---- a/Makedefs.in
-+++ b/Makedefs.in
-@@ -160,7 +160,7 @@ ARFLAGS		=	@ARFLAGS@
- BACKLIBS	=	@BACKLIBS@
- BUILDDIRS	=	@BUILDDIRS@
- CFLAGS		=	@CPPFLAGS@ @CFLAGS@
--COMMONLIBS	=	@LIBS@
-+COMMONLIBS	=	@LIBS@ @LIBAUDIT@ @LIBSELINUX@
- CXXFLAGS	=	@CPPFLAGS@ @CXXFLAGS@
- CXXLIBS		=	@CXXLIBS@
- DBUS_NOTIFIER	=	@DBUS_NOTIFIER@
-diff --git a/config-scripts/cups-lspp.m4 b/config-scripts/cups-lspp.m4
-new file mode 100644
-index 0000000..55bd1bb
---- /dev/null
-+++ b/config-scripts/cups-lspp.m4
+From 3f52072f2139fb33adc9e78bf70b7f7d956bd49f Mon Sep 17 00:00:00 2001
+From: Zdenek Dohnal <zdohnal@redhat.com>
+Date: Fri, 27 Nov 2026 11:42:55 +0000
+Subject: [PATCH] cups-lspp.patch rebased for CUPS 2.4.20
+
+Fedora's downstream LSPP patch (SELinux and audit labeling support),
+rebased by the Fedora maintainer for CUPS 2.4.20. There is no upstream
+CUPS commit for this patch.
+
+Source: https://src.fedoraproject.org/rpms/cups/blob/3f52072f2139fb33adc9e78bf70b7f7d956bd49f/f/cups-lspp.patch
+Fedora commit: https://src.fedoraproject.org/rpms/cups/c/3f52072f2139fb33adc9e78bf70b7f7d956bd49f
+
+[Azure Linux backport to cups 2.4.21: applies without fuzz, with line
+offsets only. Only change from Fedora's file: trailing whitespace removed
+from empty context lines, to satisfy editorconfig.]
+---
+diff -up cups-2.4.20/config.h.in.lspp cups-2.4.20/config.h.in
+--- cups-2.4.20/config.h.in.lspp	2026-10-05 17:26:07.000000000 +0200
++++ cups-2.4.20/config.h.in	2026-11-27 12:17:36.116110536 +0100
+@@ -692,6 +692,13 @@ static __inline int _cups_abs(int i) { r
+
+
+ /*
++ * Are we trying to meet LSPP requirements?
++ */
++
++#undef WITH_LSPP
++
++
++/*
+  * Building as a snap (snapcraft.io)?
+  */
+
+diff -up cups-2.4.20/config-scripts/cups-lspp.m4.lspp cups-2.4.20/config-scripts/cups-lspp.m4
+--- cups-2.4.20/config-scripts/cups-lspp.m4.lspp	2026-11-27 12:17:36.116009947 +0100
++++ cups-2.4.20/config-scripts/cups-lspp.m4	2026-11-27 12:17:36.116003068 +0100
 @@ -0,0 +1,36 @@
 +dnl
 +dnl   LSPP code for the Common UNIX Printing System (CUPS).
@@ -53,45 +71,25 @@ index 0000000..55bd1bb
 +            ;;
 +    esac
 +fi
-diff --git a/config.h.in b/config.h.in
-index 37c2790..abc28c2 100644
---- a/config.h.in
-+++ b/config.h.in
-@@ -691,6 +691,13 @@ static __inline int _cups_abs(int i) { return (i < 0 ? -i : i); }
- #endif /* !HAVE_ABS && !abs */
- 
- 
-+/*
-+ * Are we trying to meet LSPP requirements?
-+ */
-+
-+#undef WITH_LSPP
-+
-+
- /*
-  * Building as a snap (snapcraft.io)?
-  */
-diff --git a/configure.ac b/configure.ac
-index d83884b..a174b32 100644
---- a/configure.ac
-+++ b/configure.ac
-@@ -40,6 +40,8 @@ sinclude(config-scripts/cups-container.m4)
+diff -up cups-2.4.20/configure.ac.lspp cups-2.4.20/configure.ac
+--- cups-2.4.20/configure.ac.lspp	2026-10-05 17:26:07.000000000 +0200
++++ cups-2.4.20/configure.ac	2026-11-27 12:17:36.116184656 +0100
+@@ -40,6 +40,8 @@ sinclude(config-scripts/cups-container.m
  sinclude(config-scripts/cups-startup.m4)
  sinclude(config-scripts/cups-defaults.m4)
- 
+
 +sinclude(config-scripts/cups-lspp.m4)
 +
  dnl See what languages are available and make sure we generate the localization
  dnl files as needed...
  LANGFILES=""
-diff --git a/filter/common.c b/filter/common.c
-index 22217be..b8629e6 100644
---- a/filter/common.c
-+++ b/filter/common.c
+diff -up cups-2.4.20/filter/common.c.lspp cups-2.4.20/filter/common.c
+--- cups-2.4.20/filter/common.c.lspp	2026-10-05 17:26:07.000000000 +0200
++++ cups-2.4.20/filter/common.c	2026-11-27 12:17:36.116267966 +0100
 @@ -12,6 +12,12 @@
   * Include necessary headers...
   */
- 
+
 +#include "config.h"
 +#ifdef WITH_LSPP
 +#define _GNU_SOURCE
@@ -100,8 +98,8 @@ index 22217be..b8629e6 100644
 +
  #include "common.h"
  #include <locale.h>
- 
-@@ -294,6 +300,18 @@ WriteLabelProlog(const char *label,	/* I - Page label */
+
+@@ -294,6 +300,18 @@ WriteLabelProlog(const char *label,	/* I
  {
    const char	*classification;	/* CLASSIFICATION environment variable */
    const char	*ptr;			/* Temporary string pointer */
@@ -117,13 +115,13 @@ index 22217be..b8629e6 100644
 +                max_width;              /* maximum width in characters */
 +  char          **wrapped_label;        /* label with line breaks */
 +#endif /* WITH_LSPP */
- 
- 
+
+
   /*
-@@ -316,6 +334,128 @@ WriteLabelProlog(const char *label,	/* I - Page label */
+@@ -316,6 +334,128 @@ WriteLabelProlog(const char *label,	/* I
      return;
    }
- 
+
 +#ifdef WITH_LSPP
 +  if (strncmp(classification, "LSPP:", 5) == 0 && label == NULL)
 +  {
@@ -249,7 +247,7 @@ index 22217be..b8629e6 100644
   /*
    * Set the classification + page label string...
    */
-@@ -396,7 +536,10 @@ WriteLabelProlog(const char *label,	/* I - Page label */
+@@ -396,7 +536,10 @@ WriteLabelProlog(const char *label,	/* I
    printf("  %.0f moveto ESPpl show\n", top - 14.0);
    puts("pop");
    puts("}bind put");
@@ -257,14 +255,13 @@ index 22217be..b8629e6 100644
 +#ifdef WITH_LSPP
  }
 +#endif /* WITH_LSPP */
- 
- 
+
+
  /*
-diff --git a/filter/pstops.c b/filter/pstops.c
-index 41090c8..585a2aa 100644
---- a/filter/pstops.c
-+++ b/filter/pstops.c
-@@ -3171,6 +3171,18 @@ write_label_prolog(pstops_doc_t *doc,	/* I - Document info */
+diff -up cups-2.4.20/filter/pstops.c.lspp cups-2.4.20/filter/pstops.c
+--- cups-2.4.20/filter/pstops.c.lspp	2026-10-05 17:26:07.000000000 +0200
++++ cups-2.4.20/filter/pstops.c	2026-11-27 12:17:36.116487242 +0100
+@@ -3171,6 +3171,18 @@ write_label_prolog(pstops_doc_t *doc,	/*
  {
    const char	*classification;	/* CLASSIFICATION environment variable */
    const char	*ptr;			/* Temporary string pointer */
@@ -280,13 +277,13 @@ index 41090c8..585a2aa 100644
 +                max_width;              /* maximum width in characters */
 +  char          **wrapped_label;        /* label with line breaks */
 +#endif /* WITH_LSPP */
- 
- 
+
+
   /*
-@@ -3193,6 +3205,124 @@ write_label_prolog(pstops_doc_t *doc,	/* I - Document info */
+@@ -3193,6 +3205,124 @@ write_label_prolog(pstops_doc_t *doc,	/*
      return;
    }
- 
+
 +#ifdef WITH_LSPP
 +  if (strncmp(classification, "LSPP:", 5) == 0 && label == NULL)
 +  {
@@ -408,7 +405,7 @@ index 41090c8..585a2aa 100644
   /*
    * Set the classification + page label string...
    */
-@@ -3271,7 +3401,10 @@ write_label_prolog(pstops_doc_t *doc,	/* I - Document info */
+@@ -3271,7 +3401,10 @@ write_label_prolog(pstops_doc_t *doc,	/*
    doc_printf(doc, "  %.0f moveto ESPpl show\n", top - 14.0);
    doc_puts(doc, "pop\n");
    doc_puts(doc, "}bind put\n");
@@ -416,17 +413,28 @@ index 41090c8..585a2aa 100644
 +#ifdef WITH_LSPP
  }
 +#endif /* WITH_LSPP */
- 
- 
+
+
  /*
-diff --git a/scheduler/client.c b/scheduler/client.c
-index d961c15..bce92cf 100644
---- a/scheduler/client.c
-+++ b/scheduler/client.c
+diff -up cups-2.4.20/Makedefs.in.lspp cups-2.4.20/Makedefs.in
+--- cups-2.4.20/Makedefs.in.lspp	2026-10-05 17:26:07.000000000 +0200
++++ cups-2.4.20/Makedefs.in	2026-11-27 12:17:36.115912153 +0100
+@@ -160,7 +160,7 @@ ARFLAGS		=	@ARFLAGS@
+ BACKLIBS	=	@BACKLIBS@
+ BUILDDIRS	=	@BUILDDIRS@
+ CFLAGS		=	@CPPFLAGS@ @CFLAGS@
+-COMMONLIBS	=	@LIBS@
++COMMONLIBS	=	@LIBS@ @LIBAUDIT@ @LIBSELINUX@
+ CXXFLAGS	=	@CPPFLAGS@ @CXXFLAGS@
+ CXXLIBS		=	@CXXLIBS@
+ DBUS_NOTIFIER	=	@DBUS_NOTIFIER@
+diff -up cups-2.4.20/scheduler/client.c.lspp cups-2.4.20/scheduler/client.c
+--- cups-2.4.20/scheduler/client.c.lspp	2026-10-05 17:26:07.000000000 +0200
++++ cups-2.4.20/scheduler/client.c	2026-11-27 12:17:36.116808630 +0100
 @@ -20,12 +20,20 @@
  #define _HTTP_NO_PRIVATE
  #include "cupsd.h"
- 
+
 +#ifndef _GNU_SOURCE
 +#define _GNU_SOURCE
 +#endif /* !defined(_GNU_SOURCE) */
@@ -441,13 +449,13 @@ index d961c15..bce92cf 100644
 +#  include <selinux/context.h>
 +#  include <fcntl.h>
 +#endif /* WITH_LSPP */
- 
- 
+
+
  /*
-@@ -264,6 +272,59 @@ cupsdAcceptClient(cupsd_listener_t *lis)/* I - Listener socket */
+@@ -264,6 +272,59 @@ cupsdAcceptClient(cupsd_listener_t *lis)
    }
  #endif /* HAVE_TCPD_H */
- 
+
 +#ifdef WITH_LSPP
 +  if (is_lspp_config())
 +  {
@@ -504,10 +512,10 @@ index d961c15..bce92cf 100644
  #ifdef AF_LOCAL
    if (httpAddrFamily(httpGetAddress(con->http)) == AF_LOCAL)
    {
-@@ -539,6 +600,11 @@ cupsdCloseClient(cupsd_client_t *con)	/* I - Client to close */
+@@ -539,6 +600,11 @@ cupsdCloseClient(cupsd_client_t *con)	/*
      }
  #endif /* HAVE_AUTHORIZATION_H */
- 
+
 +#ifdef WITH_LSPP
 +    if (con->scon)
 +      cupsdClearString(&con->scon);
@@ -516,7 +524,7 @@ index d961c15..bce92cf 100644
     /*
      * Re-enable new client connections if we are going back under the
      * limit...
-@@ -579,6 +645,13 @@ cupsdReadClient(cupsd_client_t *con)	/* I - Client to read from */
+@@ -579,6 +645,13 @@ cupsdReadClient(cupsd_client_t *con)	/*
    struct stat		filestats;	/* File information */
    mime_type_t		*type;		/* MIME type of file */
    static unsigned	request_id = 0;	/* Request ID for temp files */
@@ -527,10 +535,10 @@ index d961c15..bce92cf 100644
 +  char			*clirange;	/* SELinux sensitivity range */
 +  char			*cliclearance;	/* SELinux low end clearance */
 +#endif /* WITH_LSPP */
- 
- 
+
+
    status = HTTP_STATUS_CONTINUE;
-@@ -1755,7 +1828,75 @@ cupsdReadClient(cupsd_client_t *con)	/* I - Client to read from */
+@@ -1755,7 +1828,75 @@ cupsdReadClient(cupsd_client_t *con)	/*
  	    fchmod(con->file, 0640);
  	    fchown(con->file, RunUser, Group);
              fcntl(con->file, F_SETFD, fcntl(con->file, F_GETFD) | FD_CLOEXEC);
@@ -604,13 +612,13 @@ index d961c15..bce92cf 100644
 +#endif /* WITH_LSPP */
 +
 +	}
- 
+
  	  if (httpGetState(con->http) != HTTP_STATE_POST_SEND)
  	  {
-@@ -3291,6 +3432,49 @@ is_path_absolute(const char *path)	/* I - Input path */
+@@ -3288,6 +3429,49 @@ is_path_absolute(const char *path)	/* I
    return (1);
  }
- 
+
 +#ifdef WITH_LSPP
 +/*
 + * 'client_pid_to_auid()' - Using the client's pid, read /proc and determine the loginuid.
@@ -654,17 +662,16 @@ index d961c15..bce92cf 100644
 +    return uid;
 +}
 +#endif /* WITH_LSPP */
- 
+
  /*
   * 'pipe_command()' - Pipe the output of a command to the remote client.
-diff --git a/scheduler/client.h b/scheduler/client.h
-index 2939ce9..6749374 100644
---- a/scheduler/client.h
-+++ b/scheduler/client.h
+diff -up cups-2.4.20/scheduler/client.h.lspp cups-2.4.20/scheduler/client.h
+--- cups-2.4.20/scheduler/client.h.lspp	2026-10-05 17:26:07.000000000 +0200
++++ cups-2.4.20/scheduler/client.h	2026-11-27 12:17:36.117049283 +0100
 @@ -14,6 +14,13 @@
  #endif /* HAVE_AUTHORIZATION_H */
- 
- 
+
+
 +/* Copyright (C) 2005 Trusted Computer Solutions, Inc. */
 +/* (c) Copyright 2005-2006 Hewlett-Packard Development Company, L.P. */
 +
@@ -684,12 +691,12 @@ index 2939ce9..6749374 100644
 +  uid_t			auid;		/* Audit loginuid of the client */
 +#endif /* WITH_LSPP */
  };
- 
+
  #define HTTP(con) ((con)->http)
 @@ -141,6 +152,10 @@ extern void	cupsdStopListening(void);
  extern void	cupsdUpdateCGI(void);
  extern void	cupsdWriteClient(cupsd_client_t *con);
- 
+
 +#ifdef WITH_LSPP
 +extern uid_t	client_pid_to_auid(pid_t clipid);
 +#endif /* WITH_LSPP */
@@ -697,21 +704,20 @@ index 2939ce9..6749374 100644
  #ifdef HAVE_TLS
  extern int	cupsdEndTLS(cupsd_client_t *con);
  extern int	cupsdStartTLS(cupsd_client_t *con);
-diff --git a/scheduler/conf.c b/scheduler/conf.c
-index 0e7be0e..c7a2062 100644
---- a/scheduler/conf.c
-+++ b/scheduler/conf.c
+diff -up cups-2.4.20/scheduler/conf.c.lspp cups-2.4.20/scheduler/conf.c
+--- cups-2.4.20/scheduler/conf.c.lspp	2026-10-05 17:26:07.000000000 +0200
++++ cups-2.4.20/scheduler/conf.c	2026-11-27 12:17:36.117244213 +0100
 @@ -38,6 +38,9 @@
  #  define INADDR_NONE	0xffffffff
  #endif /* !INADDR_NONE */
- 
+
 +#ifdef WITH_LSPP
 +#  include <libaudit.h>
 +#endif /* WITH_LSPP */
- 
+
  /*
   * Configuration variable structure...
-@@ -130,6 +133,10 @@ static const cupsd_var_t	cupsd_vars[] =
+@@ -131,6 +134,10 @@ static const cupsd_var_t	cupsd_vars[] =
    { "ServerName",		&ServerName,		CUPSD_VARTYPE_STRING },
    { "StrictConformance",	&StrictConformance,	CUPSD_VARTYPE_BOOLEAN },
    { "Timeout",			&Timeout,		CUPSD_VARTYPE_TIME },
@@ -722,20 +728,20 @@ index 0e7be0e..c7a2062 100644
    { "WebInterface",		&WebInterface,		CUPSD_VARTYPE_BOOLEAN }
  };
  static const cupsd_var_t	cupsfiles_vars[] =
-@@ -541,6 +548,9 @@ cupsdReadConfiguration(void)
+@@ -578,6 +585,9 @@ cupsdReadConfiguration(void)
    const char	*tmpdir;		/* TMPDIR environment variable */
    struct stat	tmpinfo;		/* Temporary directory info */
    cupsd_policy_t *p;			/* Policy */
 +#ifdef WITH_LSPP
 +  char		*audit_message;		/* Audit message string */
 +#endif /* WITH_LSPP */
- 
- 
+
+
   /*
-@@ -876,6 +886,25 @@ cupsdReadConfiguration(void)
- 
+@@ -913,6 +923,25 @@ cupsdReadConfiguration(void)
+
    RunUser = getuid();
- 
+
 +#ifdef WITH_LSPP
 +  if (AuditLog != -1)
 +  {
@@ -757,10 +763,10 @@ index 0e7be0e..c7a2062 100644
 +
    cupsdLogMessage(CUPSD_LOG_INFO, "Remote access is %s.",
                    RemotePort ? "enabled" : "disabled");
- 
-@@ -1293,7 +1322,19 @@ cupsdReadConfiguration(void)
+
+@@ -1330,7 +1359,19 @@ cupsdReadConfiguration(void)
      cupsdClearString(&Classification);
- 
+
    if (Classification)
 +  {
      cupsdLogMessage(CUPSD_LOG_INFO, "Security set to \"%s\"", Classification);
@@ -775,13 +781,13 @@ index 0e7be0e..c7a2062 100644
 +    }
 +#endif /* WITH_LSPP */
 +  }
- 
+
   /*
    * Check the MaxClients setting, and then allocate memory for it...
-@@ -3939,6 +3980,18 @@ read_location(cups_file_t *fp,		/* I - Configuration file */
+@@ -4008,6 +4049,18 @@ read_location(cups_file_t *fp,		/* I - C
    return ((FatalErrors & CUPSD_FATAL_CONFIG) ? 0 : linenum);
  }
- 
+
 +#ifdef WITH_LSPP
 +int is_lspp_config()
 +{
@@ -794,17 +800,16 @@ index 0e7be0e..c7a2062 100644
 +}
 +#endif /* WITH_LSPP */
 +
- 
+
  /*
   * 'read_policy()' - Read a <Policy name> definition.
-diff --git a/scheduler/conf.h b/scheduler/conf.h
-index a607bf8..1a4a8ee 100644
---- a/scheduler/conf.h
-+++ b/scheduler/conf.h
+diff -up cups-2.4.20/scheduler/conf.h.lspp cups-2.4.20/scheduler/conf.h
+--- cups-2.4.20/scheduler/conf.h.lspp	2026-10-05 17:26:07.000000000 +0200
++++ cups-2.4.20/scheduler/conf.h	2026-11-27 12:17:36.117506682 +0100
 @@ -244,6 +244,13 @@ VAR char		*ServerKeychain		VALUE(NULL);
  					/* Keychain holding cert + key */
  #endif /* HAVE_TLS */
- 
+
 +#ifdef WITH_LSPP
 +VAR int			AuditLog		VALUE(-1),
 +					/* File descriptor for audit */
@@ -818,30 +823,29 @@ index a607bf8..1a4a8ee 100644
 @@ -262,6 +269,9 @@ VAR int			HaveServerCreds		VALUE(0);
  VAR gss_cred_id_t	ServerCreds;	/* Server's GSS credentials */
  #endif /* HAVE_GSSAPI */
- 
+
 +#ifdef WITH_LSPP
 +extern int		is_lspp_config(void);
 +#endif /* WITH_LSPP */
- 
+
  /*
   * Prototypes...
-diff --git a/scheduler/cupsd.h b/scheduler/cupsd.h
-index 164df6e..2d66464 100644
---- a/scheduler/cupsd.h
-+++ b/scheduler/cupsd.h
+diff -up cups-2.4.20/scheduler/cupsd.h.lspp cups-2.4.20/scheduler/cupsd.h
+--- cups-2.4.20/scheduler/cupsd.h.lspp	2026-10-05 17:26:07.000000000 +0200
++++ cups-2.4.20/scheduler/cupsd.h	2026-11-27 12:17:36.117592235 +0100
 @@ -9,6 +9,8 @@
   * information.
   */
- 
+
 +/* Copyright (C) 2005 Trusted Computer Solutions, Inc. */
 +/* (c) Copyright 2005-2006 Hewlett-Packard Development Company, L.P. */
- 
+
  /*
   * Include necessary headers.
 @@ -34,6 +36,14 @@
  #  include <unistd.h>
  #endif /* _WIN32 */
- 
+
 +#include "config.h"
 +#ifdef WITH_LSPP
 +#  define MLS_CONFIG "mls"
@@ -851,36 +855,35 @@ index 164df6e..2d66464 100644
 +#endif /* WITH_LSPP */
 +
  #include "mime.h"
- 
+
  #if defined(HAVE_CDSASSL)
-diff --git a/scheduler/ipp.c b/scheduler/ipp.c
-index bedf403..1db5215 100644
---- a/scheduler/ipp.c
-+++ b/scheduler/ipp.c
+diff -up cups-2.4.20/scheduler/ipp.c.lspp cups-2.4.20/scheduler/ipp.c
+--- cups-2.4.20/scheduler/ipp.c.lspp	2026-11-27 12:17:36.107443246 +0100
++++ cups-2.4.20/scheduler/ipp.c	2026-11-27 12:18:48.156201187 +0100
 @@ -12,6 +12,9 @@
   * information.
   */
- 
+
 +/* Copyright (C) 2005 Trusted Computer Solutions, Inc. */
 +/* (c) Copyright 2005-2006 Hewlett-Packard Development Company, L.P. */
 +
  /*
   * Include necessary headers...
   */
-@@ -28,6 +31,12 @@ extern int mbr_group_name_to_uuid(const char* name, uuid_t uu);
+@@ -28,6 +31,12 @@ extern int mbr_group_name_to_uuid(const
  extern int mbr_check_membership_by_id(uuid_t user, gid_t group, int* ismember);
  #endif /* __APPLE__ */
- 
+
 +#ifdef WITH_LSPP
 +#include <libaudit.h>
 +#include <selinux/selinux.h>
 +#include <selinux/context.h>
 +#include <selinux/avc.h>
 +#endif /* WITH_LSPP */
- 
+
  /*
   * Local functions...
-@@ -52,6 +61,9 @@ static void	cancel_all_jobs(cupsd_client_t *con, ipp_attribute_t *uri);
+@@ -52,6 +61,9 @@ static void	cancel_all_jobs(cupsd_client
  static void	cancel_job(cupsd_client_t *con, ipp_attribute_t *uri);
  static void	cancel_subscription(cupsd_client_t *con, int id);
  static int	check_rss_recipient(const char *recipient);
@@ -890,9 +893,9 @@ index bedf403..1db5215 100644
  static int	check_quotas(cupsd_client_t *con, cupsd_printer_t *p);
  static void	close_job(cupsd_client_t *con, ipp_attribute_t *uri);
  static void	copy_attrs(ipp_t *to, ipp_t *from, cups_array_t *ra,
-@@ -1188,6 +1200,21 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
-     "time-at-creation",
-     "time-at-processing"
+@@ -1201,6 +1213,21 @@ add_job(cupsd_client_t  *con,		/* I - Cl
+     "time-at-processing",
+     "warnings-count",
    };
 +#ifdef WITH_LSPP
 +  char		*audit_message;		/* Audit message string */
@@ -909,13 +912,13 @@ index bedf403..1db5215 100644
 +  security_class_t	tclass;		/* Object class for the SELinux check */
 +  access_vector_t	avr;		/* Access method being requested */
 +#endif /* WITH_LSPP */
- 
- 
+
+
    cupsdLogMessage(CUPSD_LOG_DEBUG2, "add_job(%p[%d], %p(%s), %p(%s/%s))",
-@@ -1514,6 +1541,106 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
+@@ -1527,6 +1554,106 @@ add_job(cupsd_client_t  *con,		/* I - Cl
      ippAddString(con->request, IPP_TAG_JOB, IPP_TAG_NAME, "job-name", NULL, "Untitled");
    }
- 
+
 +#ifdef WITH_LSPP
 +  if (is_lspp_config())
 +  {
@@ -1019,10 +1022,10 @@ index bedf403..1db5215 100644
    if ((job = cupsdAddJob(priority, printer->name)) == NULL)
    {
      send_ipp_status(con, IPP_INTERNAL_ERROR,
-@@ -1534,6 +1661,32 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
+@@ -1547,6 +1674,32 @@ add_job(cupsd_client_t  *con,		/* I - Cl
        job->print_as_raster = 1;
    }
- 
+
 +#ifdef WITH_LSPP
 +  if (is_lspp_config())
 +  {
@@ -1050,9 +1053,9 @@ index bedf403..1db5215 100644
 +#endif /* WITH_LSPP */
 +
    attr = ippFindAttribute(con->request, "requesting-user-name", IPP_TAG_NAME);
- 
+
    job->dtype   = printer->type & (CUPS_PRINTER_CLASS | CUPS_PRINTER_REMOTE);
-@@ -1723,6 +1876,29 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
+@@ -1736,6 +1889,29 @@ add_job(cupsd_client_t  *con,		/* I - Cl
        ippSetString(job->attrs, &attr, 0, printer->job_sheets[0]);
        ippSetString(job->attrs, &attr, 1, printer->job_sheets[1]);
      }
@@ -1079,10 +1082,10 @@ index bedf403..1db5215 100644
 +      }
 +    }
 +#endif /* WITH_LSPP */
- 
+
      job->job_sheets = attr;
- 
-@@ -1753,6 +1929,9 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
+
+@@ -1766,6 +1942,9 @@ add_job(cupsd_client_t  *con,		/* I - Cl
  	                		     "job-sheets=\"%s,none\", "
  					     "job-originating-user-name=\"%s\"",
  	              Classification, job->username);
@@ -1092,7 +1095,7 @@ index bedf403..1db5215 100644
  	}
  	else if (attr->num_values == 2 &&
  	         strcmp(attr->values[0].string.text,
-@@ -1771,6 +1950,9 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
+@@ -1784,6 +1963,9 @@ add_job(cupsd_client_t  *con,		/* I - Cl
  					     "job-originating-user-name=\"%s\"",
  		      attr->values[0].string.text,
  		      attr->values[1].string.text, job->username);
@@ -1102,7 +1105,7 @@ index bedf403..1db5215 100644
  	}
  	else if (strcmp(attr->values[0].string.text, Classification) &&
  	         strcmp(attr->values[0].string.text, "none") &&
-@@ -1791,6 +1973,9 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
+@@ -1804,6 +1986,9 @@ add_job(cupsd_client_t  *con,		/* I - Cl
  			"job-originating-user-name=\"%s\"",
  			attr->values[0].string.text,
  			attr->values[1].string.text, job->username);
@@ -1112,7 +1115,7 @@ index bedf403..1db5215 100644
          }
        }
        else if (strcmp(attr->values[0].string.text, Classification) &&
-@@ -1831,9 +2016,55 @@ add_job(cupsd_client_t  *con,		/* I - Client connection */
+@@ -1844,9 +2029,55 @@ add_job(cupsd_client_t  *con,		/* I - Cl
  		      "job-sheets=\"%s\", "
  		      "job-originating-user-name=\"%s\"",
  		      Classification, job->username);
@@ -1156,7 +1159,7 @@ index bedf403..1db5215 100644
        }
 +#endif /* WITH_LSPP */
      }
- 
+
 +#ifdef WITH_LSPP
 +    if (userheader)
 +      free(userheader);
@@ -1168,10 +1171,10 @@ index bedf403..1db5215 100644
     /*
      * See if we need to add the starting sheet...
      */
-@@ -3667,6 +3898,128 @@ check_rss_recipient(
+@@ -3689,6 +3920,128 @@ check_rss_recipient(
  }
- 
- 
+
+
 +#ifdef WITH_LSPP
 +/*
 + * 'check_context()' - Check SELinux security context of a user and job
@@ -1297,7 +1300,7 @@ index bedf403..1db5215 100644
  /*
   * 'check_quotas()' - Check quotas for a printer and user.
   */
-@@ -4122,6 +4475,15 @@ copy_banner(cupsd_client_t *con,	/* I - Client connection */
+@@ -4150,6 +4503,15 @@ copy_banner(cupsd_client_t *con,	/* I -
    char		attrname[255],		/* Name of attribute */
  		*s;			/* Pointer into name */
    ipp_attribute_t *attr;		/* Attribute */
@@ -1310,11 +1313,11 @@ index bedf403..1db5215 100644
 +  security_context_t	spoolcon;	/* Context of the file in the spool */
 +#endif /* WITH_LSPP */
 +
- 
- 
+
+
    cupsdLogMessage(CUPSD_LOG_DEBUG2,
-@@ -4157,6 +4519,85 @@ copy_banner(cupsd_client_t *con,	/* I - Client connection */
- 
+@@ -4185,6 +4547,85 @@ copy_banner(cupsd_client_t *con,	/* I -
+
    fchmod(cupsFileNumber(out), 0640);
    fchown(cupsFileNumber(out), RunUser, Group);
 +#ifdef WITH_LSPP
@@ -1396,13 +1399,13 @@ index bedf403..1db5215 100644
 +    context_free(tmpcon);
 +  }
 +#endif /* WITH_LSPP */
- 
+
   /*
    * Try the localized banner file under the subdirectory...
-@@ -4251,6 +4692,24 @@ copy_banner(cupsd_client_t *con,	/* I - Client connection */
+@@ -4279,6 +4720,24 @@ copy_banner(cupsd_client_t *con,	/* I -
        else
          s = attrname;
- 
+
 +#ifdef WITH_LSPP
 +      if (strcmp(s, "mls-label") == 0)
 +      {
@@ -1424,10 +1427,10 @@ index bedf403..1db5215 100644
        if (!strcmp(s, "printer-name"))
        {
          cupsFilePuts(out, job->dest);
-@@ -6744,6 +7203,22 @@ get_job_attrs(cupsd_client_t  *con,	/* I - Client connection */
- 
+@@ -6800,6 +7259,22 @@ get_job_attrs(cupsd_client_t  *con,	/* I
+
    exclude = cupsdGetPrivateAttrs(policy, con, printer, job->username);
- 
+
 +
 +#ifdef WITH_LSPP
 + /*
@@ -1447,10 +1450,10 @@ index bedf403..1db5215 100644
   /*
    * Copy attributes...
    */
-@@ -7142,6 +7617,11 @@ get_jobs(cupsd_client_t  *con,		/* I - Client connection */
+@@ -7198,6 +7673,11 @@ get_jobs(cupsd_client_t  *con,		/* I - C
        if (username[0] && _cups_strcasecmp(username, job->username))
  	continue;
- 
+
 +#ifdef WITH_LSPP
 +      if (is_lspp_config() && check_context(con, job) != 1)
 +	continue;
@@ -1458,11 +1461,11 @@ index bedf403..1db5215 100644
 +
        if (count > 0)
  	ippAddSeparator(con->response);
- 
-@@ -11885,6 +12365,11 @@ validate_user(cupsd_job_t    *job,	/* I - Job */
- 
+
+@@ -11941,6 +12421,11 @@ validate_user(cupsd_job_t    *job,	/* I
+
    strlcpy(username, get_username(con), userlen);
- 
+
 +#ifdef WITH_LSPP
 +  if (is_lspp_config() && check_context(con, job) != 1)
 +    return 0;
@@ -1471,14 +1474,13 @@ index bedf403..1db5215 100644
   /*
    * Check the username against the owner...
    */
-diff --git a/scheduler/job.c b/scheduler/job.c
-index 620a2dd..11b6f57 100644
---- a/scheduler/job.c
-+++ b/scheduler/job.c
+diff -up cups-2.4.20/scheduler/job.c.lspp cups-2.4.20/scheduler/job.c
+--- cups-2.4.20/scheduler/job.c.lspp	2026-10-05 17:26:07.000000000 +0200
++++ cups-2.4.20/scheduler/job.c	2026-11-27 12:17:36.119057660 +0100
 @@ -9,6 +9,9 @@
   * information.
   */
- 
+
 +/* Copyright (C) 2005 Trusted Computer Solutions, Inc. */
 +/* (c) Copyright 2005-2006 Hewlett-Packard Development Company, L.P. */
 +
@@ -1488,17 +1490,17 @@ index 620a2dd..11b6f57 100644
 @@ -20,6 +23,12 @@
  #  endif /* HAVE_IOKIT_PWR_MGT_IOPMLIBPRIVATE_H */
  #endif /* __APPLE__ */
- 
+
 +#ifdef WITH_LSPP
 +#include <libaudit.h>
 +#include <selinux/selinux.h>
 +#include <selinux/context.h>
 +#include <selinux/avc.h>
 +#endif /* WITH_LSPP */
- 
+
  /*
   * Design Notes for Job Management
-@@ -540,6 +549,14 @@ cupsdContinueJob(cupsd_job_t *job)	/* I - Job */
+@@ -552,6 +561,14 @@ cupsdContinueJob(cupsd_job_t *job)	/* I
  					/* PRINTER env variable */
  			*printer_state_reasons = NULL;
  					/* PRINTER_STATE_REASONS env var */
@@ -1510,13 +1512,13 @@ index 620a2dd..11b6f57 100644
 +  const char		*mls_label = NULL;	/* SL to put in classification
 +						   env var */
 +#endif /* WITH_LSPP */
- 
- 
+
+
    cupsdLogMessage(CUPSD_LOG_DEBUG2,
-@@ -1069,6 +1086,67 @@ cupsdContinueJob(cupsd_job_t *job)	/* I - Job */
+@@ -1079,6 +1096,67 @@ cupsdContinueJob(cupsd_job_t *job)	/* I
    if (final_content_type[0])
      envp[envc ++] = final_content_type;
- 
+
 +#ifdef WITH_LSPP
 +  if (is_lspp_config())
 +  {
@@ -1581,8 +1583,8 @@ index 620a2dd..11b6f57 100644
    if (Classification && !banner_page)
    {
      if ((attr = ippFindAttribute(job->attrs, "job-sheets",
-@@ -1403,6 +1481,11 @@ cupsdDeleteJob(cupsd_job_t       *job,	/* I - Job */
- 
+@@ -1417,6 +1495,11 @@ cupsdDeleteJob(cupsd_job_t       *job,	/
+
    cupsdClearString(&job->username);
    cupsdClearString(&job->dest);
 +
@@ -1593,10 +1595,10 @@ index 620a2dd..11b6f57 100644
    for (i = 0;
         i < (int)(sizeof(job->auth_env) / sizeof(job->auth_env[0]));
         i ++)
-@@ -1855,6 +1938,22 @@ cupsdLoadJob(cupsd_job_t *job)		/* I - Job */
+@@ -1868,6 +1951,22 @@ cupsdLoadJob(cupsd_job_t *job)		/* I - J
      ippSetString(job->attrs, &job->reasons, 0, "job-completed-successfully");
    }
- 
+
 +#ifdef WITH_LSPP
 +  if ((attr = ippFindAttribute(job->attrs, "security-context", IPP_TAG_NAME)) != NULL)
 +    cupsdSetString(&job->scon, attr->values[0].string.text);
@@ -1616,7 +1618,7 @@ index 620a2dd..11b6f57 100644
    job->impressions = ippFindAttribute(job->attrs, "job-impressions-completed", IPP_TAG_INTEGER);
    job->sheets      = ippFindAttribute(job->attrs, "job-media-sheets-completed", IPP_TAG_INTEGER);
    job->job_sheets  = ippFindAttribute(job->attrs, "job-sheets", IPP_TAG_NAME);
-@@ -2267,6 +2366,14 @@ cupsdSaveJob(cupsd_job_t *job)		/* I - Job */
+@@ -2280,6 +2379,14 @@ cupsdSaveJob(cupsd_job_t *job)		/* I - J
  {
    char		filename[1024];		/* Job control filename */
    cups_file_t	*fp;			/* Job file */
@@ -1628,13 +1630,13 @@ index 620a2dd..11b6f57 100644
 +  const char		*jobrange;	/* SELinux sensitivity range */
 +  char			*jobrange_copy;	/* SELinux sensitivity range */
 +#endif /* WITH_LSPP */
- 
- 
+
+
    cupsdLogMessage(CUPSD_LOG_DEBUG2, "cupsdSaveJob(job=%p(%d)): job->attrs=%p",
-@@ -2289,6 +2396,78 @@ cupsdSaveJob(cupsd_job_t *job)		/* I - Job */
- 
+@@ -2302,6 +2409,78 @@ cupsdSaveJob(cupsd_job_t *job)		/* I - J
+
    fchown(cupsFileNumber(fp), RunUser, Group);
- 
+
 +#ifdef WITH_LSPP
 +  if (job->scon && strncmp(job->scon, UNKNOWN_SL, strlen(UNKNOWN_SL)) != 0)
 +  {
@@ -1708,12 +1710,12 @@ index 620a2dd..11b6f57 100644
 +#endif /* WITH_LSPP */
 +
    job->attrs->state = IPP_IDLE;
- 
+
    if (ippWriteIO(fp, (ipp_iocb_t)cupsFileWrite, 1, NULL,
-@@ -4017,6 +4196,19 @@ get_options(cupsd_job_t *job,		/* I - Job */
+@@ -4057,6 +4236,19 @@ get_options(cupsd_job_t *job,		/* I - Jo
  	  banner_page)
          continue;
- 
+
 +#ifdef WITH_LSPP
 +     /*
 +      * In LSPP mode refuse to honor the page-label
@@ -1730,7 +1732,7 @@ index 620a2dd..11b6f57 100644
       /*
        * Otherwise add them to the list...
        */
-@@ -4832,6 +5024,18 @@ start_job(cupsd_job_t     *job,		/* I - Job ID */
+@@ -4888,6 +5080,18 @@ start_job(cupsd_job_t     *job,		/* I -
            cupsd_printer_t *printer)	/* I - Printer to print job */
  {
    const char	*filename;		/* Support filename */
@@ -1749,10 +1751,10 @@ index 620a2dd..11b6f57 100644
    ipp_attribute_t *cancel_after = ippFindAttribute(job->attrs,
  						   "job-cancel-after",
  						   IPP_TAG_INTEGER);
-@@ -5020,6 +5224,113 @@ start_job(cupsd_job_t     *job,		/* I - Job ID */
+@@ -5076,6 +5280,113 @@ start_job(cupsd_job_t     *job,		/* I -
    fcntl(job->side_pipes[1], F_SETFD,
  	fcntl(job->side_pipes[1], F_GETFD) | FD_CLOEXEC);
- 
+
 +#ifdef WITH_LSPP
 +  if (is_lspp_config())
 +  {
@@ -1863,14 +1865,13 @@ index 620a2dd..11b6f57 100644
   /*
    * Now start the first file in the job...
    */
-diff --git a/scheduler/job.h b/scheduler/job.h
-index b482086..32b2eac 100644
---- a/scheduler/job.h
-+++ b/scheduler/job.h
+diff -up cups-2.4.20/scheduler/job.h.lspp cups-2.4.20/scheduler/job.h
+--- cups-2.4.20/scheduler/job.h.lspp	2026-10-05 17:26:07.000000000 +0200
++++ cups-2.4.20/scheduler/job.h	2026-11-27 12:17:36.119429861 +0100
 @@ -8,6 +8,13 @@
   * Licensed under Apache License v2.0.  See the file "LICENSE" for more information.
   */
- 
+
 +/* Copyright (C) 2005 Trusted Computer Solutions, Inc. */
 +/* (c) Copyright 2005-2006 Hewlett-Packard Development Company, L.P. */
 +
@@ -1881,7 +1882,7 @@ index b482086..32b2eac 100644
  /*
   * Constants...
   */
-@@ -86,6 +93,10 @@ struct cupsd_job_s			/**** Job request ****/
+@@ -86,6 +93,10 @@ struct cupsd_job_s			/**** Job request *
    int			progress;	/* Printing progress */
    int			num_keywords;	/* Number of PPD keywords */
    cups_option_t		*keywords;	/* PPD keywords */
@@ -1890,23 +1891,22 @@ index b482086..32b2eac 100644
 +  uid_t			auid;		/* Audit loginuid for this job */
 +#endif /* WITH_LSPP */
  };
- 
+
  typedef struct cupsd_joblog_s		/**** Job log message ****/
-diff --git a/scheduler/main.c b/scheduler/main.c
-index a939cda..6361962 100644
---- a/scheduler/main.c
-+++ b/scheduler/main.c
+diff -up cups-2.4.20/scheduler/main.c.lspp cups-2.4.20/scheduler/main.c
+--- cups-2.4.20/scheduler/main.c.lspp	2026-10-05 17:26:07.000000000 +0200
++++ cups-2.4.20/scheduler/main.c	2026-11-27 12:17:36.119558633 +0100
 @@ -58,6 +58,9 @@
  #  include <sys/param.h>
  #endif /* HAVE_SYS_PARAM_H */
- 
+
 +#ifdef WITH_LSPP
 +#  include <libaudit.h>
 +#endif /* WITH_LSPP */
- 
+
  /*
   * Local functions...
-@@ -124,6 +127,9 @@ main(int  argc,				/* I - Number of command-line args */
+@@ -124,6 +127,9 @@ main(int  argc,				/* I - Number of comm
  #if defined(HAVE_SIGACTION) && !defined(HAVE_SIGSET)
    struct sigaction	action;		/* Actions for POSIX signals */
  #endif /* HAVE_SIGACTION && !HAVE_SIGSET */
@@ -1916,10 +1916,10 @@ index a939cda..6361962 100644
  #ifdef __APPLE__
    int			use_sysman = 1;	/* Use system management functions? */
  #else
-@@ -494,6 +500,25 @@ main(int  argc,				/* I - Number of command-line args */
+@@ -494,6 +500,25 @@ main(int  argc,				/* I - Number of comm
      exit(errno);
    }
- 
+
 +#ifdef WITH_LSPP
 +  if ((AuditLog = audit_open()) < 0 )
 +  {
@@ -1942,10 +1942,10 @@ index a939cda..6361962 100644
   /*
    * Let the system know we are busy while we bring up cupsd...
    */
-@@ -1201,6 +1226,11 @@ main(int  argc,				/* I - Number of command-line args */
- 
+@@ -1201,6 +1226,11 @@ main(int  argc,				/* I - Number of comm
+
    cupsdStopSelect();
- 
+
 +#ifdef WITH_LSPP
 +  if (AuditLog != -1)
 +    audit_close(AuditLog);
@@ -1953,15 +1953,14 @@ index a939cda..6361962 100644
 +
    return (!stop_scheduler);
  }
- 
-diff --git a/scheduler/printers.c b/scheduler/printers.c
-index 2495106..a265fb8 100644
---- a/scheduler/printers.c
-+++ b/scheduler/printers.c
+
+diff -up cups-2.4.20/scheduler/printers.c.lspp cups-2.4.20/scheduler/printers.c
+--- cups-2.4.20/scheduler/printers.c.lspp	2026-10-05 17:26:07.000000000 +0200
++++ cups-2.4.20/scheduler/printers.c	2026-11-27 12:17:36.119838082 +0100
 @@ -9,6 +9,8 @@
   * information.
   */
- 
+
 +/* (c) Copyright 2005-2006 Hewlett-Packard Development Company, L.P. */
 +
  /*
@@ -1970,15 +1969,15 @@ index 2495106..a265fb8 100644
 @@ -33,6 +35,10 @@
  #  include <asl.h>
  #endif /* __APPLE__ */
- 
+
 +#ifdef WITH_LSPP
 +#  include <libaudit.h>
 +#  include <selinux/context.h>
 +#endif /* WITH_LSPP */
- 
+
  /*
   * Local functions...
-@@ -2187,6 +2193,13 @@ cupsdSetPrinterAttrs(cupsd_printer_t *p)/* I - Printer to setup */
+@@ -2211,6 +2217,13 @@ cupsdSetPrinterAttrs(cupsd_printer_t *p)
    ipp_attribute_t *attr;		/* Attribute data */
    char		*name,			/* Current user/group name */
  		*filter;		/* Current filter */
@@ -1989,10 +1988,10 @@ index 2495106..a265fb8 100644
 +  security_context_t	devcon;		/* Printer SELinux context */
 +  context_t	printercon;		/* context_t for the printer */
 +#endif /* WITH_LSPP */
- 
- 
+
+
   /*
-@@ -2312,6 +2325,45 @@ cupsdSetPrinterAttrs(cupsd_printer_t *p)/* I - Printer to setup */
+@@ -2336,6 +2349,45 @@ cupsdSetPrinterAttrs(cupsd_printer_t *p)
        attr->values[1].string.text = _cupsStrAlloc(Classification ?
  	                                   Classification : p->job_sheets[1]);
      }
@@ -2036,5 +2035,5 @@ index 2495106..a265fb8 100644
 +    }
 +#endif /* WITH_LSPP */
    }
- 
+
    p->raw    = 0;
