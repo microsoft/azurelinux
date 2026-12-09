@@ -13,8 +13,8 @@
 %bcond_with tests
 
 Name:              valkey
-Version:           8.1.12
-Release: 8%{?dist}
+Version: 8.1.13
+Release: 9%{?dist}
 Summary:           A persistent key-value database
 # valkey: BSD-3-Clause
 # hiredis: BSD-3-Clause
