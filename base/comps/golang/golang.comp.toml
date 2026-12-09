@@ -2,15 +2,15 @@
 # spec. This replaces the Fedora upstream golang entirely, so the distro ships a
 # single golang toolchain sourced from Microsoft build of Go (systemcrypto / OpenSSL backend).
 [components.golang]
-# Use Fedora's Go 1.26.10 packaging (Fedora has no 1.26.11 build yet; overlay 0001
-# moves go_patch to 11 to match the Microsoft build of Go source).
+# Use Fedora's Go 1.26.10 packaging; overlay 0001 moves go_patch to 12 to match the
+# Microsoft build of Go source.
 # https://src.fedoraproject.org/rpms/golang/c/161713c8b927cddf12b3f58f551030dd67e6fef7
 spec = { type = "upstream", upstream-distro = { name = "fedora", version = "43" }, upstream-commit = "161713c8b927cddf12b3f58f551030dd67e6fef7" }
 
-# Microsoft build of Go 1.26.11-1 source archive. Fedora's 1.26.10 sources file has no
-# go1.26.11 entry to replace, so this is added alongside it; Source0 points here.
+# Microsoft build of Go 1.26.12-1 source archive (SHA256 matches the release's .sha256 file).
+# Fedora's 1.26.10 sources file has no go1.26.12 entry to replace, so this is added alongside it; Source0 points here.
 [[components.golang.source-files]]
-filename = "go1.26.11.src.tar.gz"
-hash = "0e67e247a14420f223b9081d0d9416ae94f1e7eaa162bfec8c116b2c21f33675"
+filename = "go1.26.12.src.tar.gz"
+hash = "2feb57658a191a4a8d188f9b85ec73583456c921988762a8c302d3a61d0e120f"
 hash-type = "SHA256"
-origin = { type = "download", uri = "https://github.com/microsoft/go/releases/download/v1.26.11-1/go1.26.11-20261110.4.src.tar.gz" }
+origin = { type = "download", uri = "https://github.com/microsoft/go/releases/download/v1.26.12-1/go1.26.12-20261208.2.src.tar.gz" }
