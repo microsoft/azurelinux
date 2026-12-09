@@ -207,6 +207,24 @@ runtime-package-management = false
 [images.container-pytorch.properties]
 openssl-fips-provider = "symcrypt"
 
+[images.ai-container]
+description = "AI GPU Base Container Image"
+definition = { type = "kiwi", path = "AzureLinux.kiwi", profile = "ai-container" }
+architectures = ["x86_64"]
+tests.tests = [
+    { name = "static-image-checks" },
+    { name = "runtime-container-tests" },
+]
+
+[images.ai-container.capabilities]
+machine-bootable = false
+container = true
+systemd = false
+runtime-package-management = true
+
+[images.ai-container.properties]
+openssl-fips-provider = "symcrypt"
+
 # ---- wsl ---------------------------------------------------------------
 
 [images.wsl]

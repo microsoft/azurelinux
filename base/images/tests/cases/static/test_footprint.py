@@ -29,6 +29,7 @@ _BYTES_PER_MB = 1024 * 1024
 # Max total installed size (MB) per family; unlisted families fall back to
 # the default. Caps catch gross regressions, not normal growth.
 _INSTALLED_CAP_MB: dict[str, int] = {
+    "ai-container": 18 * 1024,
     "container-base": 400,
     "1p-vm-base-gen2": 2048,
     "wsl": 800,
@@ -38,6 +39,7 @@ _INSTALLED_CAP_DEFAULT_MB = 2048
 # Max size (MB) of the shipped rootfs tarball per family; smaller than the
 # installed-size cap since the artifact is compressed.
 _ARTIFACT_CAP_MB: dict[str, int] = {
+    "ai-container": 10 * 1024,
     "container-base": 200,
     "wsl": 300,
 }
