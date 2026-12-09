@@ -4760,8 +4760,13 @@
         "type": "other",
         "other": {
           "name": "golang",
+<<<<<<< HEAD
           "version": "1.27.5",
           "downloadUrl": "https://github.com/microsoft/go/releases/download/v1.27.5-1/go1.27.5-20261208.1.src.tar.gz"
+=======
+          "version": "1.27.4",
+          "downloadUrl": "https://github.com/microsoft/go/releases/download/v1.27.4-1/go1.27.4-20261110.2.src.tar.gz"
+>>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
         }
       }
     },

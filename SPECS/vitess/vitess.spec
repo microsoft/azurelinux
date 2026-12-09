@@ -3,7 +3,11 @@
 
 Name:           vitess
 Version:        19.0.4
+<<<<<<< HEAD
 Release:        19%{?dist}
+=======
+Release:        18%{?dist}
+>>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 Summary:        Database clustering system for horizontal scaling of MySQL
 # Upstream license specification: MIT and Apache-2.0
 License:        MIT and ASL 2.0
@@ -47,7 +51,10 @@ Patch17:        CVE-2026-116585.patch
 Patch18:        CVE-2026-116586.patch
 Patch19:        CVE-2026-116587.patch
 Patch20:        CVE-2026-116591.patch
+<<<<<<< HEAD
 Patch21:        CVE-2026-128085.patch
+=======
+>>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 BuildRequires: golang < 1.28
 BuildRequires: hostname
 
@@ -177,9 +184,12 @@ go test -mod=vendor \
 %{_bindir}/*
 
 %changelog
+<<<<<<< HEAD
 * Fri Nov 27 2026 Sushil Sati <v-Sushil.sati@microsoft.com> - 19.0.4-19
 - Patch for CVE-2026-128085 and CVE-2026-128086
 
+=======
+>>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 19.0.4-18
 - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
 

@@ -122,11 +122,19 @@ gdbm-lang-1.23-1.azl3.aarch64.rpm
 gettext-0.22-1.azl3.aarch64.rpm
 gettext-debuginfo-0.22-1.azl3.aarch64.rpm
 gfortran-13.2.0-8.azl3.aarch64.rpm
+<<<<<<< HEAD
 glib-2.78.6-12.azl3.aarch64.rpm
 glib-debuginfo-2.78.6-12.azl3.aarch64.rpm
 glib-devel-2.78.6-12.azl3.aarch64.rpm
 glib-doc-2.78.6-12.azl3.noarch.rpm
 glib-schemas-2.78.6-12.azl3.aarch64.rpm
+=======
+glib-2.78.6-11.azl3.aarch64.rpm
+glib-debuginfo-2.78.6-11.azl3.aarch64.rpm
+glib-devel-2.78.6-11.azl3.aarch64.rpm
+glib-doc-2.78.6-11.azl3.noarch.rpm
+glib-schemas-2.78.6-11.azl3.aarch64.rpm
+>>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 glibc-2.38-21.azl3.aarch64.rpm
 glibc-debuginfo-2.38-21.azl3.aarch64.rpm
 glibc-devel-2.38-21.azl3.aarch64.rpm

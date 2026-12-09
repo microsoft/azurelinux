@@ -6,7 +6,11 @@
 Summary: Industry-standard container runtime for confidential containers
 Name: moby-%{upstream_name}
 Version: 1.7.7
+<<<<<<< HEAD
 Release: 21%{?dist}
+=======
+Release: 20%{?dist}
+>>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 License: ASL 2.0
 Group: Tools/Container
 URL: https://www.containerd.io
@@ -72,8 +76,11 @@ Patch22:CVE-2026-116585.patch
 Patch23:CVE-2026-116586.patch
 Patch24:CVE-2026-116587.patch
 Patch25:CVE-2026-116591.patch
+<<<<<<< HEAD
 Patch26:CVE-2026-128085.patch
 Patch27:fix-printf-wrong-type-arg.patch
+=======
+>>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 
 %{?systemd_requires}
 
@@ -134,11 +141,14 @@ fi
 %config(noreplace) %{_sysconfdir}/containerd/config.toml
 
 %changelog
+<<<<<<< HEAD
 * Mon Nov 23 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 1.7.7-21
 - Patch for CVE-2026-128085 and CVE-2026-128086 by upgrading vendored go.opentelemetry.io/otel to v1.47.0
 - Drop the otel/sdk hunks from CVE-2026-81870.patch, already fixed in otel/sdk v1.47.0
 - Fix printf wrong-type vet error surfaced by the go 1.26 directive
 
+=======
+>>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.7.7-20
 - Patch for CVE-2026-116591, CVE-2026-116587, CVE-2026-116586, CVE-2026-116585
 

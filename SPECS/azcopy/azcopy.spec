@@ -1,7 +1,11 @@
 Summary:        The new Azure Storage data transfer utility - AzCopy v10
 Name:           azcopy
 Version:        10.25.1
+<<<<<<< HEAD
 Release:        13%{?dist}
+=======
+Release:        12%{?dist}
+>>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 License:        MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -35,7 +39,10 @@ Patch4:         CVE-2026-78669.patch
 Patch5:         CVE-2026-116585.patch
 Patch6:         CVE-2026-116586.patch
 Patch7:         CVE-2026-116587.patch
+<<<<<<< HEAD
 Patch8:         CVE-2026-128085.patch
+=======
+>>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 
 BuildRequires: golang
 BuildRequires:  git
@@ -72,9 +79,12 @@ go test -mod=vendor
 %{_bindir}/azcopy
 
 %changelog
+<<<<<<< HEAD
 * Fri Nov 27 2026 Ratiranjan Behera <v-ratbehera@microsoft.com> - 10.25.1-13
 - Patch for CVE-2026-128085 and CVE-2026-128086
 
+=======
+>>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 10.25.1-12
 - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
 
