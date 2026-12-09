@@ -176,6 +176,9 @@ rm -rf nginx-tests
 * Mon Nov 23 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 1.30.8-1
 - Auto-upgrade to 1.30.8 - for CVE-2026-132779
 
+* Sun Nov 22 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 1.30.7-1
+- Auto-upgrade to 1.30.7 - for CVEs https://nginx.org/en/CHANGES
+
 * Mon Nov 16 2026 Jon Slobodzian <joslobo@microsoft.com> - 1.30.6-2
 - Apply upstream fixes for nginx 1.30.6.
 - Retain RFC 7540 HTTP/2 priorities and nginx 1.30.6.
