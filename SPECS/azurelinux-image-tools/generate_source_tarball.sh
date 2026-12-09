@@ -8,6 +8,7 @@ set -e
 PKG_VERSION=""
 SRC_TARBALL=""
 OUT_FOLDER="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+VENDOR_VERSION="2"
 
 # parameters:
 #
@@ -16,6 +17,7 @@ OUT_FOLDER="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 #                   and should be replaced with the new/modified src code
 # --outFolder     : folder where to copy the new tarball(s)
 # --pkgVersion    : package version
+# --vendorVersion : vendor tarball version
 #
 PARAMS=""
 while (( "$#" )); do
@@ -47,6 +49,15 @@ while (( "$#" )); do
             exit 1
         fi
         ;;
+        --vendorVersion)
+        if [[ -n "$2" && ${2:0:1} != "-" ]]; then
+            VENDOR_VERSION=$2
+            shift 2
+        else
+            echo "Error: Argument for $1 is missing" >&2
+            exit 1
+        fi
+        ;;
         -*|--*=) # unsupported flags
         echo "Error: Unsupported flag $1" >&2
         exit 1
@@ -61,27 +72,34 @@ done
 echo "--srcTarball      -> $SRC_TARBALL"
 echo "--outFolder       -> $OUT_FOLDER"
 echo "--pkgVersion      -> $PKG_VERSION"
+echo "--vendorVersion   -> $VENDOR_VERSION"
 
 if [ -z "$PKG_VERSION" ]; then
     echo "--pkgVersion parameter cannot be empty"
     exit 1
 fi
 
+if [[ -n "$SRC_TARBALL" ]]; then
+    SRC_TARBALL="$(realpath "$SRC_TARBALL")"
+fi
+mkdir -p "$OUT_FOLDER"
+OUT_FOLDER="$(realpath "$OUT_FOLDER")"
+
 echo "-- create temp folder"
 tmpdir=$(mktemp -d)
 function cleanup {
     echo "+++ cleanup -> remove $tmpdir"
-    rm -rf $tmpdir
+    rm -rf "$tmpdir"
 }
 trap cleanup EXIT
 
-pushd $tmpdir > /dev/null
+pushd "$tmpdir" > /dev/null
 
 PKG_NAME="azure-linux-image-tools"
 NAME_VER="$PKG_NAME-$PKG_VERSION"
 VENDOR_PKG_NAME="azurelinux-image-tools"
 VENDOR_NAME_VER="$VENDOR_PKG_NAME-$PKG_VERSION"
-VENDOR_TARBALL="$OUT_FOLDER/$VENDOR_NAME_VER-vendor.tar.gz"
+VENDOR_TARBALL="$OUT_FOLDER/$VENDOR_NAME_VER-vendor-v$VENDOR_VERSION.tar.gz"
 
 # If source tarball is provided, use it; otherwise download it
 if [ -n "$SRC_TARBALL" ]; then
@@ -99,6 +117,9 @@ tar -xf "$SOURCE_FILE"
 cd "$NAME_VER"
 
 echo "Generate vendored modules tarball"
+go get go.opentelemetry.io/otel@v1.47.0
+go get go.opentelemetry.io/otel/sdk@v1.47.0
+go get go.opentelemetry.io/otel/sdk/log@v1.47.0
 go mod tidy
 go mod vendor
 
@@ -111,3 +132,4 @@ tar  --sort=name \
 
 popd > /dev/null
 echo "$VENDOR_PKG_NAME vendored modules are available at $VENDOR_TARBALL"
+echo "SHA256: $(sha256sum "$VENDOR_TARBALL")"
