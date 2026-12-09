@@ -2,3 +2,11 @@
 # https://src.fedoraproject.org/rpms/valkey/c/83532a81bc79338ea6233bb5df00a3996301614e
 [components.valkey]
 spec = { type = "upstream", upstream-distro = { name = "fedora", version = "43" }, upstream-commit = "83532a81bc79338ea6233bb5df00a3996301614e" }
+
+# Sources for the 8.1.13 update overlay; drop together with it once Fedora ships 8.1.13 or newer.
+# GitHub generates this archive: downloaded from archive/ and codeload URLs, identical SHA512.
+[[components.valkey.source-files]]
+filename = "valkey-8.1.13.tar.gz"
+hash = "2d04abbc5e162d38565c962bef942b75edac915dcc587bc09af93091cb2fee955d3d80783624269d7ddd37f56d622b9c8617a6b1bd54576ed582a4a318c1e5e8"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/valkey-io/valkey/archive/8.1.13/valkey-8.1.13.tar.gz" }
