@@ -1,0 +1,17 @@
+# Keep the Fedora 43 packaging and pick up the upstream fix for CVE-2026-140014.
+# Remove this overlay once the imported spec packages 0.18.3 or newer.
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update to upstream 0.18.3"
+type = "spec-update-tag"
+tag = "Version"
+value = "0.18.3"
+
+[[overlays]]
+description = "Remove the obsolete 0.18.2 source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(cookie-0\.18\.2\.crate\) = [0-9a-f]+(?:\r?\n|$)'
