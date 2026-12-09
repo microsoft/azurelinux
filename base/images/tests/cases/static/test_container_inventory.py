@@ -26,6 +26,7 @@ _MAIN_PACKAGES = {
     "container-nodejs": "nodejs",
     "container-pytorch": "python3-torch",
     "ai-container": "cuda-compiler-13-5",
+    "ai-container-cu12": "cuda-compiler-12-9",
 }
 
 

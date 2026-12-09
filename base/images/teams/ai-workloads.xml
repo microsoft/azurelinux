@@ -8,20 +8,26 @@
       compile custom CUDA/C++ extensions cleanly.
     -->
     <profiles>
-        <profile name="ai-container" description="Azure Linux AI GPU Base Container Image" import="false">
+        <profile name="AICore" description="Shared Azure Linux AI GPU container base" import="false">
             <requires profile="PackageManagement" />
             <requires profile="FirstPartyOpenSSLProvider" />
             <requires profile="ContainerCore" />
         </profile>
+        <profile name="ai-container" description="Azure Linux AI GPU Base Container Image (CUDA 13)" import="false">
+            <requires profile="AICore" />
+        </profile>
+        <profile name="ai-container-cu12" description="Azure Linux AI GPU Base Container Image (CUDA 12)" import="false">
+            <requires profile="AICore" />
+        </profile>
     </profiles>
 
-    <repository type="rpm-md" alias="azurelinux-builddeps" profiles="ai-container">
+    <repository type="rpm-md" alias="azurelinux-builddeps" profiles="AICore">
         <source path="https://packages.microsoft.com/azurelinux/4/prod/builddeps/$basearch" />
     </repository>
-    <repository type="rpm-md" alias="azurelinux-microsoft" profiles="ai-container">
+    <repository type="rpm-md" alias="azurelinux-microsoft" profiles="AICore">
         <source path="https://packages.microsoft.com/azurelinux/4/prod/microsoft/$basearch" />
     </repository>
-    <repository type="rpm-md" alias="azurelinux-nvidia" profiles="ai-container">
+    <repository type="rpm-md" alias="azurelinux-nvidia" profiles="AICore">
         <source path="https://packages.microsoft.com/azurelinux/4/prod/nvidia/$basearch" />
     </repository>
 
@@ -52,13 +58,40 @@
         </type>
     </preferences>
 
-    <packages type="bootstrap" profiles="ai-container">
+    <preferences profiles="ai-container-cu12">
+        <version>0.1.0</version>
+        <packagemanager>dnf5</packagemanager>
+        <release-version>4.0</release-version>
+        <rpm-locale-filtering>false</rpm-locale-filtering>
+        <rpm-excludedocs>true</rpm-excludedocs>
+        <locale>C,en_US</locale>
+        <type image="oci">
+            <containerconfig name="microsoft/azurelinux/catalog/ai-container-cu12" tag="4.0" additionalnames=":latest" workingdir="/">
+                <subcommand execute="/bin/bash" />
+                <environment>
+                    <env name="LANG" value="en_US.UTF-8" />
+                    <env name="LC_ALL" value="en_US.UTF-8" />
+                    <env name="LANGUAGE" value="en_US.UTF-8" />
+                    <env name="DOTNET_ROLL_FORWARD" value="Major" />
+                    <env name="DOTNET_CLI_TELEMETRY_OPTOUT" value="1" />
+                    <env name="DOTNET_NOLOGO" value="1" />
+                    <env name="NVIDIA_DRIVER_CAPABILITIES" value="compute,graphics,utility,video" />
+                    <env name="NVIDIA_VISIBLE_DEVICES" value="all" />
+                    <env name="OMPI_PRTERUN" value="/usr/lib64/openmpi/bin/prterun" />
+                    <env name="LD_LIBRARY_PATH" value="/usr/local/nvidia/lib64:/usr/local/nvidia/lib:/usr/lib64/openmpi/lib" />
+                    <env name="PATH" value="/usr/local/bin:/usr/lib64/openmpi/bin:/usr/local/nvidia/bin:/usr/local/cuda/bin:/usr/local/sbin:/usr/sbin:/usr/bin:/sbin:/bin" />
+                </environment>
+            </containerconfig>
+        </type>
+    </preferences>
+
+    <packages type="bootstrap" profiles="AICore">
         <package name="coreutils" />
         <package name="dnf5" />
         <package name="rpm" />
     </packages>
 
-    <packages type="image" profiles="ai-container">
+    <packages type="image" profiles="AICore">
         <file name="compact-rpmdb.sh" target="/image/images.sh" permissions="0755" />
         <package name="alternatives" />
         <package name="autoconf" />
@@ -81,12 +114,6 @@
         <package name="clang" />
         <package name="cmake" />
         <package name="coreutils" />
-        <package name="cuda-compiler-13-5" />
-        <package name="cuda-cuobjdump-13-5" />
-        <package name="cuda-libraries-devel-13-5" />
-        <package name="cuda-nvml-devel-13-5" />
-        <package name="cuda-nvprune-13-5" />
-        <package name="cuda-toolkit-13-5-config-common" />
         <package name="cuda-toolkit-config-common" />
         <package name="curl" />
         <package name="diffutils" />
@@ -128,20 +155,10 @@
         <package name="iputils" />
         <package name="jq" />
         <package name="kernel-headers" />
-        <package name="libcudnn9-cuda-13" />
-        <package name="libcudnn9-devel-cuda-13" />
         <package name="libedit-devel" />
         <package name="libevent-devel" />
         <package name="libffi-devel" />
         <package name="libicu" />
-        <package name="libnccl" />
-        <package name="libnccl-devel" />
-        <package name="libnvinfer-bin" />
-        <package name="libnvinfer-devel" />
-        <package name="libnvinfer-plugin11" />
-        <package name="libnvinfer11" />
-        <package name="libnvonnxparsers-devel" />
-        <package name="libnvonnxparsers11" />
         <package name="libpfm" />
         <package name="libtool" />
         <package name="libunwind" />
@@ -228,5 +245,55 @@
         <package name="xz" />
         <package name="zip" />
         <package name="zstd" />
+    </packages>
+
+    <packages type="image" profiles="ai-container">
+        <package name="cuda-compiler-13-5" />
+        <package name="cuda-cuobjdump-13-5" />
+        <package name="cuda-libraries-devel-13-5" />
+        <package name="cuda-nvml-devel-13-5" />
+        <package name="cuda-nvprune-13-5" />
+        <package name="cuda-toolkit-13-5-config-common" />
+        <package name="libcudnn9-cuda-13" />
+        <package name="libcudnn9-devel-cuda-13" />
+        <package name="libnccl" />
+        <package name="libnccl-devel" />
+        <package name="libnvinfer-bin" />
+        <package name="libnvinfer-devel" />
+        <package name="libnvinfer-plugin11" />
+        <package name="libnvinfer11" />
+        <package name="libnvonnxparsers-devel" />
+        <package name="libnvonnxparsers11" />
+    </packages>
+
+    <!--
+      CUDA 12.9 companion profile for Volta (SM 7.0, V100) and Turing/driver-550
+      (SM 7.5, T4) hosts. cuDNN 9.10.2.21 and TensorRT 11.2.1.2 are pinned to
+      the final releases retaining Volta SM 7.0 support.
+    -->
+    <packages type="image" profiles="ai-container-cu12">
+        <package name="cuda-compiler-12-9" />
+        <package name="cuda-cuobjdump-12-9" />
+        <package name="cuda-libraries-devel-12-9" />
+        <package name="cuda-nvml-devel-12-9" />
+        <package name="cuda-nvprune-12-9" />
+        <package name="cuda-toolkit-12-9-config-common" />
+        <package name="libcudnn9-cuda-12-9.10.2.21-1" />
+        <package name="libcudnn9-devel-cuda-12-9.10.2.21-1" />
+        <package name="libcudnn9-headers-cuda-12-9.10.2.21-1" />
+        <package name="libnccl-2.31.2-1+cuda12.9" />
+        <package name="libnccl-devel-2.31.2-1+cuda12.9" />
+        <package name="libnvinfer-bin-11.2.1.2-1.cuda12.9" />
+        <package name="libnvinfer-devel-11.2.1.2-1.cuda12.9" />
+        <package name="libnvinfer-dispatch11-11.2.1.2-1.cuda12.9" />
+        <package name="libnvinfer-headers-devel-11.2.1.2-1.cuda12.9" />
+        <package name="libnvinfer-headers-plugin-devel-11.2.1.2-1.cuda12.9" />
+        <package name="libnvinfer-lean11-11.2.1.2-1.cuda12.9" />
+        <package name="libnvinfer-plugin11-11.2.1.2-1.cuda12.9" />
+        <package name="libnvinfer-safe-headers-devel-11.2.1.2-1.cuda12.9" />
+        <package name="libnvinfer-vc-plugin11-11.2.1.2-1.cuda12.9" />
+        <package name="libnvinfer11-11.2.1.2-1.cuda12.9" />
+        <package name="libnvonnxparsers-devel-11.2.1.2-1.cuda12.9" />
+        <package name="libnvonnxparsers11-11.2.1.2-1.cuda12.9" />
     </packages>
 </image>
