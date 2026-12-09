@@ -24,7 +24,7 @@ Golang implementation of json web tokens (jwt).}
 %global gosupfiles glide.lock glide.yaml
 
 Name:           %{goname}
-Release: 25%{?dist}
+Release: 26%{?dist}
 Summary:        Golang implementation of json web tokens (jwt)
 
 License:        MIT
@@ -33,6 +33,7 @@ Source0:        %{gosource}
 Source1:        glide.lock
 Source2:        glide.yaml
 
+Patch0: CVE-2025-30204.patch
 %description
 %{common_description}
 
@@ -42,6 +43,8 @@ Source2:        glide.yaml
 %goprep
 cp %{S:1} %{S:2} .
 mv cmd/jwt/README.md README-jwt.md
+
+%patch -P0 -p1
 
 %build
 for cmd in cmd/* ; do
