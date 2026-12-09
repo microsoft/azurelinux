@@ -1,0 +1,8 @@
+[components.coreos-cloudinit]
+spec = { type = "local", path = "coreos-cloudinit.spec" }
+
+[[components.coreos-cloudinit.source-files]]
+filename = "coreos-cloudinit-1.14.0-1c1d7f4.tar.gz"
+hash = "8b78e7351f04b7883d9f1cdbacc5c560756377faf9229280156bbeabe3e5c220"
+hash-type = "SHA256"
+origin = { type = "download", uri = "https://github.com/flatcar/coreos-cloudinit/archive/1c1d7f4ae6b933350d7fd36e882dda170123cccc.tar.gz" }
