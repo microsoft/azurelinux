@@ -201,7 +201,15 @@ install -m 0644 -Dt %{buildroot}%{bash_completionsdir}/ %SOURCE1
 
 %check
 %if 0%{?with_check}
-pip3 install iniconfig flask pytest-xprocess flaky pytest-timeout 
+# Keep test dependencies compatible with the RPM-provided pytest and packaging.
+pip3 install \
+    iniconfig==1.1.1 \
+    flask==3.1.3 \
+    pytest-xprocess==1.0.2 \
+    flaky==3.8.1 \
+    pytest-timeout==2.4.0 \
+    pytest==7.4.0 \
+    packaging==23.2
 export PATH=%{buildroot}%{_bindir}:$PATH
 PYTHONPATH=%{buildroot}%{python3_sitelib} conda info
 
