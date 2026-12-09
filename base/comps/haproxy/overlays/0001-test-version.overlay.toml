@@ -16,6 +16,5 @@ regex = '(?m)^SHA512 \(haproxy-.*(?:\r?\n|$)'
 
 [[overlays]]
 description = "Omit the Lua compatibility patch already present in this upstream version"
-type = "file-search-replace"
-file = "haproxy.spec"
-regex = '(?m)^Patch0:.*(?:\r?\n|$)'
+type = "spec-remove-tag"
+tag = "Patch0"
