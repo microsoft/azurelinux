@@ -1,4 +1,14 @@
 # Use the native Fedora f43 24.22.3 spec instead of overriding its version.
 # https://src.fedoraproject.org/rpms/nodejs24/c/879e7822f1958c9f878f0b3b196844944993d1de
+# overlays/0001-update-to-24.24.0.overlay.toml moves it to upstream 24.24.0.
 [components.nodejs24]
 spec = { type = "upstream", upstream-commit = "879e7822f1958c9f878f0b3b196844944993d1de" }
+
+# Source for the 24.24.0 update overlay; drop together with it once Fedora ships 24.24.0 or newer.
+# Generated in mock like Fedora's make-nodejs-tarball.sh: the official nodejs.org tarball
+# (checked against the signed SHASUMS256.txt) with deps/openssl removed.
+[[components.nodejs24.source-files]]
+filename = "node-v24.24.0-stripped.tar.gz"
+hash = "bd1adb96e7636fdceb68ad755193de6e90beef87561ebe790c3bfbcb8d048cc11eea0232fdd039e163f491309a5a1abaed97d89cac9ac538fe82c7a85cb9a470"
+hash-type = "SHA512"
+origin = { type = "custom", script = "generate-nodejs-source.sh", mock-packages = ["curl", "tar", "gzip", "findutils", "coreutils"] }

@@ -2,7 +2,7 @@
 ## (rpmautospec version 0.8.3)
 ## RPMAUTOSPEC: autorelease, autochangelog
 %define autorelease(e:s:pb:n) %{?-p:0.}%{lua:
-    release_number = 2;
+    release_number = 1;
     base_release_number = tonumber(rpm.expand("%{?-b*}%{!?-b:1}"));
     print(release_number + base_release_number - 1);
 }%{?-e:.%{-e*}}%{?-s:.%{-s*}}%{!?-n:%{?dist}}
@@ -24,7 +24,7 @@ Provides: nodejs%{node_version_major}%{?1:-%{1}} = %{node_evr}\
 %endif
 Name:           nodejs24
 Epoch:          1
-Version:        24.22.3
+Version: 24.24.0
 Release:        %{autorelease}
 
 Summary:        JavaScript runtime
@@ -48,47 +48,47 @@ URL:            https://nodejs.org
 # expect anything between the markers to be overwritten on any update.
 
 # BEGIN automatic-version-macros  # DO NOT REMOVE THIS LINE!
-# Version from node-v24.22.3/src/node_version.h
+# Version from node-v24.24.0/src/node_version.h
 %global node_soversion 137
 
-# Version from node-v24.22.3/deps/ada/ada.h
+# Version from node-v24.24.0/deps/ada/ada.h
 %nodejs_define_version ada 4.0.0
-# Version from node-v24.22.3/deps/brotli/c/common/version.h
+# Version from node-v24.24.0/deps/brotli/c/common/version.h
 %nodejs_define_version brotli 1.2.1
-# Version from node-v24.22.3/deps/cares/include/ares_version.h
+# Version from node-v24.24.0/deps/cares/include/ares_version.h
 %nodejs_define_version c_ares 1.34.9
-# Version from node-v24.22.3/deps/histogram/include/hdr/hdr_histogram_version.h
-%nodejs_define_version histogram 0.11.10
-# Version from node-v24.22.3/tools/icu/current_ver.dep
+# Version from node-v24.24.0/deps/histogram/include/hdr/hdr_histogram_version.h
+%nodejs_define_version histogram 0.12.0
+# Version from node-v24.24.0/tools/icu/current_ver.dep
 %nodejs_define_version icu 78.3 -p
-# Version from node-v24.22.3/deps/uv/include/uv/version.h
+# Version from node-v24.24.0/deps/uv/include/uv/version.h
 %nodejs_define_version libuv 1.52.1
-# Version from node-v24.22.3/deps/llhttp/include/llhttp.h
-%nodejs_define_version llhttp 9.4.4
-# Version from node-v24.22.3/deps/merve/merve.h
+# Version from node-v24.24.0/deps/llhttp/include/llhttp.h
+%nodejs_define_version llhttp 9.5.0
+# Version from node-v24.24.0/deps/merve/merve.h
 %nodejs_define_version merve 1.2.2
-# Version from node-v24.22.3/deps/nghttp2/lib/includes/nghttp2/nghttp2ver.h
-%nodejs_define_version nghttp2 1.70.0
-# Version from node-v24.22.3/deps/ngtcp2/nghttp3/lib/includes/nghttp3/version.h
-%nodejs_define_version nghttp3 1.18.0
-# Version from node-v24.22.3/deps/ngtcp2/ngtcp2/lib/includes/ngtcp2/version.h
-%nodejs_define_version ngtcp2 1.25.0
-# Version from node-v24.22.3/deps/minimatch/package.json
+# Version from node-v24.24.0/deps/nghttp2/lib/includes/nghttp2/nghttp2ver.h
+%nodejs_define_version nghttp2 1.71.0
+# Version from node-v24.24.0/deps/ngtcp2/nghttp3/lib/includes/nghttp3/version.h
+%nodejs_define_version nghttp3 1.19.0
+# Version from node-v24.24.0/deps/ngtcp2/ngtcp2/lib/includes/ngtcp2/version.h
+%nodejs_define_version ngtcp2 1.26.0
+# Version from node-v24.24.0/deps/minimatch/package.json
 %nodejs_define_version nodejs-minimatch 10.2.6
-# Version from node-v24.22.3/lib/punycode.js
+# Version from node-v24.24.0/lib/punycode.js
 %nodejs_define_version nodejs-punycode 2.1.0
-# Version from node-v24.22.3/deps/undici/src/package.json
-%nodejs_define_version nodejs-undici 7.30.2
-# Version from node-v24.22.3/deps/npm/package.json
-%nodejs_define_version npm 2:11.19.1-%{nodejs_subpackage_release}
-# Version from node-v24.22.3/deps/sqlite/sqlite3.h
+# Version from node-v24.24.0/deps/undici/src/package.json
+%nodejs_define_version nodejs-undici 7.30.4
+# Version from node-v24.24.0/deps/npm/package.json
+%nodejs_define_version npm 2:11.21.3-%{nodejs_subpackage_release}
+# Version from node-v24.24.0/deps/sqlite/sqlite3.h
 %nodejs_define_version sqlite 3.54.1
-# Version from node-v24.22.3/deps/uvwasi/include/uvwasi.h
+# Version from node-v24.24.0/deps/uvwasi/include/uvwasi.h
 %nodejs_define_version uvwasi 0.0.23
-# Version from node-v24.22.3/deps/v8/include/v8-version.h
+# Version from node-v24.24.0/deps/v8/include/v8-version.h
 %nodejs_define_version v8 3:13.6.233.17-%{nodejs_subpackage_release} -p
-# Version from node-v24.22.3/deps/zlib/zlib.h
-%nodejs_define_version zlib 1.3.2.1-motley
+# Version from node-v24.24.0/deps/zlib/zlib.h
+%nodejs_define_version zlib 1.4
 # END automatic-version-macros  # DO NOT REMOVE THIS LINE!
 
 # === Conditional build – global options
@@ -186,15 +186,11 @@ Source101:      nodejs.srpm.macros
 %patchlist
 0001-Remove-unused-OpenSSL-config.patch
 0002-Disable-FIPS-options.patch
-# https://github.com/nodejs/node/issues/66894
-0001-fix-build-with-shared-brotli.patch
+
 # CVE-2026-102276, CVE-2026-102277, CVE-2026-102278 - brace-expansion 5.0.9 -> 5.0.12 (core minimatch inlined bundle + npm copy)
 0001-deps-update-brace-expansion-to-5.0.12.patch
-0001-npm-update-brace-expansion-to-5.0.12.patch
-# CVE-2026-101911 - ip-address 10.5.0 -> 10.7.4 (npm bundled dep)
-0001-npm-update-ip-address-to-10.7.4.patch
-# undici CVE fixes for the copy bundled in npm
-0001-npm-update-undici-to-6.29.1.patch
+
+
 
 remove-emudhra-certificates.patch
 %description
@@ -697,6 +693,15 @@ bash '%{SOURCE10}' "${RPM_BUILD_ROOT}%{_bindir}/node-%{node_version_major}" test
 
 %changelog
 ## START: Generated by rpmautospec
+* Wed Dec 09 2026 Kanishk Bansal <kbkanishk975@gmail.com> - 1:24.24.0-1
+- fix(nodejs24): upgrade to 24.24.0 to address CVE-2026-123873,
+  CVE-2026-143884, CVE-2026-143936, CVE-2026-143937, CVE-2026-143938,
+  CVE-2026-143940, CVE-2026-143941, CVE-2026-143942, CVE-2026-143943,
+  CVE-2026-143947, CVE-2026-143948, CVE-2026-143949, CVE-2026-144275,
+  CVE-2026-144276, CVE-2026-144277, CVE-2026-144283, CVE-2026-129981,
+  CVE-2026-132045, CVE-2026-133890, CVE-2026-135194, CVE-2026-137980,
+  CVE-2026-137987, CVE-2026-139823, CVE-2026-139829, CVE-2026-139839
+
 * Fri Dec 04 2026 Thien Trung Vuong <tvuong@microsoft.com> - 1:24.22.3-2
 - chore(nodejs24): sync the Fedora f43 spec
 

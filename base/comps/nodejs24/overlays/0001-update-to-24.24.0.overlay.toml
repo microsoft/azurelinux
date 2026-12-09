@@ -1,0 +1,119 @@
+# Fedora f43/f44 still package nodejs24 24.22.3. Update the f43 spec to the upstream 24.24.0
+# security release (24.23.0 in between is a semver-minor release) for these CVE fixes:
+# Node.js core: CVE-2026-123873, CVE-2026-143884, CVE-2026-143936, CVE-2026-143937,
+# CVE-2026-143938, CVE-2026-143940, CVE-2026-143941, CVE-2026-143942, CVE-2026-143943,
+# CVE-2026-143947, CVE-2026-143948, CVE-2026-143949, CVE-2026-144275, CVE-2026-144276,
+# CVE-2026-144277, CVE-2026-144283
+# Bundled undici 7.30.2 -> 7.30.4: CVE-2026-129981, CVE-2026-132045, CVE-2026-133890,
+# CVE-2026-135194, CVE-2026-137980, CVE-2026-137987, CVE-2026-139823, CVE-2026-139829,
+# CVE-2026-139839
+# The bundled version macros below are the output of Fedora's packaging/fill-versions.sh
+# on the 24.24.0 tarball; only the changed values are replaced.
+# Remove this overlay once the imported Fedora spec packages 24.24.0 or newer.
+
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update to upstream 24.24.0"
+type = "spec-update-tag"
+tag = "Version"
+value = "24.24.0"
+
+[[overlays]]
+description = "Point the generated version macro comments at the 24.24.0 source tree"
+type = "spec-search-replace"
+regex = '^# Version from node-v24\.22\.3/'
+replacement = '# Version from node-v24.24.0/'
+
+[[overlays]]
+description = "Bundled histogram is 0.12.0 in 24.24.0"
+type = "spec-search-replace"
+regex = '^%nodejs_define_version histogram 0\.11\.10$'
+replacement = '%nodejs_define_version histogram 0.12.0'
+
+[[overlays]]
+description = "Bundled llhttp is 9.5.0 in 24.24.0"
+type = "spec-search-replace"
+regex = '^%nodejs_define_version llhttp 9\.4\.4$'
+replacement = '%nodejs_define_version llhttp 9.5.0'
+
+[[overlays]]
+description = "Bundled nghttp2 is 1.71.0 in 24.24.0"
+type = "spec-search-replace"
+regex = '^%nodejs_define_version nghttp2 1\.70\.0$'
+replacement = '%nodejs_define_version nghttp2 1.71.0'
+
+[[overlays]]
+description = "Bundled nghttp3 is 1.19.0 in 24.24.0"
+type = "spec-search-replace"
+regex = '^%nodejs_define_version nghttp3 1\.18\.0$'
+replacement = '%nodejs_define_version nghttp3 1.19.0'
+
+[[overlays]]
+description = "Bundled ngtcp2 is 1.26.0 in 24.24.0"
+type = "spec-search-replace"
+regex = '^%nodejs_define_version ngtcp2 1\.25\.0$'
+replacement = '%nodejs_define_version ngtcp2 1.26.0'
+
+[[overlays]]
+description = "Bundled undici is 7.30.4 in 24.24.0"
+type = "spec-search-replace"
+regex = '^%nodejs_define_version nodejs-undici 7\.30\.2$'
+replacement = '%nodejs_define_version nodejs-undici 7.30.4'
+
+[[overlays]]
+description = "Bundled npm is 11.21.3 in 24.24.0"
+type = "spec-search-replace"
+regex = '^%nodejs_define_version npm 2:11\.19\.1-%\{nodejs_subpackage_release\}$'
+replacement = '%nodejs_define_version npm 2:11.21.3-%{nodejs_subpackage_release}'
+
+[[overlays]]
+description = "Bundled zlib is 1.4 in 24.24.0"
+type = "spec-search-replace"
+regex = '^%nodejs_define_version zlib 1\.3\.2\.1-motley$'
+replacement = '%nodejs_define_version zlib 1.4'
+
+# 24.23.0 includes the upstream fix (57b48eb8a8, nodejs/node#66895).
+[[overlays]]
+description = "Drop the shared brotli build fix, upstream since 24.23.0"
+type = "patch-remove"
+file = "0001-fix-build-with-shared-brotli.patch"
+
+[[overlays]]
+description = "Drop the comment of the removed shared brotli patch"
+type = "spec-search-replace"
+regex = '^# https://github\.com/nodejs/node/issues/66894$'
+
+# npm 11.21.3 bundles brace-expansion 5.0.12, ip-address 10.7.5 and undici 6.29.1.
+[[overlays]]
+description = "Drop the npm brace-expansion 5.0.12 update, included in npm 11.21.3"
+type = "patch-remove"
+file = "0001-npm-update-brace-expansion-to-5.0.12.patch"
+
+[[overlays]]
+description = "Drop the npm ip-address 10.7.4 update, npm 11.21.3 bundles 10.7.5"
+type = "patch-remove"
+file = "0001-npm-update-ip-address-to-10.7.4.patch"
+
+[[overlays]]
+description = "Drop the comment of the removed npm ip-address patch"
+type = "spec-search-replace"
+regex = '^# CVE-2026-101911 - ip-address 10\.5\.0 -> 10\.7\.4 \(npm bundled dep\)$'
+
+[[overlays]]
+description = "Drop the npm undici 6.29.1 update, included in npm 11.21.3"
+type = "patch-remove"
+file = "0001-npm-update-undici-to-6.29.1.patch"
+
+[[overlays]]
+description = "Drop the comment of the removed npm undici patch"
+type = "spec-search-replace"
+regex = '^# undici CVE fixes for the copy bundled in npm$'
+
+[[overlays]]
+description = "Remove the obsolete 24.22.3 source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(node-v24\.22\.3-stripped\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'
