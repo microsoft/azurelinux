@@ -2,7 +2,7 @@
 ## (rpmautospec version 0.8.3)
 ## RPMAUTOSPEC: autorelease, autochangelog
 %define autorelease(e:s:pb:n) %{?-p:0.}%{lua:
-    release_number = 2;
+    release_number = 3;
     base_release_number = tonumber(rpm.expand("%{?-b*}%{!?-b:1}"));
     print(release_number + base_release_number - 1);
 }%{?-e:.%{-e*}}%{?-s:.%{-s*}}%{!?-n:%{?dist}}
@@ -11,17 +11,17 @@
 # This spec file has been modified by azldev to include build configuration overlays.
 # Do not edit manually; changes may be overwritten.
 
+# Build documentation by default (use `rpmbuild --without docs` to override it).
+# This is used by Coverity. Coverity injects custom compiler warnings, but
+# any warning during WebKit docs build is fatal!
+%bcond_without docs
+
 ## NOTE: Lots of files in various subdirectories have the same name (such as
 ## "LICENSE") so this short macro allows us to distinguish them by using their
 ## directory names (from the source tree) as prefixes for the files.
 %global add_to_license_files() \
         mkdir -p _license_files ; \
         cp -p %1 _license_files/$(echo '%1' | sed -e 's!/!.!g')
-
-# Build documentation by default (use `rpmbuild --without docs` to override it).
-# This is used by Coverity. Coverity injects custom compiler warnings, but
-# any warning during WebKit docs build is fatal!
-%bcond_without docs
 
 # Clang is preferred: https://skia.org/docs/user/build/#supported-and-preferred-compilers
 %global toolchain clang
@@ -31,8 +31,38 @@
 %global _lto_cflags %{nil}
 %endif
 
+# Filter out provides for private libraries
+%global __provides_exclude_from ^(%{_libdir}/webkit2gtk-4\\.1/.*\\.so|%{_libdir}/webkitgtk-6\\.0/.*\\.so)$
+
+# Increase the DIE limit so our debuginfo packages can be size-optimized.
+# This previously decreased the size for x86_64 from ~5G to ~1.1G, but as of
+# 2022 it's more like 850 MB -> 675 MB. This requires lots of RAM on the
+# builders, so only do this for x86_64 and aarch64 to avoid overwhelming
+# builders with less RAM.
+# https://bugzilla.redhat.com/show_bug.cgi?id=1456261
+%global _dwz_max_die_limit_x86_64 250000000
+%global _dwz_max_die_limit_aarch64 250000000
+
+# Require 32 GB of RAM per vCPU for debuginfo processing. 16 GB is not enough.
+%global _find_debuginfo_opts %limit_build -m 32768
+
+# Reduce debuginfo verbosity 32-bit builds to reduce memory consumption even more.
+# https://bugs.webkit.org/show_bug.cgi?id=140176
+# https://lists.fedoraproject.org/archives/list/devel@lists.fedoraproject.org/thread/I6IVNA52TXTBRQLKW45CJ5K4RA4WNGMI/
+%ifarch %{ix86}
+%global optflags %(echo %{optflags} | sed 's/-g /-g1 /')
+%endif
+
+# JIT is broken on ARM systems with new ARMv8.5 BTI extension at the moment
+# Cf. https://bugzilla.redhat.com/show_bug.cgi?id=2130009
+# Cf. https://bugs.webkit.org/show_bug.cgi?id=245697
+# Disable BTI until this is fixed upstream.
+%ifarch aarch64
+%global optflags %(echo %{optflags} | sed 's/-mbranch-protection=standard /-mbranch-protection=pac-ret /')
+%endif
+
 Name:           webkitgtk
-Version:        2.54.2
+Version:        2.54.3
 Release:        %autorelease
 Summary:        GTK web content engine library
 
@@ -45,11 +75,11 @@ Summary:        GTK web content engine library
 # Source/JavaScriptCore/disassembler/zydis/* is MIT
 # Source/JavaScriptCore/runtime/JSDateMath.h is MPL 1.1/GPL 2.0/LGPL 2.1
 # Source/JavaScriptCore/runtime/MathCommon.cpp is SunPro
-# Source/JavaScriptCore/ucd/CaseFolding.txt is Unicode-TOU
+# Source/JavaScriptCore/ucd/CaseFolding.txt is Unicode-TOU, which is unapproved, but the only copyrightable part is the comment at the top of the file, so seems safe to omit it
 # Source/ThirdParty/ANGLE/include/CL/cl_d3d10.h is Apache-2.0
 # Source/ThirdParty/ANGLE/include/GLES/gl.h is MIT-Khronos (not on list see https://github.com/spdx/license-list-XML/issues/2017)
 # Source/ThirdParty/ANGLE/src/compiler/preprocessor/preprocessor_tab_autogen.cpp is GPL-3.0-or-later WITH Bison-exception-2.2
-# Source/ThirdParty/ANGLE/tools/flex-bison/third_party/m4sugar/m4sugar.m4 is GPL-3.0-only WITH Autoconf-exception-3.0
+# Source/ThirdParty/ANGLE/tools/flex-bison/third_party/m4sugar/m4sugar.m4 is GPL-3.0-or-later WITH Autoconf-exception-3.0
 # Source/ThirdParty/pdfjs/web/images/annotation-paperclip.svg is MPL-2.0i
 # Source/ThirdParty/pdfjs/web/standard_fonts/LICENSE_LIBERATION is OFL-1.1
 # Source/ThirdParty/xdgmime/ is AFL-2.0 OR GPL-2.0-or-later
@@ -61,18 +91,25 @@ Summary:        GTK web content engine library
 # Source/WTF/icu/LICENSE is ICU
 # Source/WTF/wtf/Markable.h is BSL-1.0
 # The license tag and above comment is up to date as of WebKitGTK 2.42.2.
-License:        LGPL-2.1-only AND BSD-2-Clause AND BSD-3-Clause AND ISC AND bzip2-1.0.6 AND NCSA AND MIT AND GPL-2.0-only AND MPL-1.1 AND SunPro AND Unicode-TOU AND Apache-2.0 AND GPL-3.0-or-later WITH Bison-exception-2.2 AND GPL-3.0-only WITH Autoconf-exception-3.0 AND MPL-2.0 AND OFL-1.1 AND (AFL-2.0 OR GPL-2.0-or-later) AND BSD-Source-Code AND BSD-2-Clause-Views AND LGPL-2.1-or-later AND (NCSA OR MIT) AND Apache-2.0 WITH LLVM-exception AND ICU AND BSL-1.0
+License:        LGPL-2.1-only AND BSD-2-Clause AND BSD-3-Clause AND ISC AND bzip2-1.0.6 AND NCSA AND MIT AND GPL-2.0-only AND MPL-1.1 AND SunPro AND Apache-2.0 AND GPL-3.0-or-later WITH Bison-exception-2.2 AND GPL-3.0-or-later WITH Autoconf-exception-3.0 AND MPL-2.0 AND OFL-1.1 AND (AFL-2.0 OR GPL-2.0-or-later) AND BSD-Source-Code AND BSD-2-Clause-Views AND LGPL-2.1-or-later AND (NCSA OR MIT) AND Apache-2.0 WITH LLVM-exception AND ICU AND BSL-1.0
 URL:            https://www.webkitgtk.org/
 Source0:        https://webkitgtk.org/releases/webkitgtk-%{version}.tar.xz
 Source1:        https://webkitgtk.org/releases/webkitgtk-%{version}.tar.xz.asc
 # Use the keys from https://webkitgtk.org/verifying.html
-# $ gpg --import aperez.key carlosgc.key
-# $ gpg --export --export-options export-minimal 013A0127AC9C65B34FFA62526C1009B693975393 5AA3BC334FD7E3369E7C77B291C559DBE4C9123B > webkitgtk-keys.gpg
+# Refreshed from keyservers (same keys, newer signatures):
+#   sq --home=none network keyserver search 013A0127AC9C65B34FFA62526C1009B693975393 5AA3BC334FD7E3369E7C77B291C559DBE4C9123B --output webkitgtk-keys.gpg --overwrite
 Source2:        webkitgtk-keys.gpg
+
+# backport https://github.com/WebKit/WebKit/commit/b3aa62a to fix build errors
+Patch:          0001-gtk-WebKitWebViewBase.cpp-3849-23-error-no-viable-ov.patch
+
+# CMake: add missing ordering information to fix a potential race condition that
+#   can lead to build failures due to unresolvable #include's  
+Patch:          0001-cmake-resolve-race-condition-between-source-generati.patch
 
 # https://bugs.webkit.org/show_bug.cgi?id=312677
 Patch:          skia-s390x.patch
-Patch1: webkitgtk-optional-gstreamer-mpegts.patch
+Patch3: webkitgtk-optional-gstreamer-mpegts.patch
 
 BuildRequires:  bison
 BuildRequires:  bubblewrap
@@ -83,7 +120,7 @@ BuildRequires:  flite-devel
 BuildRequires:  gettext
 BuildRequires:  gi-docgen
 BuildRequires:  git
-BuildRequires:  gnupg2
+BuildRequires:  openpgpverify
 BuildRequires:  gperf
 BuildRequires:  hyphen-devel
 BuildRequires:  libatomic
@@ -142,9 +179,6 @@ BuildRequires:  pkgconfig(wayland-egl)
 BuildRequires:  pkgconfig(wayland-protocols)
 BuildRequires:  pkgconfig(wayland-server)
 BuildRequires:  pkgconfig(xt)
-
-# Filter out provides for private libraries
-%global __provides_exclude_from ^(%{_libdir}/webkit2gtk-4\\.0/.*\\.so|%{_libdir}/webkit2gtk-4\\.1/.*\\.so|%{_libdir}/webkitgtk-6\\.0/.*\\.so)$
 
 %description
 WebKitGTK is the port of the WebKit web rendering engine to the
@@ -284,39 +318,13 @@ The javascriptcoregtk4.1-devel package contains libraries, build data, and heade
 files for developing applications that use JavaScript engine from webkit2gtk-4.1.
 
 %prep
-%{gpgverify} --keyring='%{SOURCE2}' --signature='%{SOURCE1}' --data='%{SOURCE0}'
+%{openpgpverify} --keyring='%{SOURCE2}' --signature='%{SOURCE1}' --data='%{SOURCE0}'
 %autosetup -p1 -n webkitgtk-%{version}
 
 %build
-# Increase the DIE limit so our debuginfo packages can be size-optimized.
-# This previously decreased the size for x86_64 from ~5G to ~1.1G, but as of
-# 2022 it's more like 850 MB -> 675 MB. This requires lots of RAM on the
-# builders, so only do this for x86_64 and aarch64 to avoid overwhelming
-# builders with less RAM.
-# https://bugzilla.redhat.com/show_bug.cgi?id=1456261
-%global _dwz_max_die_limit_x86_64 250000000
-%global _dwz_max_die_limit_aarch64 250000000
-
-# Require 32 GB of RAM per vCPU for debuginfo processing. 16 GB is not enough.
-%global _find_debuginfo_opts %limit_build -m 32768
-
-# Reduce debuginfo verbosity 32-bit builds to reduce memory consumption even more.
-# https://bugs.webkit.org/show_bug.cgi?id=140176
-# https://lists.fedoraproject.org/archives/list/devel@lists.fedoraproject.org/thread/I6IVNA52TXTBRQLKW45CJ5K4RA4WNGMI/
-%ifarch %{ix86}
-%global optflags %(echo %{optflags} | sed 's/-g /-g1 /')
-%endif
-
-# JIT is broken on ARM systems with new ARMv8.5 BTI extension at the moment
-# Cf. https://bugzilla.redhat.com/show_bug.cgi?id=2130009
-# Cf. https://bugs.webkit.org/show_bug.cgi?id=245697
-# Disable BTI until this is fixed upstream.
-%ifarch aarch64
-%global optflags %(echo %{optflags} | sed 's/-mbranch-protection=standard /-mbranch-protection=pac-ret /')
-%endif
-
-%define _vpath_builddir %{_vendor}-%{_target_os}-build/webkitgtk-6.0
-%cmake \
+mkdir webkitgtk-6.0
+pushd webkitgtk-6.0
+%cmake -S .. \
   -DUSE_AVIF=OFF \
   -GNinja \
   -DPORT=GTK \
@@ -327,9 +335,11 @@ files for developing applications that use JavaScript engine from webkit2gtk-4.1
   -DENABLE_DOCUMENTATION=OFF \
 %endif
   %{nil}
+popd
 
-%define _vpath_builddir %{_vendor}-%{_target_os}-build/webkit2gtk-4.1
-%cmake \
+mkdir webkit2gtk-4.1
+pushd webkit2gtk-4.1
+%cmake -S .. \
   -DUSE_AVIF=OFF \
   -GNinja \
   -DPORT=GTK \
@@ -341,21 +351,26 @@ files for developing applications that use JavaScript engine from webkit2gtk-4.1
   -DENABLE_DOCUMENTATION=OFF \
 %endif
   %{nil}
+popd
 
-%define _vpath_builddir %{_vendor}-%{_target_os}-build/webkitgtk-6.0
+pushd webkitgtk-6.0
 export NINJA_STATUS="[1/2][%f/%t %es] "
 %cmake_build %limit_build -m 3072
+popd
 
-%define _vpath_builddir %{_vendor}-%{_target_os}-build/webkit2gtk-4.1
+pushd webkit2gtk-4.1
 export NINJA_STATUS="[2/2][%f/%t %es] "
 %cmake_build %limit_build -m 3072
+popd
 
 %install
-%define _vpath_builddir %{_vendor}-%{_target_os}-build/webkitgtk-6.0
+pushd webkitgtk-6.0
 %cmake_install
+popd
 
-%define _vpath_builddir %{_vendor}-%{_target_os}-build/webkit2gtk-4.1
+pushd webkit2gtk-4.1
 %cmake_install
+popd
 
 %find_lang WebKitGTK-6.0
 %find_lang WebKitGTK-4.1
@@ -473,20 +488,26 @@ export NINJA_STATUS="[2/2][%f/%t %es] "
 
 %changelog
 ## START: Generated by rpmautospec
-* Mon Nov 09 2026 Chris Co <chrco@microsoft.com> - 2.54.2-2
-- fix(webkitgtk): update to Fedora 43 stable 2.54.2
+* Wed Dec 09 2026 Kanishk Bansal <kanbansal@microsoft.com> - 2.54.3-3
+- fix(webkitgtk): upgrade to 2.54.3 to address CVE-2026-135055
+
+* Sun Nov 22 2026 Fabio Valentini <decathorpe@gmail.com> - 2.54.3-2
+- Backport upstream change to fix builds with older GCC
+
+* Sun Nov 22 2026 Fabio Valentini <decathorpe@gmail.com> - 2.54.3-1
+- Update to 2.54.3
+
+* Sun Nov 22 2026 Jakub Jelen <jjelen@redhat.com> - 2.54.2-5
+- Verify source signatures with openpgpverify
+
+* Sun Nov 22 2026 Jakub Jelen <jjelen@redhat.com> - 2.54.2-4
+- Update the upstream signing key
 
 * Fri Oct 23 2026 Fabio Valentini <decathorpe@gmail.com> - 2.54.2-1
 - Update to 2.54.2
 
 * Fri Oct 02 2026 Michael Catanzaro <mcatanzaro@gnome.org> - 2.54.1-1
 - Update to 2.54.1
-
-* Thu Oct 15 2026 Binu Jose Philip <binujp@gmail.com> - 2.54.0-4
-- fix(webkitgtk): require MPEG-TS only when enabled
-
-* Mon Oct 05 2026 Dan Streetman <ddstreet@ieee.org> - 2.54.0-3
-- chore: update 'lock' files and render changed components
 
 * Mon Sep 21 2026 Michael Catanzaro <mcatanzaro@gnome.org> - 2.54.0-2
 - Add patch to fix Eclipse
@@ -497,7 +518,7 @@ export NINJA_STATUS="[2/2][%f/%t %es] "
 * Thu Jul 09 2026 Michael Catanzaro <mcatanzaro@gnome.org> - 2.52.5-1
 - Update to 2.52.5
 
-* Wed Jun 03 2026 Michael Catanzaro <mcatanzaro@gnome.org> - 2.52.4-1
+* Tue Jun 02 2026 Michael Catanzaro <mcatanzaro@gnome.org> - 2.52.4-1
 - Update to 2.52.4
 
 * Fri Apr 17 2026 Michael Catanzaro <mcatanzaro@gnome.org> - 2.52.3-1
@@ -506,38 +527,53 @@ export NINJA_STATUS="[2/2][%f/%t %es] "
 * Sat Mar 28 2026 Michael Catanzaro <mcatanzaro@gnome.org> - 2.52.1-1
 - Update to 2.52.1
 
+* Wed Mar 25 2026 Jan Grulich <jgrulich@redhat.com> - 2.52.0-4
+- Add configuration for release-monitoring
+
+* Tue Mar 24 2026 Michael Catanzaro <mcatanzaro@gnome.org> - 2.52.0-3
+- Remove Unicode-TOU from license list
+
+* Tue Mar 24 2026 Michael Catanzaro <mcatanzaro@gnome.org> - 2.52.0-2
+- Correct license of m4sugar.m4
+
 * Sat Mar 21 2026 Michael Catanzaro <mcatanzaro@gnome.org> - 2.52.0-1
 - Update to 2.52.0
 
-* Wed Aug 19 2026 reuben olinsky <reubeno@users.noreply.github.com> - 2.50.5-7
-- build: mass rebuild auto-bumpable components
+* Fri Mar 06 2026 Michael Catanzaro <mcatanzaro@gnome.org> - 2.51.93-1
+- Update to 2.51.93
 
-* Wed Aug 19 2026 reuben olinsky <reubeno@users.noreply.github.com> - 2.50.5-6
-- build: mass rebuild auto-bumpable components
+* Sun Mar 01 2026 Michael Catanzaro <mcatanzaro@gnome.org> - 2.51.92-1
+- Update to 2.51.92
 
-* Sun May 24 2026 Chris Co <chrco@microsoft.com> - 2.50.5-5
-- fix(webkitgtk): drop vestigial gstreamer-plugins-bad BR
+* Sat Feb 07 2026 Michael Catanzaro <mcatanzaro@gnome.org> - 2.51.91-1
+- Update to 2.51.91
 
-* Thu May 21 2026 Chris Co <chrco@microsoft.com> - 2.50.5-4
-- fix(webkitgtk): remove Recommends on gstreamer1-plugins-bad-free
+* Sat Jan 24 2026 Michael Catanzaro <mcatanzaro@gnome.org> - 2.51.90-2
+- Fix build
 
-* Mon May 18 2026 Binu Jose Philip <binujp@gmail.com> - 2.50.5-3
-- fix(webkitgtk): disable libavif dependency
+* Fri Jan 23 2026 Michael Catanzaro <mcatanzaro@gnome.org> - 2.51.90-1
+- Update to WebKitGTK 2.51.90
 
-* Thu Apr 30 2026 Daniel McIlvaney <damcilva@microsoft.com> - 2.50.5-2
-- feat: introduce deterministic commit resolution via Azure Linux lock file
+* Sat Jan 17 2026 Fedora Release Engineering <releng@fedoraproject.org> - 2.51.4-3
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_44_Mass_Rebuild
 
-* Tue Feb 10 2026 Michael Catanzaro <mcatanzaro@gnome.org> - 2.50.5-1
-- Update to 2.50.5
+* Fri Dec 19 2025 Tomas Popela <tpopela@redhat.com> - 2.51.4-1
+- Update to 2.51.4
 
-* Tue Dec 16 2025 Tomas Popela <tpopela@redhat.com> - 2.50.4-1
-- Update to 2.50.4
+* Thu Dec 11 2025 Michael Catanzaro <mcatanzaro@redhat.com> - 2.51.3-1
+- Update to 2.51.3
 
-* Thu Dec 04 2025 Michael Catanzaro <mcatanzaro@redhat.com> - 2.50.3-1
-- Update to 2.50.3
+* Tue Nov 25 2025 Michael Catanzaro <mcatanzaro@redhat.com> - 2.51.2-2
+- Add patch to fix frequent CSS crashes
 
-* Fri Nov 21 2025 Michael Catanzaro <mcatanzaro@redhat.com> - 2.50.2-1
-- Update to 2.50.2
+* Tue Nov 25 2025 Michael Catanzaro <mcatanzaro@redhat.com> - 2.51.2-1
+- Update to 2.51.2
+
+* Fri Nov 07 2025 Michael Catanzaro <mcatanzaro@redhat.com> - 2.51.1-2
+- Use pushd/popd instead of overriding _vpath_builddir
+
+* Wed Nov 05 2025 Michael Catanzaro <mcatanzaro@redhat.com> - 2.51.1-1
+- Update to WebKitGTK 2.51.1
 
 * Fri Oct 10 2025 Michael Catanzaro <mcatanzaro@redhat.com> - 2.50.1-1
 - Update to 2.50.1
