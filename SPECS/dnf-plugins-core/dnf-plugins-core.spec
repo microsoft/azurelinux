@@ -9,12 +9,13 @@
 Summary:        Core Plugins for DNF
 Name:           dnf-plugins-core
 Version:        4.0.24
-Release:        3%{?dist}
+Release:        4%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 URL:            https://github.com/rpm-software-management/dnf-plugins-core
 Source0:        %{url}/archive/%{version}/%{name}-%{version}.tar.gz#/%{name}-%{version}.tar.gz
+Patch0:         post-transaction-actions-use-ConfigParser-substitute.patch
 
 BuildArch:      noarch
 
@@ -200,7 +201,7 @@ versions of those packages. This allows you to e.g. protect packages from being
 updated by newer versions.
 
 %prep
-%autosetup
+%autosetup -p1
 mkdir build-py3
 
 %build
@@ -411,6 +412,9 @@ python3 -m unittest discover -t . -s tests/
 %endif
 
 %changelog
+* Sat Dec 05 2026 IzanVil <256081782+IzanVil@users.noreply.github.com> - 4.0.24-4
+- Backport upstream fix for post-transaction-actions failing with libdnf 0.73 (commit 8790cb3)
+
 * Mon May 22 2023 Olivia Crain <oliviacrain@microsoft.com> - 4.0.24-3
 - Fix tests by replacing nose with built-in unittests runner, per upstream recommendation
 
