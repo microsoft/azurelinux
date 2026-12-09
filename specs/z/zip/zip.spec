@@ -4,7 +4,7 @@
 Summary: A file compression and packaging utility compatible with PKZIP
 Name: zip
 Version: 3.0
-Release: 48%{?dist}
+Release: 49%{?dist}
 License: Info-ZIP
 Source: http://downloads.sourceforge.net/infozip/zip30.tar.gz
 URL: http://www.info-zip.org/Zip.html
@@ -22,11 +22,11 @@ Patch6: zipnote.patch
 Patch7: zip-gnu89-build.patch
 Patch8: buffer_overflow.patch
 Patch9: zip-3.0-man-strip-extra.patch
+Patch10: CVE-2018-13410.patch
 BuildRequires: make
 BuildRequires: bzip2-devel, gcc
 Requires: unzip
 
-Patch10: CVE-2018-13410.patch
 %description
 The zip program is a compression and file packaging utility.  Zip is
 analogous to a combination of the UNIX tar and compress commands and
