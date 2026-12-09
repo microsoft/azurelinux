@@ -3,15 +3,15 @@
 [components.nginx]
 spec = { type = "upstream", upstream-commit = "6ebadb853abcd63dcd144ee6068757317ac0639c" }
 
-# Remove these downloads together with the version overlay once Fedora catches up.
+# Source inputs for the disposable reviewer test.
 [[components.nginx.source-files]]
-filename = "nginx-1.30.8.tar.gz"
-hash = "f867314ada32e717b949930859656c48a72dc6657aec598db58af2f98a40e1c1"
+filename = "nginx-1.31.10.tar.gz"
+hash = "a9b690957fca84abdae8a9b52d66b1bb459282d7f01fe4b94b498ed8e977bdb3"
 hash-type = "SHA256"
-origin = { type = "download", uri = "https://nginx.org/download/nginx-1.30.8.tar.gz" }
+origin = { type = "download", uri = "https://nginx.org/download/nginx-1.31.10.tar.gz" }
 
 [[components.nginx.source-files]]
-filename = "nginx-1.30.8.tar.gz.asc"
-hash = "70fcf719f447b549d434a152eaa9c85b3dab2f4d737b55a6d04edcdad48b4825"
+filename = "nginx-1.31.10.tar.gz.asc"
+hash = "177b9c9738b58cbf2be357b3976d77fc3be3aa93e4dae01fd59b531a0c37e234"
 hash-type = "SHA256"
-origin = { type = "download", uri = "https://nginx.org/download/nginx-1.30.8.tar.gz.asc" }
+origin = { type = "download", uri = "https://nginx.org/download/nginx-1.31.10.tar.gz.asc" }

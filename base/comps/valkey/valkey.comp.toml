@@ -1,4 +1,3 @@
-# Pin to Fedora f43's native 8.1.12 packaging, including CVE-2026-130822.
-# https://src.fedoraproject.org/rpms/valkey/c/83532a81bc79338ea6233bb5df00a3996301614e
+# https://src.fedoraproject.org/rpms/valkey/c/5419d6c3636a19de6146870bcb1be74c6224546e
 [components.valkey]
-spec = { type = "upstream", upstream-distro = { name = "fedora", version = "43" }, upstream-commit = "83532a81bc79338ea6233bb5df00a3996301614e" }
+spec = { type = "upstream", upstream-distro = { name = "fedora", version = "44" }, upstream-commit = "5419d6c3636a19de6146870bcb1be74c6224546e" }

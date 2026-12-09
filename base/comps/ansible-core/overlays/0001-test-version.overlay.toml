@@ -1,0 +1,15 @@
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Select the version for the disposable reviewer test"
+type = "spec-update-tag"
+tag = "Version"
+value = "2.18.20"
+
+[[overlays]]
+description = "Remove superseded archive checksums"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(ansible-(?:core|documentation)-.*(?:\r?\n|$)'

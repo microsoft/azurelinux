@@ -1,15 +1,22 @@
 [metadata]
 category = "azl-temp-workaround"
-upstream-status = "upstreamable"
+upstream-status = "inapplicable"
 
 [[overlays]]
-description = "Update to nginx 1.30.8 for upstream security fixes until Fedora updates its stable package; see https://nginx.org/en/CHANGES-1.30"
+description = "Select the version for the disposable reviewer test"
 type = "spec-update-tag"
 tag = "Version"
-value = "1.30.8"
+value = "1.31.10"
 
 [[overlays]]
 description = "Remove obsolete nginx 1.30.6 source and signature checksums"
 type = "file-search-replace"
 file = "sources"
 regex = '(?m)^SHA512 \(nginx-1\.30\.6\.tar\.gz(?:\.asc)?\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Refresh PID-file patch context without changing patch behavior"
+type = "file-search-replace"
+file = "0002-fix-PIDFile-handling.patch"
+regex = '(?m)^@@ -360,8 \+367,19 @@ main\(int argc, char \*const \*argv\)\n \n #endif\n \n'
+replacement = "@@ -379,8 +386,19 @@ main(int argc, char *const *argv)\n     }\n #endif\n \n"
