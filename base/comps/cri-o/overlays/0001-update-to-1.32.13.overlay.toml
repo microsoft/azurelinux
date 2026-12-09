@@ -1,0 +1,26 @@
+# Fedora f43/f44 still package cri-o 1.32.0. Update the f43 spec to the upstream 1.32.13 patch
+# release (release-1.32 branch, bug and security fixes only) for these CVE fixes:
+# CVE-2022-2879, CVE-2024-45338, CVE-2025-0750, CVE-2025-27144, CVE-2025-58183
+# Remove this overlay once the imported Fedora spec packages 1.32.13 or newer.
+
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update to upstream 1.32.13"
+type = "spec-update-tag"
+tag = "Version"
+value = "1.32.13"
+
+[[overlays]]
+description = "Point commit0 at the v1.32.13 tag commit"
+type = "spec-search-replace"
+regex = '^%global commit0 b7f3c240bcbda6fae8d43561694d18317e09e167$'
+replacement = '%global commit0 a941e5fc3c7b6536797d2bd42a9f924145e95c2c'
+
+[[overlays]]
+description = "Remove the obsolete cri-o-1.32.0.tar.gz source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(cri-o-1\.32\.0\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'
