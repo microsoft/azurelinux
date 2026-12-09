@@ -50,7 +50,7 @@ Version:        255
 # determine the build information from local checkout
 Version:        %(tools/meson-vcs-tag.sh . error | sed -r 's/-([0-9])/.^\1/; s/-g/_g/')
 %endif
-Release:        37%{?dist}
+Release:        38%{?dist}
 
 # FIXME - hardcode to 'stable' for now as that's what we have in our blobstore
 %global stable 1
@@ -177,6 +177,7 @@ Patch0924:      dhcp-client-ignore-send-when-stopped.patch
 Patch0925:      dhcp-client-stop-after-release.patch
 Patch0926:      dhcp-client-restart-after-decline.patch
 Patch0927:      network-ipv4acd-adjust-conflict-logging.patch
+Patch0928:      udev-handle-ptp-symlink-on-change.patch
 
 %ifarch %{ix86} x86_64 aarch64
 %global want_bootloader 1
@@ -1275,6 +1276,9 @@ rm -f %{name}.lang
 # %autochangelog. So we need to continue manually maintaining the
 # changelog here.
 %changelog
+* Wed Dec 09 2026 Dan Streetman <ddstreet@ieee.org> - 255-38
+- Preserve PTP device symlinks on udev change events.
+
 * Wed Nov 11 2026 Dan Streetman <ddstreet@ieee.org> - 255-37
 - Backport upstream PRs 30936 and 34054 for automatic networkd recovery
   after interface failures and correct DHCP stop, release, and decline handling.
