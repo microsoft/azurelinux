@@ -8701,8 +8701,8 @@
         "type": "other",
         "other": {
           "name": "kubevirt",
-          "version": "1.8.4",
-          "downloadUrl": "https://github.com/kubevirt/kubevirt/archive/refs/tags/v1.8.4.tar.gz"
+          "version": "1.9.1",
+          "downloadUrl": "https://github.com/kubevirt/kubevirt/archive/refs/tags/v1.9.1.tar.gz"
         }
       }
     },
@@ -10571,8 +10571,8 @@
         "type": "other",
         "other": {
           "name": "libnbd",
-          "version": "1.18.3",
-          "downloadUrl": "https://libguestfs.org/download/libnbd/1.18-stable/libnbd-1.18.3.tar.gz"
+          "version": "1.20.3",
+          "downloadUrl": "https://libguestfs.org/download/libnbd/1.20-stable/libnbd-1.20.3.tar.gz"
         }
       }
     },
@@ -14302,8 +14302,8 @@
         "type": "other",
         "other": {
           "name": "nbdkit",
-          "version": "1.35.3",
-          "downloadUrl": "http://libguestfs.org/download/nbdkit/1.35-development/nbdkit-1.35.3.tar.gz"
+          "version": "1.38.5",
+          "downloadUrl": "https://libguestfs.org/download/nbdkit/1.38-stable/nbdkit-1.38.5.tar.gz"
         }
       }
     },
