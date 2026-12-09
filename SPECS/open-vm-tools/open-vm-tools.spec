@@ -25,7 +25,7 @@
 Summary:        Open Virtual Machine Tools for virtual machines hosted on VMware
 Name:           open-vm-tools
 Version:        12.3.5
-Release:        3%{?dist}
+Release:        4%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -38,6 +38,7 @@ Source4:        open-vm-tools.conf
 Source5:        vmtoolsd.pam
 Patch0:         CVE-2025-22247.patch
 Patch1:         CVE-2025-41244.patch
+Patch2:         CVE-2026-123918.patch
 BuildRequires:  autoconf
 BuildRequires:  automake
 #BuildRequires:    doxygen
@@ -335,6 +336,9 @@ fi
 %{_bindir}/vmware-vgauth-smoketest
 
 %changelog
+* Thu Dec 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 12.3.5-4
+- Patch for CVE-2026-123918
+
 * Thu Jul 23 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 12.3.5-3
 - Patch for CVE-2025-41244
 
