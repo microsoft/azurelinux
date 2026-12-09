@@ -21,7 +21,7 @@ Patch2:         CVE-2026-78669.patch
 Patch3:         CVE-2026-97032.patch
 Patch4:         CVE-2026-116591.patch
 Patch5:         CVE-2026-128085.patch
-BuildRequires: golang >= 1.26.0
+BuildRequires: golang
 BuildRequires: e2fsprogs
 BuildRequires: systemd-udev
 Requires: %{name}-imagecustomizer = %{version}-%{release}
