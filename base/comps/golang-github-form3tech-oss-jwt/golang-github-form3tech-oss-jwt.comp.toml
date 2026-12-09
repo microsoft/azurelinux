@@ -1,0 +1,2 @@
+[components.golang-github-form3tech-oss-jwt]
+overlay-files = ["overlays/*.overlay.toml"]
