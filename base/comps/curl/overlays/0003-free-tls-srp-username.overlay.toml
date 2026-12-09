@@ -1,5 +1,6 @@
-# Fedora's curl-8.15.0 backport of CVE-2026-8932 (0024-curl-8.15.0-CVE-2026-8932.patch,
-# f43 commit 29bdf5eade) drops Curl_safefree(peer->srp_username) from
+# Fedora's curl-8.15.0 backport of CVE-2026-8932 (f43 commit 29bdf5eade, renamed to
+# 0027-tls-fix-incomplete-mTLS-config-in-conn-reuse-and-ses.patch in 8.15.0-13)
+# drops Curl_safefree(peer->srp_username) from
 # cf_ssl_scache_clear_peer(), so the TLS-SRP username that cf_ssl_scache_peer_init()
 # strdup()s leaks whenever a session cache peer is evicted, removed or destroyed.
 # Upstream 7541ae569d82 and Fedora's curl-8.18.0 backport (f44) keep the free.

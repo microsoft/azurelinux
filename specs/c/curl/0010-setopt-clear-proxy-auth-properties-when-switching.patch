@@ -1,7 +1,7 @@
-From 9cce6194ff1d1f113518bee306e9907f2cd6cd5a Mon Sep 17 00:00:00 2001
+From c1d9d83a23a25b761dac35a66c2fa98fc90ed39a Mon Sep 17 00:00:00 2001
 From: Daniel Stenberg <daniel@haxx.se>
 Date: Mon, 27 Apr 2026 09:14:51 +0200
-Subject: [PATCH 1/5] setopt: clear proxy auth properties when switching
+Subject: [PATCH] setopt: clear proxy auth properties when switching
 
 Verify with test 1588
 
@@ -87,7 +87,7 @@ index ca1a0c52f8..369f687ecd 100644
  test1598 test1599 test1600 test1601 test1602 test1603 test1604 test1605 \
 diff --git a/tests/data/test1588 b/tests/data/test1588
 new file mode 100644
-index 0000000000..753e98cd6b
+index 0000000000..58129cdaf6
 --- /dev/null
 +++ b/tests/data/test1588
 @@ -0,0 +1,106 @@
@@ -212,7 +212,7 @@ index 8878ae85fa..c99af637dd 100644
    lib1662.c \
 diff --git a/tests/libtest/lib1588.c b/tests/libtest/lib1588.c
 new file mode 100644
-index 0000000000..9b12f36bfe
+index 0000000000..2335a1dd23
 --- /dev/null
 +++ b/tests/libtest/lib1588.c
 @@ -0,0 +1,150 @@
@@ -366,6 +366,3 @@ index 0000000000..9b12f36bfe
 +  curl_slist_free_all(host);
 +  return res;
 +}
--- 
-2.55.0
-

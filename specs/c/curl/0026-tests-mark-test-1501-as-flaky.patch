@@ -1,5 +1,6 @@
+From de7cc3cf9faad6a69027dd252bd3050c31aee571 Mon Sep 17 00:00:00 2001
 From: Jan Macku <jamacku@redhat.com>
-Date: Tue, 7 Oct 2026 08:00:00 +0200
+Date: Wed, 7 Oct 2026 08:00:00 +0200
 Subject: [PATCH] tests: mark test 1501 as flaky
 
 Test 1501 checks that curl_multi_perform() never blocks for more than
@@ -12,6 +13,7 @@ Mark the test as flaky so it is skipped when running with '!flaky'.
  1 file changed, 1 insertion(+)
 
 diff --git a/tests/data/test1501 b/tests/data/test1501
+index 070ff7d97a..a3c1fc86fd 100644
 --- a/tests/data/test1501
 +++ b/tests/data/test1501
 @@ -3,6 +3,7 @@
