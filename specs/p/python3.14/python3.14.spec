@@ -51,11 +51,11 @@ URL: https://www.python.org/
 
 #  WARNING  When rebasing to a new Python version,
 #           remember to update the python3-docs package as well
-%global general_version %{pybasever}.10
+%global general_version %{pybasever}.11
 #global prerel ...
 %global upstream_version %{general_version}%{?prerel}
 Version: %{general_version}%{?prerel:~%{prerel}}
-Release: 7%{?dist}
+Release: 9%{?dist}
 License: Python-2.0.1
 
 
@@ -118,30 +118,30 @@ License: Python-2.0.1
 # This needs to be manually updated when we update Python.
 # Explore the sources tarball (you need the version before %%prep is executed):
 #  $ tar -tf Python-%%{upstream_version}.tar.xz | grep whl
-%global pip_version 26.2.2
-%global setuptools_version 79.0.1
+%global pip_version 26.3
+%global setuptools_version 84.2.1
 # All of those also include a list of indirect bundled libs:
 # pip
 #  $ %%{_rpmconfigdir}/pythonbundles.py <(unzip -p Lib/ensurepip/_bundled/pip-*.whl pip/_vendor/vendor.txt)
 %global pip_bundled_provides %{expand:
 Provides: bundled(python3dist(cachecontrol)) = 0.14.4
-Provides: bundled(python3dist(certifi)) = 2026.10.19
-Provides: bundled(python3dist(distlib)) = 0.4.2
+Provides: bundled(python3dist(certifi)) = 2026.10.23
+Provides: bundled(python3dist(distlib)) = 0.4.4
 Provides: bundled(python3dist(distro)) = 1.9
-Provides: bundled(python3dist(idna)) = 3.18
-Provides: bundled(python3dist(msgpack)) = 1.1.2
-Provides: bundled(python3dist(packaging)) = 26.2
-Provides: bundled(python3dist(platformdirs)) = 4.10
-Provides: bundled(python3dist(pygments)) = 2.20
-Provides: bundled(python3dist(pyproject-hooks)) = 1.2
+Provides: bundled(python3dist(idna)) = 3.20
+Provides: bundled(python3dist(msgpack)) = 1.2.4
+Provides: bundled(python3dist(packaging)) = 26.3
+Provides: bundled(python3dist(platformdirs)) = 4.12.4
+Provides: bundled(python3dist(pygments)) = 2.21
+Provides: bundled(python3dist(pyproject-hooks)) = 1.3.3
 Provides: bundled(python3dist(requests)) = 2.34.2
 Provides: bundled(python3dist(resolvelib)) = 1.2.1
-Provides: bundled(python3dist(rich)) = 14.2
+Provides: bundled(python3dist(rich)) = 15
 Provides: bundled(python3dist(setuptools)) = 70.3
-Provides: bundled(python3dist(tomli)) = 2.4.1
+Provides: bundled(python3dist(tomli)) = 2.3.2
 Provides: bundled(python3dist(tomli-w)) = 1.2
-Provides: bundled(python3dist(truststore)) = 0.10.4
-Provides: bundled(python3dist(urllib3)) = 2.7
+Provides: bundled(python3dist(truststore)) = 0.10.5
+Provides: bundled(python3dist(urllib3)) = 2.8
 }
 # setuptools
 # vendor.txt not in .whl
@@ -149,20 +149,20 @@ Provides: bundled(python3dist(urllib3)) = 2.7
 %global setuptools_bundled_provides %{expand:
 Provides: bundled(python3dist(autocommand)) = 2.2.2
 Provides: bundled(python3dist(backports-tarfile)) = 1.2
-Provides: bundled(python3dist(importlib-metadata)) = 8
-Provides: bundled(python3dist(inflect)) = 7.3.1
-Provides: bundled(python3dist(jaraco-collections)) = 5.1
-Provides: bundled(python3dist(jaraco-context)) = 5.3
-Provides: bundled(python3dist(jaraco-functools)) = 4.0.1
-Provides: bundled(python3dist(jaraco-text)) = 3.12.1
-Provides: bundled(python3dist(more-itertools)) = 10.3
-Provides: bundled(python3dist(packaging)) = 24.2
-Provides: bundled(python3dist(platformdirs)) = 4.2.2
-Provides: bundled(python3dist(tomli)) = 2.0.1
-Provides: bundled(python3dist(typeguard)) = 4.3
-Provides: bundled(python3dist(typing-extensions)) = 4.12.2
-Provides: bundled(python3dist(wheel)) = 0.45.1
-Provides: bundled(python3dist(zipp)) = 3.19.2
+Provides: bundled(python3dist(importlib-metadata)) = 8.7.1
+
+
+Provides: bundled(python3dist(jaraco-context)) = 6.1
+Provides: bundled(python3dist(jaraco-functools)) = 4.4
+Provides: bundled(python3dist(jaraco-text)) = 4
+Provides: bundled(python3dist(more-itertools)) = 10.8
+Provides: bundled(python3dist(packaging)) = 26.3
+Provides: bundled(python3dist(platformdirs)) = 4.4
+Provides: bundled(python3dist(tomli)) = 2.4
+
+
+Provides: bundled(python3dist(wheel)) = 0.46.3
+Provides: bundled(python3dist(zipp)) = 3.23
 }
 
 # ABIFLAGS, LDVERSION and SOABI are in the upstream configure.ac
@@ -227,6 +227,15 @@ Provides: bundled(python3dist(zipp)) = 3.19.2
 %global optflags_debug -O0 -Wno-cpp
 # Remove the default -O2 flag, our flags are applied in %%build/%%install
 %global __global_compiler_flags %(echo '%{__global_compiler_flags}' | sed 's/-O[[:digit:]]//')
+
+# Timeout for tests in seconds, passed as --timeout argument, used for each test separately
+%ifarch riscv64
+# slow arch, 135 minutes
+%global test_timeout 8100
+%else
+# normal arches, 45 minutes
+%global test_timeout 2700
+%endif
 
 # Changing the shebangs of the test files confuses the tests which count with a specific data offset
 # We can't remove the executable bit, the files are run directly in other tests
@@ -324,6 +333,8 @@ BuildRequires: %{python_wheel_pkg_prefix}-pip-wheel >= 23.1.2
 %if %{with tests}
 BuildRequires: %{python_wheel_pkg_prefix}-setuptools-wheel >= 71
 %endif
+%else
+BuildRequires: ca-certificates
 %endif
 
 %if %{without bootstrap}
@@ -374,10 +385,20 @@ Source32: Python-%{upstream_version}-aarch64-optimized-jit_stencils.h
 Source33: Python-%{upstream_version}-x86_64-debug-jit_stencils.h
 Source34: Python-%{upstream_version}-x86_64-optimized-jit_stencils.h
 %endif
-Source9999: python3.14.azl.macros
 %global jit_stencils_source %{_sourcedir}/Python-%{upstream_version}-%{_arch}-${ConfName}-jit_stencils.h
 %global jit_stencils_filename jit_stencils-%{_arch}-redhat-linux-gnu.h
 
+# Patches for bundled wheels (declared as Sources, applied manually in %%prep):
+#
+# Use the system level root certificate instead of the one bundled in certifi
+# in the pip wheel bundled in ensurepip.
+# https://bugzilla.redhat.com/1655253
+# The same patch is a part of the RPM-packaged python-pip and python-certifi.
+Source41: pip-dummy-certifi.patch
+Source9999: python3.14.azl.macros
+
+# Patches for Python
+#
 # (Patches taken from github.com/fedora-python/cpython)
 
 # 00251 # 5ac6e7781923cbb3e4606e3bca381a1167d322e5
@@ -441,6 +462,9 @@ Patch477: 00477-raise-an-error-when-importing-stdlib-modules-compiled-for-a-diff
 # 00486 # 5ae0b81b3135319f8d75a886fb7a11fa40ac11f4
 # gh-148646: Add --enable-prebuilt-jit-stencils configure flag
 Patch486: 00486-gh-148646-add---enable-prebuilt-jit-stencils-configure-flag.patch
+
+
+
 
 # (New patches go here ^^^)
 #
@@ -598,6 +622,7 @@ License: %{libs_license}
 %else
 Provides: bundled(python3dist(pip)) = %{pip_version}
 %pip_bundled_provides
+Requires: ca-certificates
 # License combined from Python libs + pip
 License: %{libs_license} AND Apache-2.0 AND ISC AND LGPL-2.1-only AND MPL-2.0 AND (Apache-2.0 OR BSD-2-Clause)
 %endif
@@ -745,7 +770,7 @@ Requires: %{python_wheel_pkg_prefix}-setuptools-wheel >= 71
 Provides: bundled(python3dist(setuptools)) = %{setuptools_version}
 %setuptools_bundled_provides
 # License manually combined from Python + setuptools
-License: Python-2.0.1 AND MIT AND Apache-2.0 AND (Apache-2.0 OR BSD-2-Clause)
+License: Python-2.0.1 AND MIT AND Apache-2.0 AND (Apache-2.0 OR BSD-2-Clause) AND LGPL-3.0-only
 %endif
 
 %unversioned_obsoletes_of_python3_X_if_main test
@@ -833,6 +858,7 @@ License: %{libs_license}
 %else
 Provides: bundled(python3dist(pip)) = %{pip_version}
 %pip_bundled_provides
+Requires: ca-certificates
 # License combined from Python libs + pip
 License: %{libs_license} AND Apache-2.0 AND ISC AND LGPL-2.1-only AND MPL-2.0 AND (Apache-2.0 OR BSD-2-Clause)
 %endif
@@ -928,8 +954,8 @@ Requires: %{python_wheel_pkg_prefix}-setuptools-wheel >= 71
 %else
 Provides: bundled(python3dist(setuptools)) = %{setuptools_version}
 %setuptools_bundled_provides
-# License manually combined from Python + setuptools + wheel
-License: Python-2.0.1 AND MIT AND Apache-2.0 AND (Apache-2.0 OR BSD-2-Clause)
+# License manually combined from Python + setuptools
+License: Python-2.0.1 AND MIT AND Apache-2.0 AND (Apache-2.0 OR BSD-2-Clause) AND LGPL-3.0-only
 %endif
 
 Obsoletes: python%{pybasever}-freethreading < 3.14.0-2
@@ -980,6 +1006,16 @@ extension modules.
 
 %prep
 %autosetup -S git_am -n Python-%{upstream_version}
+
+# Apply patches to pip
+# This is done unconditionally on rpmwheels
+# so that the applicability against the current pip version is always verified,
+# even though the resulting wheel only matters when rpmwheels are disabled.
+unzip -qq Lib/ensurepip/_bundled/pip-%{pip_version}-py3-none-any.whl
+# -p2 to compensate src/ prefix
+patch -p2 < %{SOURCE41}
+zip -rq Lib/ensurepip/_bundled/pip-%{pip_version}-py3-none-any.whl pip pip-%{pip_version}.dist-info
+rm -rf pip/ pip-%{pip_version}.dist-info/
 
 # Verify the second level of bundled provides is up to date
 # Arguably this should be done in %%check, but %%prep has a faster feedback loop
@@ -1496,18 +1532,18 @@ CheckPython() {
   LD_LIBRARY_PATH=$ConfDir $ConfDir/python -m test.pythoninfo
 
   # Run the upstream test suite
-  # --timeout=2700: kill test running for longer than 45 minutes
   # test_check_probes is failing since it was introduced in 3.12.0rc1,
   # the test is skipped until it is fixed in upstream.
   # see: https://github.com/python/cpython/issues/104280#issuecomment-1669249980
   LD_LIBRARY_PATH=$ConfDir $ConfDir/python -m test.regrtest \
-    -wW --slowest %{_smp_mflags} \
-    %ifarch riscv64
-    --timeout=8100 \
-    %else
-    --timeout=2700 \
-    %endif
+    -wW --slowest %{_smp_mflags} --timeout=%{test_timeout} \
     -i test_check_probes \
+
+  # Re-run the hashlib/hmac/ssl related tests with FIPS mode forced on.
+  OPENSSL_FORCE_FIPS_MODE=1 LD_LIBRARY_PATH=$ConfDir $ConfDir/python -m test.regrtest \
+    -wW --slowest %{_smp_mflags} --timeout=%{test_timeout} \
+    test_hashlib test_hmac test_ssl \
+    -i test_case_md5_0 -i test_case_md5_1 -i test_case_md5_2 -i test_md5_rfc2202
 
   echo FINISHED: CHECKING OF PYTHON FOR CONFIGURATION: $ConfName
 
@@ -1997,6 +2033,10 @@ CheckPython freethreading
 # ======================================================
 
 %changelog
+* Mon Nov 09 2026 Miro Hrončok <miro@hroncok.cz> - 3.14.10-2
+- Security fix for CVE-2026-119170
+- Fixes a regression in FIPS enforcement of hash algorithms
+
 * Mon Oct 26 2026 Karolina Surma <ksurma@redhat.com> - 3.14.10-1
 - Update to Python 3.14.10
 - CVE-2026-114583: tar filter allows writing outside destination via empty-named symlink

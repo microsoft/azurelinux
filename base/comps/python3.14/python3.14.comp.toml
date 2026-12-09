@@ -1,7 +1,8 @@
-# Pin to Fedora f43 python3.14-3.14.10 to pick up upstream CVE fixes.
-# https://src.fedoraproject.org/rpms/python3.14/c/79cd876daf3447a4f528a96301813b4009bc284f
+# Pin to Fedora f43 python3.14-3.14.10-2.fc43, then update it in-line to upstream 3.14.11
+# (overlays/0002-update-to-3.14.11.overlay.toml) for its CVE fixes.
+# https://src.fedoraproject.org/rpms/python3.14/c/ed3acc3422282b4bfab393d5adcd47f2f9d5cd93
 [components.'python3.14']
-spec = { type = "upstream", upstream-commit = "79cd876daf3447a4f528a96301813b4009bc284f" }
+spec = { type = "upstream", upstream-commit = "ed3acc3422282b4bfab393d5adcd47f2f9d5cd93" }
 
 [components.'python3.14'.build]
 # Disable the experimental JIT compiler (PEP 744).
@@ -10,3 +11,14 @@ spec = { type = "upstream", upstream-commit = "79cd876daf3447a4f528a96301813b400
 # but AZL ships LLVM 21. JIT is experimental, off-by-default, and has minimal impact
 # on server workloads.
 without = ["jit"]
+
+# Source for the 3.14.11 update overlay; drop together with it once Fedora ships 3.14.11 or newer.
+# Python 3.14 releases are signed with Sigstore only (PEP 761, no .asc). Verified with
+# `python -m sigstore verify identity --bundle Python-3.14.11.tar.xz.sigstore
+#  --cert-identity hugo@python.org --cert-oidc-issuer https://github.com/login/oauth`
+# (the 3.14 release manager identity listed on https://www.python.org/downloads/metadata/sigstore/).
+[[components.'python3.14'.source-files]]
+filename = "Python-3.14.11.tar.xz"
+hash = "73312fae8029ac6c1717eac8cb56260810da3ac7820ef5f47df9feb0fba802b515e92a2fb313ba2c7aa7da44a55e7b783a88c9cb922dc1c5c92310b1264456e5"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://www.python.org/ftp/python/3.14.11/Python-3.14.11.tar.xz" }
