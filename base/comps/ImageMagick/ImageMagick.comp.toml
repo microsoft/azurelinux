@@ -1,7 +1,7 @@
-# Pin to Fedora f43 ImageMagick-7.1.2.35 to pick up upstream CVE fixes.
-# https://src.fedoraproject.org/rpms/ImageMagick/c/d348b0284a81b6b5ecb10a303c74c08b89cfa63b
+# Pin to Fedora ImageMagick-7.1.2.36-1.fc43 to pick up upstream CVE fixes.
+# https://src.fedoraproject.org/rpms/ImageMagick/c/45de1de6131feca9dfd68e37c59d3c996b72b075
 [components.ImageMagick]
-spec = { type = "upstream", upstream-commit = "d348b0284a81b6b5ecb10a303c74c08b89cfa63b" }
+spec = { type = "upstream", upstream-commit = "45de1de6131feca9dfd68e37c59d3c996b72b075" }
 
 # Disable HEIF/HEIC support — libheif is being retired from Azure Linux 4.0.
 # The upstream spec wraps libheif BR, the %package heic stanza, and the heic
