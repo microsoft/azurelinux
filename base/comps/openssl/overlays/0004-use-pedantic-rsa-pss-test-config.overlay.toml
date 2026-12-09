@@ -1,0 +1,8 @@
+[metadata]
+category = "azl-security-compliance"
+upstream-status = "inapplicable"
+
+[[overlays]]
+type = "patch-add"
+source = "../0082-azl-exercise-pedantic-rsa-pss-check.patch"
+description = "Exercise RSA-PSS salt length rejection with the static FIPS test configuration"
