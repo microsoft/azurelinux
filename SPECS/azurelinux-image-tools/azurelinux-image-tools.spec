@@ -117,7 +117,7 @@ go test -C toolkit/tools ./...
 
 %changelog
 * Wed Dec 09 2026 Ratiranjan Behera <v-ratbehera@microsoft.com> - 1.7.0-5
-- Patch for CVE-2026-128085 and CVE-2026-128085.
+- Patch for CVE-2026-128085 and CVE-2026-128086.
 
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 1.7.0-4
 - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
