@@ -24,4 +24,4 @@ description = "Package the renamed upstream README"
 type = "spec-search-replace"
 section = "%files"
 regex = '^(%doc CHANGELOG )README( doc/\* examples/)$'
-replacement = '${1}README.md${2}'
+replacement = '%doc CHANGELOG README.md doc/* examples/'
