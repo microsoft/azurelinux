@@ -16,9 +16,9 @@
 %undefine _py3_shebang_s
 
 Name:           ansible-core
-Version:        2.18.18~rc1
+Version: 2.18.20
 %global uversion %{version_no_tilde %{quote:%nil}}
-Release: 5%{?dist}
+Release: 6%{?dist}
 Summary:        A radically simple IT automation system
 
 # The main license is GPLv3+. Many of the files in lib/ansible/module_utils
