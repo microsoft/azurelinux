@@ -1,0 +1,2 @@
+[components.qt6-qt3d]
+overlay-files = ["overlays/*.overlay.toml"]
