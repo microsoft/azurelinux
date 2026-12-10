@@ -1,0 +1,2 @@
+[components.isns-utils]
+overlay-files = ["overlays/*.overlay.toml"]
