@@ -11,7 +11,7 @@
 Name:           ntfs-3g
 Epoch:          2
 Version:        2026.2.25
-Release: 6%{?dist}
+Release: 7%{?dist}
 Summary:        Linux NTFS userspace driver
 License:        GPL-2.0-or-later
 URL:            https://github.com/tuxera/ntfs-3g
@@ -39,6 +39,7 @@ Provides:       fuse-ntfs-3g = %{epoch}:%{version}-%{release}
 Recommends:     ntfs-3g-system-compression
 %endif
 
+Patch1: CVE-2026-138546.patch
 %description
 NTFS-3G is a stable, open source, GPL licensed, POSIX, read/write NTFS
 driver for Linux and many other operating systems. It provides safe
