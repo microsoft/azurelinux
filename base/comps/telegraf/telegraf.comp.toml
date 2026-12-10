@@ -9,16 +9,16 @@ spec = { type = "local", path = "telegraf.spec" }
 # Local Go package authored by AzL: use rpmautospec (%autorelease / %autochangelog).
 
 [[components.telegraf.source-files]]
-filename = "telegraf-1.38.2.tar.gz"
-hash = "36c419978e98da9809e18865053399dd2198abc3d650f54424e3eb359ff8dfcb615f8b0a82dba484d03acfe5abe51a160a41ef486e5602f99400bd69e7afe48d"
+filename = "telegraf-1.38.4.tar.gz"
+hash = "5431566af12194bbf98f698ba4de68bb2f312377f185be403cef1cd9e9ae4fbb6cecadb35ea517e3a8b0c9e1304e12b576a55f445b643c9da1dd63b7625c8c8f"
 hash-type = "SHA512"
-origin = { type = "download", uri = "https://github.com/influxdata/telegraf/archive/v1.38.2/telegraf-1.38.2.tar.gz" }
+origin = { type = "download", uri = "https://github.com/influxdata/telegraf/archive/v1.38.4/telegraf-1.38.4.tar.gz" }
 
 [[components.telegraf.source-files]]
-filename      = "telegraf-1.38.2-vendor.tar.gz"
+filename      = "telegraf-1.38.4-vendor.tar.gz"
 origin.type          = "custom"
 origin.script        = "generate_source_tarball.sh"
 origin.mock-packages = ["golang"]
-origin.inputs        =  ["telegraf-1.38.2.tar.gz"]
+origin.inputs        =  ["telegraf-1.38.4.tar.gz"]
 hash-type     = "SHA512"
-hash          = "4004e684a8f65e404a4949eca7593b53981f7cf8a0622869b76dc694e6bffdd1be034ff460908277546160e9781ecd8fbfc8d86f096c57096d9ef286fcda086f"
+hash          = "f74fa57f13821a1ad321f638e87e9ff8e9b07318a370d579a1c023af13d12a00c171fb717ad313f518c4703f83668f0c082b073645cf8176a1f8d01a47ce46db"
