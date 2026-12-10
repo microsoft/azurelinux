@@ -9,7 +9,7 @@
 Summary:        Rust Programming Language
 Name:           rust
 Version:        1.98.1
-Release:        3%{?dist}
+Release:        2%{?dist}
 License:        (ASL 2.0 OR MIT) AND BSD AND CC-BY-3.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -217,9 +217,6 @@ find %{buildroot}%{_libdir}/rustlib/src -type f -name '*.py' -exec rm -v '{}' '+
 %{_libdir}/rustlib/src
 
 %changelog
-* Thu Dec 24 2026 Kanishk Bansal <kanbansal@microsoft.com> - 1.98.1-3
-- Bump to rebuild with updated glibc
-
 * Mon Oct 26 2026 BinduSri Adabala <v-badabala@microsoft.com> - 1.98.1-2
 - Add patch for CVE-2026-55200, CVE-2026-109349, CVE-2026-109351, CVE-2026-91986,
   CVE-2026-55199, CVE-2026-66035
