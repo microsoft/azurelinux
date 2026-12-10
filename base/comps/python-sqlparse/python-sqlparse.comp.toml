@@ -1,0 +1,2 @@
+[components.python-sqlparse]
+overlay-files = ["overlays/*.overlay.toml"]
