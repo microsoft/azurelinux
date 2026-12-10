@@ -1,0 +1,2 @@
+[components.umoci]
+overlay-files = ["overlays/*.overlay.toml"]

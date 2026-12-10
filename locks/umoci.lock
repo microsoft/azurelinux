@@ -3,5 +3,5 @@ version = 1
 import-commit = '2d0aab5797a74f8127144d8102992b1441e96979'
 upstream-commit = '2d0aab5797a74f8127144d8102992b1441e96979'
 manual-bump = 2
-input-fingerprint = 'sha256:2a9795e55acb425e4a6b967cb9b3c3f80f6aeaee59cf1a1f247783d78dde4955'
+input-fingerprint = 'sha256:46a079a21bfe84a48277cf6d5181df3928c1a58e1c8925a5e93555d005e4ad6d'
 resolution-input-hash = 'sha256:ee2b4b2a7474232699f7ef1461160019159849dcc0daf2dcff1aabf35416ecec'
