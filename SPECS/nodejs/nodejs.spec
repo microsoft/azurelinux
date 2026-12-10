@@ -16,7 +16,7 @@ Name:           nodejs
 # WARNINGS: MUST check and update the 'npm_version' macro for every version update of this package.
 #           The version of NPM can be found inside the sources under 'deps/npm/package.json'.
 Version:        24.23.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 License:        BSD AND MIT AND Public Domain AND NAIST-2003 AND Artistic-2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -35,6 +35,8 @@ Patch2:         CVE-2024-22195.patch
 Patch3:         CVE-2020-28493.patch
 Patch4:         CVE-2024-34064.patch
 Patch5:         CVE-2025-27516.patch
+Patch6:         CVE-2026-124851.patch
+Patch7:         CVE-2026-138148.patch
 
 BuildRequires:  brotli-devel >= 1.2.1
 BuildRequires:  c-ares-devel
@@ -196,6 +198,9 @@ make cctest
 %{_prefix}/lib/node_modules/*
 
 %changelog
+* Thu Dec 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 24.23.0-2
+- Patch for CVE-2026-138148, CVE-2026-124851
+
 * Tue Dec 01 2026 Kanishk Bansal <kanbansal@microsoft.com> - 24.23.0-1
 - Upgrade to 24.23.0
 
