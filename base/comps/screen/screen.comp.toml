@@ -1,0 +1,8 @@
+[components.screen]
+
+# Verified against GNU's release signature.
+[[components.screen.source-files]]
+filename = "screen-5.0.3.tar.gz"
+hash = "f18dda086e5afd3f7265384ae824011cc1dbdb20c2ab5b15fb33708c4bf9038116455ae0c1c8b97556c6fcd6d98d626a13776fcf10f81d076a20150aab9f7c75"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://ftp.gnu.org/gnu/screen/screen-5.0.3.tar.gz" }
