@@ -48,6 +48,8 @@
         <package name="man-pages" />
         <package name="nmap-ncat" />
         <package name="openssh-clients" />
+        <package name="PackageKit-backend-dnf5" />
+        <package name="PackageKit-command-not-found" />
         <package name="passwd" />
         <package name="patch" />
         <package name="pciutils" />
