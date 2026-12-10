@@ -10,11 +10,7 @@
 Summary:        Signed Linux Kernel for %{buildarch} systems
 Name:           kernel-hwe-signed-%{buildarch}
 Version:        6.18.66.1
-<<<<<<< HEAD
-Release:        3%{?dist}
-=======
-Release:        2%{?dist}
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
+Release:        4%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -112,14 +108,14 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %exclude /module_info.ld
 
 %changelog
-<<<<<<< HEAD
-* Wed Dec 09 2026 Mitch Zhu <mitchzhu@microsoft.com> - 6.18.66.1-3
+* Thu Dec 10 2026 Mitch Zhu <mitchzhu@microsoft.com> - 6.18.66.1-4
 - Bump release to match kernel-hwe.
 
-=======
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 * Sun Dec 06 2026 Suresh Thelkar <sthelkar@microsoft.com> - 6.18.66.1-2
-- Bump release to match kernel-hwe.
+ - Bump release to match kernel-hwe.
+
+* Sat Oct 17 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.57.1-1
+- Auto-upgrade to 6.18.57.1
 
 * Sat Dec 05 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.66.1-1
 - Auto-upgrade to 6.18.66.1
