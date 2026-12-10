@@ -1,9 +1,17 @@
-# Pin to Fedora f43 expat-2.9.0 (upstream R_2_9_0) to pick up CVE fixes from
-# expat 2.8.2 through 2.9.0, including CVE-2026-102633, CVE-2026-77214,
-# CVE-2026-93990, CVE-2026-66046, CVE-2026-76641, CVE-2026-76957 and
-# CVE-2026-72522. See https://github.com/libexpat/libexpat/blob/R_2_9_0/expat/Changes
+# Keep the Fedora f43 2.9.0 packaging baseline; the version overlay supplies
+# upstream 2.11.0 while Fedora has not packaged it.
 # https://src.fedoraproject.org/rpms/expat/c/937abbe186778036c4516dc4090f336059105858
-# NOTE: CVE-2026-113351 still affects 2.9.0; the fix is pending upstream in
-# https://github.com/libexpat/libexpat/pull/1431
 [components.expat]
 spec = { type = "upstream", upstream-distro = { name = "fedora", version = "43" }, upstream-commit = "937abbe186778036c4516dc4090f336059105858" }
+
+[[components.expat.source-files]]
+filename = "expat-2.11.0.tar.gz"
+hash = "4c74192969a073b152e8779dbfb624300ffcacec5b040c59e4da50c0a72a591d2ea70ef8824c593c73130bddd5eef0a5c85c2548163f38964cd1bd44328d6957"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.gz" }
+
+[[components.expat.source-files]]
+filename = "expat-2.11.0.tar.gz.asc"
+hash = "b7f0e86f3d74553ffb8a2ed27620d6085c8a2c434b1e8033999500a64f356c9e096c0d47f8507432a1bd54637fc8a1e72d042e22080baf30742171540d181a01"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-2.11.0.tar.gz.asc" }
