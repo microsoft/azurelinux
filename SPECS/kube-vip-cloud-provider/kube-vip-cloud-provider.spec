@@ -1,11 +1,7 @@
 Summary:        The Kube-Vip cloud provider functions as a general-purpose cloud provider for on-premises bare-metal or virtualized setups
 Name:           kube-vip-cloud-provider
 Version:        0.0.10
-<<<<<<< HEAD
-Release:        14%{?dist}
-=======
-Release:        13%{?dist}
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
+Release:        15%{?dist}
 License:        ASL 2.0
 URL:            https://github.com/kube-vip/kube-vip-cloud-provider
 Group:          Applications/Text
@@ -82,16 +78,15 @@ install kube-vip-cloud-provider %{buildroot}%{_bindir}/kube-vip-cloud-provider
 %{_bindir}/kube-vip-cloud-provider
 
 %changelog
-<<<<<<< HEAD
-* Fri Nov 27 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 0.0.10-14
-- Patch for CVE-2026-128085, CVE-2026-128086
-- Upgrade vendored go.opentelemetry.io/otel to v1.47.0
-- Drop SDK hunks from CVE-2026-81870 patch, already included in otel SDK v1.47.0
+* Thu Dec 10 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 0.0.10-15
+ - Patch for CVE-2026-128085, CVE-2026-128086
+ - Upgrade vendored go.opentelemetry.io/otel to v1.47.0
+ - Drop SDK hunks from CVE-2026-81870 patch, already included in otel SDK v1.47.0
 
-=======
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 0.0.10-13
-- Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
+ - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
+
+* Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.0.10-12
 
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.0.10-12
 - Patch for CVE-2026-97045, CVE-2026-78661
