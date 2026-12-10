@@ -5,7 +5,7 @@ Summary:        High-performance HTTP server and reverse proxy
 Name:           nginx
 # Currently on "stable" version of nginx from https://nginx.org/en/download.html.
 # Note: Stable versions are even (1.20), mainline versions are odd (1.21)
-Version:        1.30.8
+Version:        1.30.9
 Release:        1%{?dist}
 License:        BSD-2-Clause
 Vendor:         Microsoft Corporation
@@ -173,6 +173,9 @@ rm -rf nginx-tests
 %dir %{_sysconfdir}/%{name}
 
 %changelog
+* Wed Dec 09 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 1.30.9-1
+- Auto-upgrade to 1.30.9 - for CVE-2026-137663, CVE-2026-141128, CVE-2026-141132, CVE-2026-141133, CVE-2026-141135, CVE-2026-141138
+
 * Mon Nov 23 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 1.30.8-1
 - Auto-upgrade to 1.30.8 - for CVE-2026-132779
 
