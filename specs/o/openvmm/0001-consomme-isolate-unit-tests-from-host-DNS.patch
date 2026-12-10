@@ -1,0 +1,36 @@
+From 4643c0dbf49dd8abe10cdc79f10a2e5706db6c72 Mon Sep 17 00:00:00 2001
+From: Ben Hillis <benhi@microsoft.com>
+Date: Fri, 4 Dec 2026 19:39:26 +0000
+Subject: [PATCH] consomme: isolate unit tests from host DNS configuration
+
+Offline RPM buildroots need not contain /etc/resolv.conf. Use an empty
+nameserver list in unit tests instead of reading host configuration.
+Normal library and OpenVMM builds retain upstream DNS discovery.
+
+Downstream-only packaging test fix; no upstream source commit.
+Preserve the author and date of its original Azure Linux introduction:
+https://github.com/microsoft/azurelinux/commit/96e7c0f8998bad9b0aaf404db8edbba5996c08d2
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+Copilot-Session: 8779a4bf-dab6-476c-8ddc-0cb2aa9939ba
+---
+ vm/devices/net/net_consomme/consomme/src/lib.rs | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/vm/devices/net/net_consomme/consomme/src/lib.rs b/vm/devices/net/net_consomme/consomme/src/lib.rs
+index e0430b8..ffbb238 100644
+--- a/vm/devices/net/net_consomme/consomme/src/lib.rs
++++ b/vm/devices/net/net_consomme/consomme/src/lib.rs
+@@ -244,7 +244,11 @@ impl ConsommeParams {
+     ///     gateway IPv6 link-local address: fe80::5055:aff:fe00:102 (EUI-64 derived from
+     ///     gateway MAC address 52-55-0A-00-01-02)
+     pub fn new() -> Result<Self, Error> {
+-        let nameservers = dns::nameservers()?;
++        let nameservers = if cfg!(test) {
++            Vec::new()
++        } else {
++            dns::nameservers()?
++        };
+         let gateway_mac_ipv6 = EthernetAddress([0x52, 0x55, 0x0A, 0x00, 0x01, 0x02]);
+ 
+         Ok(Self {
