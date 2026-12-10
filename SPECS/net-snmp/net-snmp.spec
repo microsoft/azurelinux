@@ -45,7 +45,7 @@ The net-snmp-libs package contains the runtime client libraries for shared
 binaries and applications.
 
 %prep
-%autosetup
+%autosetup -p1
 
 %build
 MIBS="ucd-snmp/diskio"
