@@ -3,7 +3,7 @@
 
 Name:           pcm
 Version:        202604
-Release: 4%{?dist}
+Release: 5%{?dist}
 Summary:        Intel(r) Performance Counter Monitor
 License:        BSD-3-Clause
 Url:            https://github.com/intel/pcm
@@ -16,6 +16,7 @@ BuildRequires:  systemd
 BuildRequires:  openssl-devel
 ExclusiveArch:  %{ix86} x86_64
 
+Patch0: CVE-2026-50109.patch
 %description
 
 Intel(r) Performance Counter Monitor (Intel(r) PCM) is an application
@@ -25,7 +26,7 @@ Atom(tm) and Xeon Phi(tm) processors. PCM works on Linux, Windows,
 Mac OS X, FreeBSD and DragonFlyBSD operating systems.
 
 %prep
-%autosetup
+%autosetup -p1
 
 %build
 %set_build_flags
