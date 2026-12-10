@@ -15,7 +15,7 @@
 
 Name:           flatpak
 Version:        1.16.6
-Release: 7%{?dist}
+Release: 8%{?dist}
 Summary:        Application deployment framework for desktop apps
 
 License:        LGPL-2.1-or-later
@@ -97,6 +97,8 @@ Recommends:     xdg-desktop-portal > 1.5.3
 Requires:       xdg-desktop-portal > 1.5.3
 %endif
 
+Patch2: CVE-2026-133842.patch
+Patch3: CVE-2026-133845.patch
 %description
 flatpak is a system for building, distributing and running sandboxed desktop
 applications on Linux. See https://wiki.gnome.org/Projects/SandboxedApps for
