@@ -10,11 +10,7 @@
 Summary:        Microsoft Kubernetes
 Name:           kubernetes
 Version:        1.30.10
-<<<<<<< HEAD
-Release:        35%{?dist}
-=======
-Release:        34%{?dist}
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
+Release:        36%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -79,10 +75,7 @@ Patch24:        CVE-2026-116591.patch
 Patch25:        CVE-2026-2270.patch
 Patch26:        CVE-2026-97045.patch
 Patch27:        CVE-2026-116587.patch
-<<<<<<< HEAD
 Patch28:        CVE-2026-128085.patch
-=======
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 
 BuildRequires:  flex-devel
 BuildRequires:  glibc-static >= 2.38-21%{?dist}
@@ -341,14 +334,13 @@ fi
 %{_exec_prefix}/local/bin/pause
 
 %changelog
-<<<<<<< HEAD
-* Mon Nov 23 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 1.30.10-35
-- Patch for CVE-2026-128085 and CVE-2026-128086
+* Thu Dec 10 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 1.30.10-36
+ - Patch for CVE-2026-128085 and CVE-2026-128086
 
-=======
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 * Thu Nov 05 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 1.30.10-34
-- Patch for CVE-2026-116587
+ - Patch for CVE-2026-116587
+
+* Wed Nov 04 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.30.10-33
 
 * Wed Nov 04 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.30.10-33
 - Patch for CVE-2026-97045, CVE-2026-2270, CVE-2026-116591, CVE-2026-116586
