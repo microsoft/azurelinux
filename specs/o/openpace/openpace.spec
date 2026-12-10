@@ -3,7 +3,7 @@
 
 Name:           openpace
 Version:        1.1.3
-Release: 7%{?dist}
+Release: 8%{?dist}
 Summary:        Cryptographic library for EAC version 2
 
 License:        GPL-3.0-only
@@ -11,6 +11,7 @@ URL:            https://frankmorgner.github.io/openpace/
 Source:         https://github.com/frankmorgner/openpace/releases/download/%{version}/openpace-%{version}.tar.gz
 Patch1:         openpace-1.1.3-unsupported-tests.patch
 Patch2: fix-install-data-local-missing-dollar0.patch
+Patch3: CVE-2021-23358.patch
 
 BuildRequires:  autoconf automake libtool gcc
 BuildRequires:  openssl openssl-devel
@@ -44,6 +45,8 @@ HTML documentation for OpenPACE.
 %setup -q
 %patch 1 -p1 -b .unsupported-tests
 %patch 2 -p1
+
+%patch -P3 -p1
 
 %build	
 autoreconf -fvi
