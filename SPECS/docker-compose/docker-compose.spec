@@ -1,11 +1,7 @@
 Summary:        Define and run multi-container applications with Docker
 Name:           docker-compose
 Version:        2.27.0
-<<<<<<< HEAD
-Release:        19%{?dist}
-=======
-Release:        18%{?dist}
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
+Release:        20%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -35,10 +31,7 @@ Patch15:        CVE-2026-116591.patch
 Patch16:        CVE-2026-78661.patch
 Patch17:        CVE-2026-97045.patch
 Patch18:        CVE-2026-121520.patch
-<<<<<<< HEAD
 Patch19:        CVE-2026-128085.patch
-=======
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 
 BuildRequires:  golang >= 1.26
 Requires:       docker-cli
@@ -72,16 +65,15 @@ install -D -m0755 bin/build/docker-compose %{buildroot}/%{_libexecdir}/docker/cl
 %{_libexecdir}/docker/cli-plugins/docker-compose
 
 %changelog
-<<<<<<< HEAD
-* Tue Nov 24 2026 Durga Jagadeesh Palli <v-dpalli@microsoft.com> - 2.27.0-19
-- Upgrade OpenTelemetry modules to 1.47.0 for CVE-2026-128085 and CVE-2026-128086
-- Regenerate vendored sources and require Go 1.26
-- Preserve exporter backports and remove superseded SDK hunks from CVE-2026-81870
+* Thu Dec 10 2026 Durga Jagadeesh Palli <v-dpalli@microsoft.com> - 2.27.0-20
+ - Upgrade OpenTelemetry modules to 1.47.0 for CVE-2026-128085 and CVE-2026-128086
+ - Regenerate vendored sources and require Go 1.26
+ - Preserve exporter backports and remove superseded SDK hunks from CVE-2026-81870
 
-=======
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 * Wed Nov 11 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.27.0-18
-- Patch for CVE-2026-121520
+ - Patch for CVE-2026-121520
+
+* Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.27.0-17
 
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.27.0-17
 - Patch for CVE-2026-97045, CVE-2026-78661, CVE-2026-116591
