@@ -3,7 +3,7 @@
 
 Name:           python-aiomysql
 Version:        0.2.0
-Release: 13%{?dist}
+Release: 14%{?dist}
 Summary:        MySQL driver for asyncio
 
 License:        MIT
@@ -17,6 +17,7 @@ aiomysql is a “driver” for accessing a MySQL database from the asyncio
 aiomysql tries to be like awesome aiopg library and preserve same api, look and
 feel.}
 
+Patch0: CVE-2025-62611.patch
 %description %{_description}
 
 %package -n     python3-aiomysql
@@ -29,7 +30,7 @@ BuildRequires:  python3-devel
 %pyproject_extras_subpkg -n python3-aiomysql sa rsa
 
 %prep
-%autosetup -n aiomysql-%{version}
+%autosetup -p1 -n aiomysql-%{version}
 # Upstream has pinned setuptools_scm due to the generated wheel version being wrong:
 # https://github.com/aio-libs/aiomysql/commit/fb85893635d7f9c0da3b1ff8c6d0fc436357633a
 # We must work with what we have.
