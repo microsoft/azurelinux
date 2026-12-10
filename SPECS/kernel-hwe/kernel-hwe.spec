@@ -31,11 +31,7 @@
 Summary:        Linux Kernel
 Name:           kernel-hwe
 Version:        6.18.66.1
-<<<<<<< HEAD
-Release:        3%{?dist}
-=======
-Release:        2%{?dist}
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
+Release:        4%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -435,14 +431,14 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %{_sysconfdir}/bash_completion.d/bpftool
 
 %changelog
-<<<<<<< HEAD
-* Wed Dec 09 2026 Mitch Zhu <mitchzhu@microsoft.com> - 6.18.66.1-3
+* Thu Dec 10 2026 Mitch Zhu <mitchzhu@microsoft.com> - 6.18.66.1-4
 - Expose immutable single-device Btrfs backing to IPE at mount time.
 
-=======
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 * Sun Dec 06 2026 Suresh Thelkar <sthelkar@microsoft.com> - 6.18.66.1-2
-- Enable CONFIG_CRYPTO_BENCHMARK=m on x86_64 and aarch64 to restore tcrypt for dracut FIPS initialization.
+ - Enable CONFIG_CRYPTO_BENCHMARK=m on x86_64 and aarch64 to restore tcrypt for dracut FIPS initialization.
+
+* Sat Oct 17 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.57.1-1
+- Auto-upgrade to 6.18.57.1
 
 * Sat Dec 05 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.66.1-1
 - Auto-upgrade to 6.18.66.1
