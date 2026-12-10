@@ -20,7 +20,7 @@
 Summary: PDF rendering library
 Name:    poppler
 Version: 25.07.0
-Release: 11%{?dist}
+Release: 12%{?dist}
 License: (GPL-2.0-only OR GPL-3.0-only) AND GPL-2.0-or-later AND LGPL-2.0-or-later AND LGPL-2.1-or-later AND MIT
 URL:     https://poppler.freedesktop.org/
 Source0: https://poppler.freedesktop.org/poppler-%{version}.tar.xz
@@ -47,6 +47,7 @@ Patch7:  poppler-25.07.0-cvtSfnts-integer-overflow.patch
 
 # https://bugzilla.redhat.com/show_bug.cgi?id=2537011 - CVE-2026-93653
 Patch8:  poppler-25.07.0-splash-infinite-loop.patch
+Patch9: CVE-2026-107705.patch
 
 BuildRequires: make
 BuildRequires: cmake
