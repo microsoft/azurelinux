@@ -1,3 +1,4 @@
 [components.libmspack]
-# Release: 0.15.alpha%{?dist}
+# The upstream fractional alpha release requires an explicit release overlay.
 release = { calculation = "manual" }
+overlay-files = ["overlays/*.overlay.toml"]
