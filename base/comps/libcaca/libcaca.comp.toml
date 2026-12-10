@@ -1,3 +1,4 @@
 [components.libcaca]
-# Release: 0.80.%{beta}%{?dist}
+overlay-files = ["overlays/*.overlay.toml"]
+# The beta-qualified Release needs an explicit bump when packaging changes.
 release = { calculation = "manual" }
