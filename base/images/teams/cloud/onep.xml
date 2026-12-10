@@ -45,7 +45,7 @@
         <keytable>us</keytable>
         <timezone>UTC</timezone>
         <release-version>4.0</release-version>
-        <type image="oem" format="vhd-fixed" formatoptions="force_size" initrd_system="dracut" filesystem="ext4" fscreateoptions="-m 1" kernelcmdline="console=ttyS0 rd.shell=0" firmware="bios" overlayroot="false" eficsm="false" bootpartition="false" rootfs_label="azurelinux">
+        <type image="oem" format="vhd-fixed" formatoptions="force_size" initrd_system="dracut" filesystem="ext4" fscreateoptions="-m 1" kernelcmdline="console=ttyS0 earlyprintk=ttyS0 rd.shell=0 loglevel=4 systemd.show_status=error" firmware="bios" overlayroot="false" eficsm="false" bootpartition="false" rootfs_label="azurelinux">
             <bootloader name="grub2" bls="true" console="serial" timeout="1" />
             <size unit="G">5</size>
             <oemconfig>
@@ -60,7 +60,7 @@
         <keytable>us</keytable>
         <timezone>UTC</timezone>
         <release-version>4.0</release-version>
-        <type image="oem" format="vhd-fixed" formatoptions="force_size" initrd_system="dracut" filesystem="ext4" fscreateoptions="-m 1" kernelcmdline="console=ttyS0 earlyprintk=ttyS0 rd.shell=0" firmware="uefi" overlayroot="false" eficsm="false" bootpartition="false" efipartsize="200" rootfs_label="azurelinux">
+        <type image="oem" format="vhd-fixed" formatoptions="force_size" initrd_system="dracut" filesystem="ext4" fscreateoptions="-m 1" kernelcmdline="console=ttyS0 earlyprintk=ttyS0 rd.shell=0 loglevel=4 systemd.show_status=error" firmware="uefi" overlayroot="false" eficsm="false" bootpartition="false" efipartsize="200" rootfs_label="azurelinux">
             <bootloader name="grub2" bls="true" console="serial" timeout="1" />
             <size unit="G">5</size>
             <oemconfig>
@@ -75,7 +75,7 @@
         <keytable>us</keytable>
         <timezone>UTC</timezone>
         <release-version>4.0</release-version>
-        <type image="oem" format="vhd-fixed" formatoptions="force_size" initrd_system="dracut" filesystem="ext4" fscreateoptions="-m 1" kernelcmdline="console=ttyAMA0 earlyprintk=ttyAMA0 rd.shell=0" firmware="uefi" overlayroot="false" eficsm="false" bootpartition="false" efipartsize="200" rootfs_label="azurelinux">
+        <type image="oem" format="vhd-fixed" formatoptions="force_size" initrd_system="dracut" filesystem="ext4" fscreateoptions="-m 1" kernelcmdline="console=ttyAMA0 earlyprintk=ttyAMA0 rd.shell=0 loglevel=4 systemd.show_status=error" firmware="uefi" overlayroot="false" eficsm="false" bootpartition="false" efipartsize="200" rootfs_label="azurelinux">
             <bootloader name="grub2" bls="true" console="serial" timeout="1" />
             <size unit="G">5</size>
             <oemconfig>
@@ -90,7 +90,7 @@
         <keytable>us</keytable>
         <timezone>UTC</timezone>
         <release-version>4.0</release-version>
-        <type image="oem" format="vhd-fixed" formatoptions="force_size" initrd_system="dracut" filesystem="ext4" fscreateoptions="-m 1" kernelcmdline="console=ttyS0 fips=1 rd.shell=0" firmware="bios" overlayroot="false" eficsm="false" bootpartition="false" rootfs_label="azurelinux">
+        <type image="oem" format="vhd-fixed" formatoptions="force_size" initrd_system="dracut" filesystem="ext4" fscreateoptions="-m 1" kernelcmdline="console=ttyS0 earlyprintk=ttyS0 fips=1 rd.shell=0 loglevel=4 systemd.show_status=error" firmware="bios" overlayroot="false" eficsm="false" bootpartition="false" rootfs_label="azurelinux">
             <bootloader name="grub2" bls="true" console="serial" timeout="1" />
             <size unit="G">5</size>
             <oemconfig>
@@ -105,7 +105,7 @@
         <keytable>us</keytable>
         <timezone>UTC</timezone>
         <release-version>4.0</release-version>
-        <type image="oem" format="vhd-fixed" formatoptions="force_size" initrd_system="dracut" filesystem="ext4" fscreateoptions="-m 1" kernelcmdline="console=ttyS0 fips=1 rd.shell=0" firmware="uefi" overlayroot="false" eficsm="false" bootpartition="false" efipartsize="200" rootfs_label="azurelinux">
+        <type image="oem" format="vhd-fixed" formatoptions="force_size" initrd_system="dracut" filesystem="ext4" fscreateoptions="-m 1" kernelcmdline="console=ttyS0 earlyprintk=ttyS0 fips=1 rd.shell=0 loglevel=4 systemd.show_status=error" firmware="uefi" overlayroot="false" eficsm="false" bootpartition="false" efipartsize="200" rootfs_label="azurelinux">
             <bootloader name="grub2" bls="true" console="serial" timeout="1" />
             <size unit="G">5</size>
             <oemconfig>
@@ -120,7 +120,7 @@
         <keytable>us</keytable>
         <timezone>UTC</timezone>
         <release-version>4.0</release-version>
-        <type image="oem" format="vhd-fixed" formatoptions="force_size" initrd_system="dracut" filesystem="ext4" fscreateoptions="-m 1" kernelcmdline="console=ttyAMA0 fips=1 rd.shell=0" firmware="uefi" overlayroot="false" eficsm="false" bootpartition="false" efipartsize="200" rootfs_label="azurelinux">
+        <type image="oem" format="vhd-fixed" formatoptions="force_size" initrd_system="dracut" filesystem="ext4" fscreateoptions="-m 1" kernelcmdline="console=ttyAMA0 earlyprintk=ttyAMA0 fips=1 rd.shell=0 loglevel=4 systemd.show_status=error" firmware="uefi" overlayroot="false" eficsm="false" bootpartition="false" efipartsize="200" rootfs_label="azurelinux">
             <bootloader name="grub2" bls="true" console="serial" timeout="1" />
             <size unit="G">5</size>
             <oemconfig>
