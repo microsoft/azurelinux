@@ -3,7 +3,7 @@
 
 Name:           isns-utils
 Version:        0.103
-Release: 6%{?dist}
+Release: 7%{?dist}
 Summary:        The iSNS daemon and utility programs
 
 License:        LGPL-2.1-or-later
@@ -11,6 +11,7 @@ URL:            https://github.com/open-iscsi/open-isns
 Source0:        https://github.com/open-iscsi/open-isns/archive/v%{version}.tar.gz#/open-isns-%{version}.tar.gz
 Source1:        isnsd.service
 Patch1:         test_as_installed.patch
+Patch2: CVE-2026-55995.patch
 
 BuildRequires:  gcc
 BuildRequires:  pkgconfig systemd-devel systemd
