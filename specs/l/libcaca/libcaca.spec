@@ -22,7 +22,7 @@
 Summary: Library for Colour AsCii Art, text mode graphics
 Name: libcaca
 Version: 0.99
-Release: 0.80.%{beta}%{?dist}
+Release: 0.81.%{beta}%{?dist}
 License: WTFPL
 URL: http://caca.zoy.org/wiki/libcaca
 
@@ -31,6 +31,7 @@ Patch0: libcaca-0.99.beta16-multilib.patch
 Patch1: libcaca-0.99.beta20-c99.patch
 # https://github.com/cacalabs/libcaca/pull/66
 Patch2: libcaca-0.99.beta20-CVE-2022-0856.patch
+Patch3: CVE-2026-42046.patch
 
 Buildrequires: doxygen
 BuildRequires: gcc-c++
