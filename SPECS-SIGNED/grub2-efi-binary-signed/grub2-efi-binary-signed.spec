@@ -13,7 +13,7 @@
 Summary:        Signed GRand Unified Bootloader for %{buildarch} systems
 Name:           grub2-efi-binary-signed-%{buildarch}
 Version:        2.06
-Release:        28%{?dist}
+Release:        29%{?dist}
 License:        GPLv3+
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -84,6 +84,9 @@ cp %{SOURCE3} %{buildroot}/boot/efi/EFI/%{efidir}/%{grubpxeefiname}
 /boot/efi/EFI/%{efidir}/%{grubpxeefiname}
 
 %changelog
+* Wed Dec 09 2026 Lynsey Rydberg <lyrydber@microsoft.com> - 2.06-29
+- Bump release number to match grub release
+
 * Tue Sep 29 2026 Lynsey Rydberg <lyrydber@microsoft.com> - 2.06-28
 - Bump release number to match grub release
 
