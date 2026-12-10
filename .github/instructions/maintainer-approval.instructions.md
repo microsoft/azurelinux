@@ -136,10 +136,18 @@ the major-version finding when both major and minor numbers change.
 
 ### Inspect
 
-Check components newly introduced by the PR and components whose effective
-upstream version changes, including patch updates and indirect changes through
-pins, locks, overlays, or shared defaults. For version changes, look up both
-the old and new versions; for new components, check the introduced version only.
+First enumerate every component newly introduced by the PR and every component
+whose effective upstream version changes, including indirect changes through
+pins, locks, overlays, or shared defaults. Use component inputs and rendered
+specs to establish each before/after version. Evaluate this list independently
+of major/minor version approval: patch updates, prerelease-to-final changes and
+updates within the same lifecycle cycle still require lifecycle checks. An
+already-EOL old version or unchanged lifecycle cycle is not a reason to skip
+checking the proposed version.
+
+For every version change, look up both the current version (before the PR) and
+the proposed version. For a newly introduced component, check the introduced
+version only; there is no current-version lifecycle to compare.
 
 Look up current lifecycle data using the
 [endoflife.date v1 API](https://endoflife.date/docs/api/v1/).
@@ -160,19 +168,24 @@ end of Azure Linux support/backports.
 
 ### Requires approval when
 
-- The resulting version's matched release cycle has `isEol: true` or its
-  known `eolFrom` date is on or before six calendar months after the current
-  UTC review date, inclusive. Use the review date, not the PR creation date.
-  If the target month lacks that day, use its last day.
-- Both versions have verified `eolFrom` dates and the new version's date is
-  earlier than the old version's, even if both dates are more than six months
-  away. This catches support runway reductions such as an LTS-to-non-LTS
-  upgrade. Compare actual dates, not version ordering or LTS labels alone.
-- The old version's matched cycle has `isLts: true` and the new version's
-  matched cycle has `isLts: false`, even if EOL dates are unknown, equal, or
-  later for the new version. This condition is independent of the EOL-date
-  conditions. Do not claim this transition shortens support unless verified
-  EOL dates establish that separately.
+For **every** eligible component, evaluate **all four** conditions below before
+deciding what to report. Determine each result separately: true, false or
+unverified; old/new comparisons are not applicable to a new component. Any
+verified true condition requires approval. Do not stop after the first match,
+and do not let an unverified condition suppress another verified condition.
+
+| Condition | Requires approval when |
+| --- | --- |
+| Already EOL | The proposed version's matched cycle has `isEol: true`, including patch updates within an already-EOL cycle. |
+| EOL within six months | The proposed cycle's known `eolFrom` is on or before the inclusive six-calendar-month cutoff. |
+| Shorter support runway | Both cycles have verified `eolFrom` dates and the proposed date is earlier, **even when neither date is within six months** and regardless of LTS labels. |
+| LTS loss | The current cycle has explicit `isLts: true` and the proposed cycle has explicit `isLts: false`, **even when the proposed EOL is later or unknown**. |
+
+Calculate the cutoff from the current UTC review date, not the PR creation
+date. If the target month lacks that day, use its last day. A false result for
+the six-month check does not skip the already-EOL, shorter-runway or LTS checks.
+Compare actual EOL dates for shorter runway; LTS loss alone does not establish
+that support becomes shorter.
 
 `isMaintained: true` or paid extended support does not by itself cancel this
 checkpoint; mention relevant extended support as context. Missing old-version
@@ -205,14 +218,32 @@ addition or version update. Identify the component and the reason in the
 title: upstream EOL, EOL within six months, an earlier EOL than the old
 version, or an LTS-to-non-LTS move.
 
-Include the resulting version, matched product/cycle, review date, EOL date
-(or explicitly "date unknown" when unavailable), and a clickable source
-link. For an earlier-EOL finding, include both versions, their matched cycles,
-and both EOL dates with source links. For an LTS-to-non-LTS finding, include
-both versions, matched cycles, and `isLts` values with source links.
+Every lifecycle warning for an update must include a before/after comparison,
+**even if only the proposed version's EOL or six-month proximity triggers it**:
 
-Combine lifecycle reasons for the same component into one finding. Keep this
-distinct from major/minor version approval.
+- **Current:** version, matched product/cycle, upstream EOL date and explicit
+  `isLts` value when verified.
+- **Proposed:** version, matched product/cycle, upstream EOL date and explicit
+  `isLts` value when verified.
+- The UTC review date, every verified triggering reason, and clickable source
+  links for both cycles. Include the inclusive cutoff for a six-month finding.
+
+If either EOL date or LTS status is unavailable, explicitly say "date unknown"
+or "LTS status unknown" and explain the lookup limitation; do not omit the
+current version or invent its date. For a new component, state that the current
+version is not applicable rather than inventing a comparison.
+
+Combine **all verified lifecycle reasons** for the same component into one
+finding. For example, an EOL-within-six-months finding must also name shorter
+runway and LTS loss when those conditions are true; merely mentioning the
+proposed EOL does not cover them. Keep lifecycle approval distinct from
+major/minor approval, which never substitutes for a lifecycle finding.
+
+Before submitting the review, reconcile the full eligible-component list with
+all four checks: every component with a true condition has an inline lifecycle
+approval, every such comment includes the current/proposed EOL comparison,
+and unverified lookups are disclosed in the summary. Do not silently drop a
+patch update or a support regression outside the six-month window.
 
 ## Publication channels
 
