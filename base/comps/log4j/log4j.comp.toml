@@ -1,0 +1,2 @@
+[components.log4j]
+overlay-files = ["overlays/*.overlay.toml"]
