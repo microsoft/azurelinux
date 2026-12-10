@@ -3,7 +3,7 @@
 Summary:        Rocket-fast system for log processing
 Name:           rsyslog
 Version:        8.2308.0
-Release:        9%{?dist}
+Release:        10%{?dist}
 License:        GPLv3+ AND ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -22,6 +22,10 @@ Patch2:         CVE-2026-78002.patch
 Patch3:         CVE-2026-129829.patch
 Patch4:         CVE-2026-129837.patch
 Patch5:         omuxsock-do-not-reopen-socket-per-message.patch
+Patch6:         CVE-2026-129830.patch
+Patch7:         CVE-2026-129833.patch
+Patch8:         CVE-2026-129832.patch
+Patch9:         CVE-2026-129839.patch
 BuildRequires:  autogen
 BuildRequires:  curl-devel
 BuildRequires:  gnutls-devel
@@ -208,6 +212,9 @@ fi
 %{_libdir}/rsyslog/omsnmp.so
 
 %changelog
+* Thu Dec 3 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 8.2308.0-10
+- Patch for CVE-2026-129833, CVE-2026-129830, CVE-2026-129839, CVE-2026-129832
+
 * Wed Dec 02 2026 Muhammad Falak <mwani@microsoft.com> - 8.2308.0-9
 - Backport upstream omuxsock fix to stop reopening the socket for every message
 
