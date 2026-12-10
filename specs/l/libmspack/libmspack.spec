@@ -3,7 +3,7 @@
 
 Name:           libmspack
 Version:        0.10.1
-Release:        0.15.alpha%{?dist}
+Release: 0.16.alpha%{?dist}
 Summary:        Library for CAB and related files compression and decompression
 
 # CRC32 is LicenseRef-Fedora-UltraPermissive
@@ -20,6 +20,8 @@ BuildRequires: make
 #BuildRequires:  autoconf, automake, libtool
 
 
+Patch0: CVE-2026-76414.patch
+Patch1: CVE-2026-76421.patch
 %description
 The purpose of libmspack is to provide both compression and decompression of 
 some loosely related file formats used by Microsoft.
@@ -42,6 +44,10 @@ chmod a-x mspack/mspack.h
 # Temporarily while building from github tarball:
 #autoreconf -fi
 
+
+%patch -P0 -p1
+
+%patch -P1 -p1
 
 %build
 %configure --disable-static --disable-silent-rules
@@ -84,6 +90,10 @@ popd
 
 
 %changelog
+* Thu Dec 10 2026 Azure Linux Security Agent <azl-security-agent@microsoft.com> - 0.10.1-0.16.alpha
+- Backport CVE-2026-76414: bound CHM directory traversal and validate child indexes
+- Backport CVE-2026-76421: validate LZX match distances before narrowing
+
 * Thu Jul 24 2025 Fedora Release Engineering <releng@fedoraproject.org> - 0.10.1-0.15.alpha
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_43_Mass_Rebuild
 
