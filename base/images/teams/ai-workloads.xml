@@ -27,8 +27,8 @@
     <repository type="rpm-md" alias="azurelinux-microsoft" profiles="AICore">
         <source path="https://packages.microsoft.com/azurelinux/4/prod/microsoft/$basearch" />
     </repository>
-    <repository type="rpm-md" alias="azurelinux-nvidia" profiles="AICore">
-        <source path="https://packages.microsoft.com/azurelinux/4/prod/nvidia/$basearch" />
+    <repository type="rpm-md" alias="nvidia-mirror" profiles="AICore">
+        <source path="http://koji-blob-mirror/nvidia-mirror/snapshots/20261210/nvidia-azl4/$basearch/" />
     </repository>
 
     <preferences profiles="ai-container">
