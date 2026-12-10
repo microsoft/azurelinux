@@ -7,7 +7,8 @@
 #
 #   1. update_locks (full distro)
 #   2. render (only if update_locks succeeded; PR-scoped via the change-set
-#              computed from pr-base..pr-head)
+#              computed from pr-base..pr-head), including an EVR advancement
+#              check for modified existing non-autorelease specs
 #
 # update_locks runs first because `azldev component changed` (used to scope
 # the render set) reads input fingerprints that include lock content; a
@@ -335,6 +336,16 @@ jobs:
               # Validate the resolved source origins before any fetch/render.
               python3 /scripts-render/source_origin_guard.py
               SPECS_DIR=$(azldev config dump -q -f json | jq -r .project.renderedSpecsDir)
+              WORK_DIR=$(azldev config dump -q -f json | jq -r .project.workDir)
+              MOCK_CONFIG=$(azldev config dump -q -f json | jq -er ".project.defaultDistro as \$d | .distros[\$d.name].versions[\$d.version].mockConfig")
+
+              # Check committed PR changes, not mutable re-render output.
+              python3 /scripts-render/check_spec_evr.py \
+                --base "$PR_BASE_SHA" \
+                --head "$PR_HEAD_SHA" \
+                --specs-dir "$SPECS_DIR" \
+                --work-dir "$WORK_DIR/spec-evr-check" \
+                --mock-config "$MOCK_CONFIG"
 
               # A new post-merge azldev binary can affect every component.
               if [ "$RENDER_ALL" = "true" ]; then
