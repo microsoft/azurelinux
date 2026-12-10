@@ -59,7 +59,7 @@ License:        LGPL-2.1-or-later AND GPL-3.0-or-later AND MIT AND CC-BY-SA-3.0 
 URL:            https://cockpit-project.org/
 
 Version:        368
-Release: 5%{?dist}
+Release: 6%{?dist}
 Source0:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-%{version}.tar.xz
 Source1:        https://github.com/cockpit-project/cockpit/releases/download/%{version}/cockpit-node-%{version}.tar.xz
 
@@ -158,11 +158,17 @@ BuildRequires:  python3-pytest-asyncio
 BuildRequires:  python3-pytest-timeout
 %endif
 
+Patch0: CVE-2026-91150.patch
+Patch1: CVE-2026-91151.patch
 %prep
 %setup -q -n cockpit-%{version}
 %if 0%{?rebuild_bundle}
 %setup -q -D -T -a 1 -n cockpit-%{version}
 %endif
+
+%patch -P0 -p1
+
+%patch -P1 -p1
 
 %build
 %if 0%{?rebuild_bundle}
