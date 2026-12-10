@@ -9,7 +9,7 @@
 
 Name:		libssh2
 Version:	1.11.1
-Release: 13%{?dist}
+Release: 14%{?dist}
 Summary:	A library implementing the SSH2 protocol
 License:	BSD-3-Clause
 URL:		https://www.libssh2.org/
@@ -21,6 +21,10 @@ Patch0:		libssh2-1.11.1-CVE-2026-7598.patch
 Patch1:		97acf3dfda80c91c3a8c9f2372546301d4a1a7a8-libssh2-1.11.1.patch
 Patch2:		17626857d20b3c9a1addfa45979dadcee1cd84a4.patch
 Patch3:		2dae302-libssh2-1.11.1.patch
+Patch4: CVE-2026-66032.patch
+Patch5: CVE-2026-66033.patch
+Patch6: CVE-2026-66034.patch
+Patch7: CVE-2026-66035.patch
 
 BuildRequires:	coreutils
 BuildRequires:	findutils
@@ -90,6 +94,14 @@ developing applications that use libssh2.
 # Replace hard wired port number in the test suite to avoid collisions
 # between 32-bit and 64-bit builds running on a single build-host
 sed -i s/4711/47%{?__isa_bits}/ tests/{openssh_fixture.c,test_ssh{2.c,d.test}}
+
+%patch -P4 -p1
+
+%patch -P5 -p1
+
+%patch -P6 -p1
+
+%patch -P7 -p1
 
 %build
 %configure \
