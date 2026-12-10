@@ -1,0 +1,207 @@
+# Fedora f43/f44 do not package Python 3.14.11 yet. Update the pinned f43 3.14.10-2 spec
+# to the upstream 3.14.11 release for these CVE fixes:
+# CVE-2026-103995, CVE-2026-107784, CVE-2026-115559, CVE-2026-115791,
+# CVE-2026-116566, CVE-2026-119170, CVE-2026-124249, CVE-2026-16052
+# 3.14.11 also bundles pip 26.3 and a setuptools 84.2.1 test wheel, so the bundled
+# wheel versions and their bundled() provides (checked by pythonbundles.py in %prep)
+# are updated too. Fedora's 00500 patch (gh-160923, CVE-2026-119170) is part of 3.14.11.
+# Remove this overlay once the imported Fedora spec packages 3.14.11 or newer.
+
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update to upstream 3.14.11"
+type = "spec-search-replace"
+regex = '^%global general_version %\{pybasever\}\.10$'
+replacement = '%global general_version %{pybasever}.11'
+
+[[overlays]]
+description = "Update the bundled pip wheel version to 26.3"
+type = "spec-search-replace"
+regex = '^%global pip_version 26\.2\.2$'
+replacement = '%global pip_version 26.3'
+
+[[overlays]]
+description = "Update the bundled setuptools test wheel version to 84.2.1"
+type = "spec-search-replace"
+regex = '^%global setuptools_version 79\.0\.1$'
+replacement = '%global setuptools_version 84.2.1'
+
+[[overlays]]
+description = "Bundled certifi in pip 26.3 is 2026.10.23"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(certifi\)\) = 2026\.10\.19$'
+replacement = 'Provides: bundled(python3dist(certifi)) = 2026.10.23'
+
+[[overlays]]
+description = "Bundled distlib in pip 26.3 is 0.4.4"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(distlib\)\) = 0\.4\.2$'
+replacement = 'Provides: bundled(python3dist(distlib)) = 0.4.4'
+
+[[overlays]]
+description = "Bundled idna in pip 26.3 is 3.20"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(idna\)\) = 3\.18$'
+replacement = 'Provides: bundled(python3dist(idna)) = 3.20'
+
+[[overlays]]
+description = "Bundled msgpack in pip 26.3 is 1.2.4"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(msgpack\)\) = 1\.1\.2$'
+replacement = 'Provides: bundled(python3dist(msgpack)) = 1.2.4'
+
+[[overlays]]
+description = "Bundled packaging in pip 26.3 is 26.3"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(packaging\)\) = 26\.2$'
+replacement = 'Provides: bundled(python3dist(packaging)) = 26.3'
+
+[[overlays]]
+description = "Bundled platformdirs in pip 26.3 is 4.12.4"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(platformdirs\)\) = 4\.10$'
+replacement = 'Provides: bundled(python3dist(platformdirs)) = 4.12.4'
+
+[[overlays]]
+description = "Bundled pygments in pip 26.3 is 2.21"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(pygments\)\) = 2\.20$'
+replacement = 'Provides: bundled(python3dist(pygments)) = 2.21'
+
+[[overlays]]
+description = "Bundled pyproject-hooks in pip 26.3 is 1.3.3"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(pyproject-hooks\)\) = 1\.2$'
+replacement = 'Provides: bundled(python3dist(pyproject-hooks)) = 1.3.3'
+
+[[overlays]]
+description = "Bundled rich in pip 26.3 is 15"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(rich\)\) = 14\.2$'
+replacement = 'Provides: bundled(python3dist(rich)) = 15'
+
+[[overlays]]
+description = "Bundled tomli in pip 26.3 is 2.3.2"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(tomli\)\) = 2\.4\.1$'
+replacement = 'Provides: bundled(python3dist(tomli)) = 2.3.2'
+
+[[overlays]]
+description = "Bundled truststore in pip 26.3 is 0.10.5"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(truststore\)\) = 0\.10\.4$'
+replacement = 'Provides: bundled(python3dist(truststore)) = 0.10.5'
+
+[[overlays]]
+description = "Bundled urllib3 in pip 26.3 is 2.8"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(urllib3\)\) = 2\.7$'
+replacement = 'Provides: bundled(python3dist(urllib3)) = 2.8'
+
+[[overlays]]
+description = "Bundled importlib-metadata in setuptools 84.2.1 is 8.7.1"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(importlib-metadata\)\) = 8$'
+replacement = 'Provides: bundled(python3dist(importlib-metadata)) = 8.7.1'
+
+[[overlays]]
+description = "Bundled jaraco-context in setuptools 84.2.1 is 6.1"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(jaraco-context\)\) = 5\.3$'
+replacement = 'Provides: bundled(python3dist(jaraco-context)) = 6.1'
+
+[[overlays]]
+description = "Bundled jaraco-functools in setuptools 84.2.1 is 4.4"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(jaraco-functools\)\) = 4\.0\.1$'
+replacement = 'Provides: bundled(python3dist(jaraco-functools)) = 4.4'
+
+[[overlays]]
+description = "Bundled jaraco-text in setuptools 84.2.1 is 4"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(jaraco-text\)\) = 3\.12\.1$'
+replacement = 'Provides: bundled(python3dist(jaraco-text)) = 4'
+
+[[overlays]]
+description = "Bundled more-itertools in setuptools 84.2.1 is 10.8"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(more-itertools\)\) = 10\.3$'
+replacement = 'Provides: bundled(python3dist(more-itertools)) = 10.8'
+
+[[overlays]]
+description = "Bundled packaging in setuptools 84.2.1 is 26.3"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(packaging\)\) = 24\.2$'
+replacement = 'Provides: bundled(python3dist(packaging)) = 26.3'
+
+[[overlays]]
+description = "Bundled platformdirs in setuptools 84.2.1 is 4.4"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(platformdirs\)\) = 4\.2\.2$'
+replacement = 'Provides: bundled(python3dist(platformdirs)) = 4.4'
+
+[[overlays]]
+description = "Bundled tomli in setuptools 84.2.1 is 2.4"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(tomli\)\) = 2\.0\.1$'
+replacement = 'Provides: bundled(python3dist(tomli)) = 2.4'
+
+[[overlays]]
+description = "Bundled wheel in setuptools 84.2.1 is 0.46.3"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(wheel\)\) = 0\.45\.1$'
+replacement = 'Provides: bundled(python3dist(wheel)) = 0.46.3'
+
+[[overlays]]
+description = "Bundled zipp in setuptools 84.2.1 is 3.23"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\(zipp\)\) = 3\.19\.2$'
+replacement = 'Provides: bundled(python3dist(zipp)) = 3.23'
+
+[[overlays]]
+description = "setuptools 84.2.1 no longer vendors inflect, jaraco-collections, typeguard or typing-extensions"
+type = "spec-search-replace"
+regex = '^Provides: bundled\(python3dist\((inflect|jaraco-collections|typeguard|typing-extensions)\)\) = [0-9.]+$'
+
+[[overlays]]
+description = "Drop the 00500 gh-160923 backport, included in 3.14.11"
+type = "patch-remove"
+file = "00500-gh-160923-fix-fetching-with--fips-property-for-usedforsecurity-true.patch"
+
+[[overlays]]
+description = "Drop the comment of the removed 00500 patch"
+type = "spec-search-replace"
+regex = '^# (00500 # 71a00312c96802a29a8b4b8ebee04ceddedcc4c5|gh-160923: Fix fetching with `-fips` property for `usedforsecurity=True`)$'
+
+[[overlays]]
+description = "Remove the obsolete Python-3.14.10.tar.xz source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(Python-3\.14\.10\.tar\.xz\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Remove the obsolete Python-3.14.10-aarch64-debug-jit_stencils.h source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(Python-3\.14\.10-aarch64-debug-jit_stencils\.h\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Remove the obsolete Python-3.14.10-aarch64-optimized-jit_stencils.h source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(Python-3\.14\.10-aarch64-optimized-jit_stencils\.h\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Remove the obsolete Python-3.14.10-x86_64-debug-jit_stencils.h source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(Python-3\.14\.10-x86_64-debug-jit_stencils\.h\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Remove the obsolete Python-3.14.10-x86_64-optimized-jit_stencils.h source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(Python-3\.14\.10-x86_64-optimized-jit_stencils\.h\) = [0-9a-f]+(?:\r?\n|$)'
