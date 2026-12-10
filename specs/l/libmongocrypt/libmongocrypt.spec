@@ -18,7 +18,7 @@
 Name:      %{libname}
 Summary:   The companion C library for client side encryption in drivers
 Version:   1.15.2
-Release: 4%{?dist}
+Release: 5%{?dist}
 
 # see kms-message/THIRD_PARTY_NOTICES
 # kms-message/src/kms_b64.c is ISC
@@ -31,6 +31,8 @@ Source0:   https://github.com/%{gh_owner}/%{gh_project}/archive/%{version}.tar.g
 
 # drop all reference to static libraries
 Patch0:    %{libname}-static.patch
+Patch1: CVE-2026-106429.patch
+Patch2: CVE-2026-106433.patch
 
 BuildRequires: cmake >= 3.12
 BuildRequires: gcc
