@@ -1,0 +1,2 @@
+[components.golang-github-dgrijalva-jwt]
+overlay-files = ["overlays/*.overlay.toml"]
