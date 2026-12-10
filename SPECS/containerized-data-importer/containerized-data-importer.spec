@@ -18,11 +18,7 @@
 Summary:        Container native virtualization
 Name:           containerized-data-importer
 Version:        1.62.0
-<<<<<<< HEAD
-Release:        13%{?dist}
-=======
-Release:        12%{?dist}
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
+Release:        15%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -77,11 +73,7 @@ Patch13:        CVE-2026-116586.patch
 Patch14:        CVE-2026-116591.patch
 Patch15:        CVE-2026-97045.patch
 Patch16:        CVE-2026-116587.patch
-<<<<<<< HEAD
 Patch17:        CVE-2026-128085.patch
-
-=======
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 BuildRequires:  golang
 BuildRequires:  golang-packaging
 BuildRequires:  libnbd-devel
@@ -278,15 +270,14 @@ install -m 0644 _out/manifests/release/cdi-cr.yaml %{buildroot}%{_datadir}/cdi/m
 %{_datadir}/cdi/manifests
 
 %changelog
-<<<<<<< HEAD
-* Tue Nov 24 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 1.62.0-13
-- Patch for CVE-2026-128085, CVE-2026-128086
-- Upgrade vendored OpenTelemetry core and SDK modules to v1.47.0
+* Thu Dec 10 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 1.62.0-15
+ - Patch for CVE-2026-128085, CVE-2026-128086
+ - Upgrade vendored OpenTelemetry core and SDK modules to v1.47.0
 
-=======
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 1.62.0-12
-- Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
+ - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
+
+* Wed Nov 04 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.62.0-10
 
 * Thu Nov 05 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 1.62.0-11
 - Patch for CVE-2026-116587
