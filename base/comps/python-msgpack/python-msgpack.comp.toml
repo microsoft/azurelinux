@@ -1,0 +1,2 @@
+[components.python-msgpack]
+overlay-files = ["overlays/*.overlay.toml"]

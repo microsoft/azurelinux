@@ -5,7 +5,7 @@
 
 Name:           python-%{srcname}
 Version:        1.1.0
-Release: 9%{?dist}
+Release: 10%{?dist}
 Summary:        Python MessagePack (de)serializer
 
 License:        Apache-2.0
@@ -14,6 +14,7 @@ Source0:        https://github.com/msgpack/msgpack-python/archive/v%{version}/%{
 
 BuildRequires:  gcc-c++
 
+Patch0: CVE-2026-114613.patch
 %description
 MessagePack is a binary-based efficient data interchange format that is
 focused on high performance. It is like JSON, but very fast and small.
