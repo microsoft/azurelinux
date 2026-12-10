@@ -34,7 +34,7 @@
 
 Name:		libarrow
 Version:	20.0.0
-Release: 13%{?dist}
+Release: 14%{?dist}
 Summary:	A toolbox for accelerated data interchange and in-memory processing
 License:	Apache-2.0
 URL:		https://arrow.apache.org/
@@ -42,6 +42,8 @@ Requires:	%{name}-doc = %{version}-%{release}
 Source0:	https://downloads.apache.org/arrow/arrow-%{version}/apache-arrow-%{version}.tar.gz
 Patch0001:	0001-python-pyarrow-tests-read_record_patch.py.patch
 Patch0002:	0002-python-pyarrow-tests-test_ipc.py.patch
+Patch3: CVE-2026-92287.patch
+Patch4: CVE-2026-25087.patch
 
 # Apache ORC (liborc) has numerous compile errors and apparently assumes
 # a 64-bit build and runtime environment. This is only consumer of the liborc
