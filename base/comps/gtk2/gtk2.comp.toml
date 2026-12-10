@@ -1,0 +1,2 @@
+[components.gtk2]
+overlay-files = ["overlays/*.overlay.toml"]

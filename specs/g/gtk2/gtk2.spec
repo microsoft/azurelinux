@@ -21,7 +21,7 @@
 Summary: GTK+ graphical user interface library
 Name: gtk2
 Version: 2.24.33
-Release: 30%{?dist}
+Release: 31%{?dist}
 # Automatically converted from old format: LGPLv2+ - review is highly recommended.
 License: LicenseRef-Callaway-LGPLv2+
 URL: http://www.gtk.org
@@ -44,6 +44,7 @@ Patch19: gtk2-c89-3.patch
 Patch20: gtk2-c89-4.patch
 Patch21: gtk2-c89-5.patch
 Patch22: gtk2-c89-6.patch
+Patch23: CVE-2024-6655.patch
 
 BuildRequires: pkgconfig(atk) >= %{atk_version}
 BuildRequires: pkgconfig(glib-2.0) >= %{glib2_version}
