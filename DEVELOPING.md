@@ -46,6 +46,26 @@ The `specs/` directory (as specified by `rendered-specs-dir` config) contains "r
 
 They can be updated at any time by running `azldev component render -a`, or a single component can be rendered with `azldev component render <name>`.
 
+## Flatcar initialization components
+
+`coreos-init` and its `coreos-cloudinit` runtime dependency are local components
+ported from Azure Linux 3.0, using pinned Flatcar source archives with SHA-256
+verification. They are published to the SDK channels by default; adding these
+components does not enable Flatcar initialization in standard Azure Linux images.
+
+`coreos-init` retains the UKI firstboot-addon reset support, the no-op sysupdate
+configuration, and provisioned-user autologin selection. UKI reset requires the
+image to provide `/boot/acl/uki-addons/firstboot.addon.efi` and a kernel-specific
+`/boot/EFI/Linux/vmlinuz-<kernel-version>.efi.extra.d` directory.
+Its `%check` runs the upstream tests and isolated autologin regression tests;
+`coreos-cloudinit` retains the 3.0 permission-test and VMware test workarounds.
+
+Build both components with:
+
+```bash
+azldev comp build -p coreos-cloudinit -p coreos-init
+```
+
 ## Component FMF tests
 
 Put `.fmf/version` at `base/comps/<component>/.fmf/version` and keep test sources

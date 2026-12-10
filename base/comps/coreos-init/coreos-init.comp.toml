@@ -1,0 +1,8 @@
+[components.coreos-init]
+spec = { type = "local", path = "coreos-init.spec" }
+
+[[components.coreos-init.source-files]]
+filename = "coreos-init-0.0.1-8bd8a82.tar.gz"
+hash = "8a512599c00629a9b1a3dfa55b3edb6ce6ddf57bd5418c6a7acc0160127113ad"
+hash-type = "SHA256"
+origin = { type = "download", uri = "https://github.com/flatcar/init/archive/8bd8a82fb22bc46ea2cf7da94d58655e102ca26d.tar.gz" }
