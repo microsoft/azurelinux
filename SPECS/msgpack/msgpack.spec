@@ -1,11 +1,7 @@
 Summary:        MessagePack implementation for C and C++
 Name:           msgpack
 Version:        3.3.0
-<<<<<<< HEAD
-Release:        3%{?dist}
-=======
-Release:        2%{?dist}
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
+Release:        4%{?dist}
 License:        Boost
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -13,10 +9,7 @@ URL:            https://msgpack.org
 #Source0:       https://github.com/%{name}/%{name}-c/archive/cpp-%{version}.tar.gz
 Source0:        %{name}-c-cpp-%{version}.tar.gz
 Patch0:         CVE-2026-130065.patch
-<<<<<<< HEAD
 Patch1:         CVE-2026-135168.patch
-=======
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 %define _build_id_links none
 BuildRequires:  boost-devel
 BuildRequires:  cmake
@@ -59,14 +52,15 @@ make install DESTDIR=%{buildroot}
 %{_libdir}/*.a
 
 %changelog
-<<<<<<< HEAD
-* Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.3.0-3
-- Patch for CVE-2026-135168
+* Thu Dec 10 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.3.0-4
+ - Patch for CVE-2026-135168
 
-=======
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 * Mon Nov 23 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.3.0-2
-- Patch for CVE-2026-130065
+ - Patch for CVE-2026-130065
+
+* Thu Mar 03 2022 Minghe Ren <mingheren@microsoft.com> - 3.3.0-1
+- Upgrade to version 3.3.0
+
 
 * Thu Mar 03 2022 Minghe Ren <mingheren@microsoft.com> - 3.3.0-1
 - Upgrade to version 3.3.0
