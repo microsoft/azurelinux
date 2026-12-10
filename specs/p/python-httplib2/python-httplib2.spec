@@ -5,7 +5,7 @@
 
 Name:           python-%{srcname}
 Version:        0.22.0
-Release: 11%{?dist}
+Release: 12%{?dist}
 Summary:        Comprehensive HTTP client library
 License:        MIT
 URL:            https://pypi.python.org/pypi/httplib2
@@ -15,6 +15,7 @@ Source:         https://github.com/httplib2/httplib2/archive/v%{version}/%{srcna
 #
 Patch1:         python-%{srcname}.certfile.patch
 Patch2: remove-aaa-certificate-services.patch
+Patch3: CVE-2026-59939.patch
 
 BuildArch:      noarch
 
