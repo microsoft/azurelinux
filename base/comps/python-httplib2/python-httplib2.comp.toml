@@ -1,1 +1,5 @@
 [components.python-httplib2]
+overlay-files = [
+    "overlays/remove-emudhra-policy-certificates.overlay.toml",
+    "overlays/0001-backport-cve-2026-59939.overlay.toml",
+]
