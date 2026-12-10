@@ -1,7 +1,7 @@
-From 67b6f41077b7681c5315e338a29899fcac59a912 Mon Sep 17 00:00:00 2001
+From c155fdbb7ac4c89b818184bfe9b91efc92d3a0b7 Mon Sep 17 00:00:00 2001
 From: Daniel Stenberg <daniel@haxx.se>
 Date: Tue, 25 Aug 2026 11:14:30 +0200
-Subject: [PATCH 2/2] openssl: avoid conn reuse if provider is used
+Subject: [PATCH] openssl: avoid conn reuse if provider is used
 
 Reported-by: Stanislav Fort
 
@@ -28,6 +28,3 @@ index b0f91cf400..05210c8316 100644
  
    if(cb_setup) {
      result = cb_setup(cf, data, cb_user_data);
--- 
-2.55.0
-
