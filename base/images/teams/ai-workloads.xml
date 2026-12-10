@@ -248,14 +248,23 @@
     </packages>
 
     <packages type="image" profiles="ai-container">
+        <package name="cccl-13-5" />
         <package name="cuda-compiler-13-5" />
+        <package name="cuda-cudart-devel-13-5" />
         <package name="cuda-cuobjdump-13-5" />
-        <package name="cuda-libraries-devel-13-5" />
+        <package name="cuda-driver-devel-13-5" />
         <package name="cuda-nvml-devel-13-5" />
         <package name="cuda-nvprune-13-5" />
+        <package name="cuda-nvrtc-devel-13-5" />
+        <package name="cuda-profiler-api-13-5" />
         <package name="cuda-toolkit-13-5-config-common" />
+        <package name="libcublas-devel-13-5" />
         <package name="libcudnn9-cuda-13" />
         <package name="libcudnn9-devel-cuda-13" />
+        <package name="libcufft-devel-13-5" />
+        <package name="libcurand-devel-13-5" />
+        <package name="libcusolver-devel-13-5" />
+        <package name="libcusparse-devel-13-5" />
         <package name="libnccl" />
         <package name="libnccl-devel" />
         <package name="libnvinfer-bin" />
@@ -272,15 +281,24 @@
       the final releases retaining Volta SM 7.0 support.
     -->
     <packages type="image" profiles="ai-container-cu12">
+        <package name="cuda-cccl-12-9" />
         <package name="cuda-compiler-12-9" />
+        <package name="cuda-cudart-devel-12-9" />
         <package name="cuda-cuobjdump-12-9" />
-        <package name="cuda-libraries-devel-12-9" />
+        <package name="cuda-driver-devel-12-9" />
         <package name="cuda-nvml-devel-12-9" />
         <package name="cuda-nvprune-12-9" />
+        <package name="cuda-nvrtc-devel-12-9" />
+        <package name="cuda-profiler-api-12-9" />
         <package name="cuda-toolkit-12-9-config-common" />
+        <package name="libcublas-devel-12-9" />
         <package name="libcudnn9-cuda-12-9.10.2.21-1" />
         <package name="libcudnn9-devel-cuda-12-9.10.2.21-1" />
         <package name="libcudnn9-headers-cuda-12-9.10.2.21-1" />
+        <package name="libcufft-devel-12-9" />
+        <package name="libcurand-devel-12-9" />
+        <package name="libcusolver-devel-12-9" />
+        <package name="libcusparse-devel-12-9" />
         <package name="libnccl-2.31.2-1+cuda12.9" />
         <package name="libnccl-devel-2.31.2-1+cuda12.9" />
         <package name="libnvinfer-bin-11.2.1.2-1.cuda12.9" />
