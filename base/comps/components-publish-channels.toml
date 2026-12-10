@@ -2652,12 +2652,8 @@ components = [
     "zziplib",
 ]
 
-# NVIDIA user-space driver packages are published to their own namespaced
-# channel (packages.microsoft.com/azurelinux/<ver>/<stage>/nvidia/$basearch)
-# rather than base, so the proprietary GPU stack is opt-in. Only binary RPMs
-# are published there; SRPMs and debuginfo are not published (none).
 [component-groups.nvidia-packages]
-description = "NVIDIA user-space driver packages"
+description = "NVIDIA packages"
 default-component-config.publish.srpm-channel = "none"
 default-component-config.publish.rpm-channel = "rpm-nvidia"
 default-component-config.publish.debuginfo-channel = "none"
@@ -2667,6 +2663,7 @@ components = [
     "nvidia-modprobe",
     "nvidia-open",
     "nvidia-persistenced",
+    "rdma-core-ofed",
 ]
 
 # This group is the *single, curated* escape hatch from the
