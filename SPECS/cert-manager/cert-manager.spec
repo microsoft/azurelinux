@@ -1,11 +1,7 @@
 Summary:        Automatically provision and manage TLS certificates in Kubernetes
 Name:           cert-manager
 Version:        1.12.15
-<<<<<<< HEAD
-Release:        17%{?dist}
-=======
-Release:        16%{?dist}
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
+Release:        18%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -49,10 +45,7 @@ Patch28:        CVE-2026-116587.patch
 Patch29:        CVE-2026-116591.patch
 Patch30:        CVE-2026-78661.patch
 Patch31:        CVE-2026-97045.patch
-<<<<<<< HEAD
 Patch32:        CVE-2026-128085.patch
-=======
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 
 BuildRequires:  golang >= 1.26
 Requires:       %{name}-acmesolver
@@ -144,16 +137,15 @@ install -D -m0755 bin/webhook %{buildroot}%{_bindir}/
 %{_bindir}/webhook
 
 %changelog
-<<<<<<< HEAD
-* Wed Nov 25 2026 vijayender Putta <v-vijputta@microsoft.com> - 1.12.15-17
-- Fix CVE-2026-128085 and CVE-2026-128086 with OpenTelemetry v1.47.0
-- Upgrade the controller and webhook SDK, regenerate vendor-v4, and require Go 1.26
-- Retain OTLP exporter backports; SDK v1.47.0 includes the CVE-2026-81870 SDK fixes
+* Thu Dec 10 2026 vijayender Putta <v-vijputta@microsoft.com> - 1.12.15-18
+ - Fix CVE-2026-128085 and CVE-2026-128086 with OpenTelemetry v1.47.0
+ - Upgrade the controller and webhook SDK, regenerate vendor-v4, and require Go 1.26
+ - Retain OTLP exporter backports; SDK v1.47.0 includes the CVE-2026-81870 SDK fixes
 
-=======
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.12.15-16
-- Patch for CVE-2026-97045, CVE-2026-78661, CVE-2026-116591, CVE-2026-116587, CVE-2026-116586, CVE-2026-116585
+ - Patch for CVE-2026-97045, CVE-2026-78661, CVE-2026-116591, CVE-2026-116587, CVE-2026-116586, CVE-2026-116585
+
+* Mon Oct 12 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.12.15-15
 
 * Mon Oct 12 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.12.15-15
 - Patch for CVE-2026-97032, CVE-2026-92543, CVE-2026-81870, CVE-2026-78669, CVE-2026-78663, CVE-2026-78660, CVE-2026-78659
