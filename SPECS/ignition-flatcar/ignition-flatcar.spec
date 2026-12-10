@@ -24,11 +24,7 @@ Version:                2.22.0
 %global dracutlibdir %{_prefix}/lib/dracut
 
 Name:           ignition-flatcar
-<<<<<<< HEAD
-Release:        9%{?dist}
-=======
-Release:        8%{?dist}
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
+Release:        10%{?dist}
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 Summary:        First boot installer and configuration tool
@@ -42,7 +38,6 @@ Patch0:         0001-sed-s-coreos-flatcar.patch
 Patch1:         0002-config-add-ignition-translation.patch
 Patch2:         0003-mod-add-flatcar-ignition-0.36.2.patch
 Patch3:         0004-sum-go-mod-tidy.patch
-<<<<<<< HEAD
 Patch4:         0006-config-v3_6-convert-ignition-2.x-to-3.x.patch
 Patch5:         0007-internal-prv-cmdline-backport-flatcar-patch.patch
 Patch6:         0008-provider-qemu-apply-fw_cfg-patch.patch
@@ -248,16 +243,17 @@ VERSION=%{version} GOARCH=%{goarch} ./test
 %endif
 
 %changelog
-<<<<<<< HEAD
-* Wed Nov 25 2026 Sumit Jena <v-sumitjena@microsoft.com> - 2.22.0-9
-- Patch for CVE-2026-128085 and CVE-2026-128086
-- Remove CVE-2026-29181 patch, fixed upstream in otel v1.41.0
-- Backport upstream fix for a format verb that go vet rejects at go 1.26
+* Thu Dec 10 2026 Sumit Jena <v-sumitjena@microsoft.com> - 2.22.0-10
+ - Patch for CVE-2026-128085 and CVE-2026-128086
+ - Remove CVE-2026-29181 patch, fixed upstream in otel v1.41.0
+ - Backport upstream fix for a format verb that go vet rejects at go 1.26
 
-=======
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.22.0-8
-- Patch for CVE-2026-116587, CVE-2026-116586, CVE-2026-116585
+ - Patch for CVE-2026-116587, CVE-2026-116586, CVE-2026-116585
+
+* Mon Oct 12 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.22.0-7
+- Patch for CVE-2026-78669, CVE-2026-78660
+
 
 * Mon Oct 12 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.22.0-7
 - Patch for CVE-2026-78669, CVE-2026-78660
