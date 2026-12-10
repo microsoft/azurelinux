@@ -74,6 +74,19 @@ def test_changed_spec_evr(repository: Path, version: str, release: str, epoch: i
     assert check_specs(base, head, Path("specs"), repository / "work") == expected
 
 
+def test_nonadvancing_manual_release_explains_recovery(repository: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """A rebuild-counter bump alone cannot advance a manually maintained release macro."""
+    spec = Path("specs/s/sample/sample.spec")
+    preamble = "%global azl_pkgrelease 9\n"
+    base = commit_spec(spec, release="%{azl_pkgrelease}%{?dist}", preamble=preamble)
+    head = commit_spec(spec, release="%{azl_pkgrelease}%{?dist}", preamble=preamble)
+    assert check_specs(base, head, Path("specs"), repository / "work") == 1
+    diagnostic = capsys.readouterr().err
+    assert "changed without advancing EVR" in diagnostic
+    assert 'release.calculation = "manual", also advance the release in the component source/config' in diagnostic
+    assert "Then run azldev comp render" in diagnostic
+
+
 @pytest.mark.parametrize("change", ["none", "non-spec", "autorelease", "autorelease-to-static"])
 def test_cli_skips_mock_for_ineligible_changes(repository: Path, monkeypatch: pytest.MonkeyPatch, change: str) -> None:
     """No-op checks succeed without even resolving the Mock config."""
