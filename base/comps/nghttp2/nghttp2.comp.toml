@@ -1,1 +1,2 @@
 [components.nghttp2]
+overlay-files = ["overlays/*.overlay.toml"]
