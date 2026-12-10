@@ -4,11 +4,7 @@
 Summary:        Tool for creating identical machine images for multiple platforms from a single source configuration.
 Name:           packer
 Version:        1.9.5
-<<<<<<< HEAD
-Release:        27%{?dist}
-=======
-Release:        26%{?dist}
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
+Release:        29%{?dist}
 License:        MPLv2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -65,10 +61,7 @@ Patch25:        CVE-2026-116585.patch
 Patch26:        CVE-2026-116586.patch
 Patch27:        CVE-2026-116591.patch
 Patch28:        CVE-2026-116587.patch
-<<<<<<< HEAD
 Patch29:        CVE-2026-128085.patch
-=======
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 
 BuildRequires:  golang
 BuildRequires:  kernel-headers
@@ -100,14 +93,15 @@ go test -mod=vendor
 %{_bindir}/packer
 
 %changelog
-<<<<<<< HEAD
-* Fri Nov 27 2026 Sushil Sati <v-Sushil.sati@microsoft.com> - 1.9.5-27
-- Patch for CVE-2026-128085 and CVE-2026-128086
+* Thu Dec 10 2026 Sushil Sati <v-Sushil.sati@microsoft.com> - 1.9.5-29
+ - Patch for CVE-2026-128085 and CVE-2026-128086
 
-=======
->>>>>>> 06b11b0f7b ([AUTO-PR] fasttrack: sync 3.0 to fasttrack/3.0 (#20849))
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 1.9.5-26
-- Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
+ - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
+
+* Wed Oct 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.9.5-24
+- Patch for CVE-2026-88922
+
 
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.9.5-25
 - Patch for CVE-2026-97045, CVE-2026-116591, CVE-2026-116586, CVE-2026-116585, CVE-2026-116587
