@@ -2,14 +2,14 @@
 
 Name:           kata-containers
 Version:        4.1.0.kata2
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        Kata Containers package developed for Pod Sandboxing on AKS
 License:        ASL 2.0
 URL:            https://github.com/microsoft/kata-containers
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 Source0:        https://github.com/microsoft/kata-containers/archive/refs/tags/%{version}.tar.gz#/%{name}-%{version}.tar.gz
-Source1:        %{name}-%{version}-cargo.tar.gz
+Source1:        %{name}-%{version}-cargo-v2.tar.gz
 Patch0:         pathrs-tolerate-dot-separated-localversions.patch
 Patch1:         CVE-2025-11065.patch
 Patch2:         CVE-2026-41602.patch
@@ -21,12 +21,16 @@ Patch7:         CVE-2026-78660.patch
 Patch8:         CVE-2026-78663.patch
 Patch9:         CVE-2026-78669.patch
 Patch10:        CVE-2026-97032.patch
-Patch11:        CVE-2026-81870.patch
-Patch12:        CVE-2026-107325.patch
-Patch13:        CVE-2026-116591.patch
-Patch14:        CVE-2026-95838.patch
+Patch11:        CVE-2026-107325.patch
+Patch12:        CVE-2026-116591.patch
+Patch13:        CVE-2026-95838.patch
+Patch14:        CVE-2026-123609.patch
+Patch15:        CVE-2026-123611.patch
+Patch16:        CVE-2026-123613.patch
+Patch17:        CVE-2026-134056.patch
+Patch18:        CVE-2026-128085.patch
 BuildRequires:  azurelinux-release
-BuildRequires:  golang
+BuildRequires:  golang >= 1.26
 BuildRequires:  protobuf-compiler
 BuildRequires:  rust >= 1.85.0
 BuildRequires:  libseccomp-devel
@@ -137,6 +141,11 @@ popd
 %{tools_pkg}/tools/osbuilder/node-builder/azure-linux/agent-install/usr/lib/systemd/system/kata-agent.service
 
 %changelog
+* Wed Dec 02 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 4.1.0.kata2-3
+- Patch for CVE-2026-134056, CVE-2026-123613, CVE-2026-123611, CVE-2026-123609
+- Patch for CVE-2026-128085 and CVE-2026-128086 by upgrading the vendored otel modules to v1.47.0
+- Remove CVE-2026-81870 patch, fixed upstream in otel/sdk v1.45.0
+
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 4.1.0.kata2-2
 - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
 
