@@ -9,5 +9,5 @@ release = { calculation = "manual" }
 description = "Bump release"
 type = "spec-set-tag"
 tag = "Release"
-value = "1.2.1%{?dist}"
+value = "1.2.2%{?dist}"
 metadata = { category = "azl-temp-workaround", upstream-status = "inapplicable" }

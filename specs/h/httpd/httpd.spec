@@ -33,7 +33,7 @@
 Summary: Apache HTTP Server
 Name: httpd
 Version: 2.4.71
-Release: 1.2.1%{?dist}
+Release: 1.2.2%{?dist}
 URL: https://httpd.apache.org/
 Source0: https://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2
 Source1: https://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2.asc
@@ -106,6 +106,7 @@ Patch31: httpd-2.4.69-r1938247+.patch
 # Bug fixes
 # https://bugzilla.redhat.com/show_bug.cgi?id=1397243
 Patch60: httpd-2.4.43-enable-sslv3.patch
+Patch61: CVE-2026-130807.patch
 
 # Security fixes
 # Patch200: ...
