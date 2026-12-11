@@ -13,11 +13,11 @@ excludeAgent: "cloud-agent"
   because it triggers a checkpoint. The frozen components checkpoint is an
   exception: it requires recommending rejection and closure of the PR for
   the affected component's listed freeze reason.
-- Start each finding's title and opening sentence with "Maintainer approval
-  required:" followed by the affected component or group and the change.
+- Start each finding's title with "Maintainer approval required:" followed by
+  the affected component or group and the change.
   Do not shorten this to "Approve ..."; identify the maintainer as the required
-  approver. Keep the prefix in the comment body even if GitHub generates a
-  different display heading.
+  approver. In the body, state the approval request once without repeating the
+  title or its prefix, unless a checkpoint explicitly requires that opening.
 - State that maintainer sign-off is required before merging and provide the
   evidence specified by the checkpoint.
 - Assign each review comment the severity level specified by its checkpoint.
@@ -131,6 +131,139 @@ Identify the component and old/new versions in the title and comment body.
 Report each approval requirement as an inline review comment on the changed
 line responsible for the update, not solely in the review summary. Report only
 the major-version finding when both major and minor numbers change.
+
+## Upstream end of life
+
+### Inspect
+
+First enumerate every component newly introduced by the PR and every component
+whose effective upstream version changes, including indirect changes through
+pins, locks, overlays, or shared defaults. Use component inputs and rendered
+specs to establish each before/after version. Evaluate this list independently
+of major/minor version approval: patch updates, prerelease-to-final changes and
+updates within the same lifecycle cycle still require lifecycle checks. An
+already-EOL old version or unchanged lifecycle cycle is not a reason to skip
+checking the proposed version.
+
+For every version change, look up both the current version (before the PR) and
+the proposed version. For a newly introduced component, check the introduced
+version only; there is no current-version lifecycle to compare.
+
+Look up current lifecycle data using the
+[endoflife.date v1 API](https://endoflife.date/docs/api/v1/).
+Query `https://endoflife.date/api/v1/products/{product}` and inspect
+`result.releases`. Use `/api/v1/products` to discover product names and aliases
+when needed. Follow redirects; do not guess a product or release cycle solely
+from a package name or assume every project uses major.minor cycles. Match
+the actual upstream product and its documented version scheme.
+
+Use `isEol` and `eolFrom` for the EOL conditions, not end of active support
+(`eoasFrom`), the latest available version, or extended-support expiry
+(`eoesFrom`). Use explicit `isLts` values for LTS status, not release labels
+or version ordering. `ltsFrom` provides LTS-phase timing context but may be
+null; do not treat a null date as non-LTS.
+
+These are support-planning checkpoints, not proof of a vulnerability or the
+end of Azure Linux support/backports.
+
+### Requires approval when
+
+For **every** eligible component, evaluate **all four** conditions below before
+deciding what to report. Determine each result separately: true, false or
+unverified; old/new comparisons are not applicable to a new component. Any
+verified true condition requires approval. Do not stop after the first match,
+and do not let an unverified condition suppress another verified condition.
+
+| Condition | Requires approval when |
+| --- | --- |
+| Already EOL | The proposed version's matched cycle has `isEol: true`, including patch updates within an already-EOL cycle. |
+| EOL within six months | The proposed cycle's known `eolFrom` is on or before the inclusive six-calendar-month cutoff. |
+| Shorter support runway | Both cycles have verified `eolFrom` dates and the proposed date is earlier, **even when neither date is within six months** and regardless of LTS labels. |
+| LTS loss | The current cycle has explicit `isLts: true` and the proposed cycle has explicit `isLts: false`, **even when the proposed EOL is later or unknown**. |
+
+Calculate the cutoff from the current UTC review date, not the PR creation
+date. If the target month lacks that day, use its last day. A false result for
+the six-month check does not skip the already-EOL, shorter-runway or LTS checks.
+Compare actual EOL dates for shorter runway; LTS loss alone does not establish
+that support becomes shorter.
+
+`isMaintained: true` or paid extended support does not by itself cancel this
+checkpoint; mention relevant extended support as context. Missing old-version
+data does not suppress a verified finding about the resulting version's EOL
+or six-month proximity.
+
+### Does not trigger when
+
+Do not flag unchanged versions, RPM release-only changes, removals, or
+unrelated existing components. The old version being EOL or near EOL alone
+does not trigger this checkpoint. Equal or later EOL dates do not trigger the
+earlier-EOL comparison, but do not suppress the other conditions.
+
+Never infer lifecycle status from model memory, missing data, a failed
+request, or an ambiguous product/cycle match. If live lookup is unavailable,
+data conflicts, or the match cannot be verified, state the lookup limitation
+in the review summary rather than inventing an EOL approval finding or
+claiming the component is supported. A null `eolFrom` alone proves neither
+EOL nor six-month proximity and cannot establish an earlier-EOL comparison.
+Missing or ambiguous LTS data is not `false`.
+
+### Severity
+
+Assign approval-only review comments a **severity level of Medium**.
+
+### Finding
+
+Report an inline review comment on the changed line responsible for the
+addition or version update. Identify the component and concrete support
+consequence in the title: already upstream EOL, EOL within six months,
+support ending sooner, or loss of LTS. Open with one short sentence explaining
+that consequence, not the review process. Do not say "triggers three lifecycle
+checkpoints" or repeat the title and approval prefix in the opening sentence.
+
+Every lifecycle warning for an update must include a before/after comparison,
+**even if only the proposed version's EOL or six-month proximity triggers it**:
+
+- Use a compact table with **Current** and **Proposed** columns and rows for
+  **Version / cycle**, **Upstream EOL**, and **LTS**. Identify the matched
+  upstream product if it differs from the component name.
+- Show EOL dates as `YYYY-MM-DD` and explicit verified LTS values as **Yes** or
+  **No**, rather than exposing API field names or boolean dumps in the comment.
+- Include every verified triggering reason. After the comparison, request
+  approval once: "A maintainer must explicitly approve [the verified support
+  consequences] before merging." Name the consequences rather than asking for
+  generic sign-off.
+- Keep clickable lifecycle sources for both cycles and the UTC review date
+  in a short final line. Include the inclusive cutoff for a six-month finding.
+
+If either EOL date or LTS status is unavailable, explicitly say "date unknown"
+or "LTS status unknown" in the relevant table cell and briefly explain the
+lookup limitation; do not omit the current version or invent its date. For a
+new component, state that the current version is not applicable rather than
+inventing a comparison.
+
+Combine **all verified lifecycle reasons** for the same component into one
+finding. For example, an EOL-within-six-months finding must also name shorter
+runway and LTS loss when those conditions are true; merely mentioning the
+proposed EOL does not cover them. Keep lifecycle approval distinct from
+major/minor approval, which never substitutes for a lifecycle finding.
+
+In the review summary, state once that these are upstream support-planning
+checks, not a vulnerability assessment or a change to Azure Linux's own support
+commitments. Do not repeat this general caveat in every inline comment.
+
+Also include a **Lifecycle data incomplete** summary entry for each component
+with an unverified check. Name the affected versions/cycles, the unavailable
+facts, and the checks that could not be completed. This includes cycles with
+null EOL dates even when no lifecycle approval finding is justified; do not
+silently omit them or claim they are supported. Keep retrieval-probe diagnostics
+separate from these maintainer-facing findings; test instrumentation is not
+part of the permanent comment format.
+
+Before submitting the review, reconcile the full eligible-component list with
+all four checks: every component with a true condition has an inline lifecycle
+approval, every such comment includes the current/proposed EOL comparison,
+and unverified lookups are disclosed in the summary. Do not silently drop a
+patch update or a support regression outside the six-month window.
 
 ## Publication channels
 
