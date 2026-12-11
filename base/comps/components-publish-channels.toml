@@ -794,6 +794,7 @@ components = [
     "libcap-ng",
     "libcbor",
     "libcdio",
+    "libcdson",
     "libcloudproviders",
     "libcomps",
     "libconfig",
