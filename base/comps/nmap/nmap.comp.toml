@@ -1,0 +1,2 @@
+[components.nmap]
+overlay-files = ["overlays/*.overlay.toml"]
