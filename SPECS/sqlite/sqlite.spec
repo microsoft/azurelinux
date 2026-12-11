@@ -2,7 +2,7 @@
 Summary:        A portable, high level programming interface to various calling conventions
 Name:           sqlite
 Version:        3.44.0
-Release:        5%{?dist}
+Release:        6%{?dist}
 License:        Public Domain
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -23,6 +23,7 @@ Patch9:         CVE-2026-119591.patch
 Patch10:        CVE-2026-119371.patch
 Patch11:        CVE-2026-119372.patch
 Patch12:        CVE-2026-119373.patch
+Patch13:        CVE-2026-145576.patch
 Requires:       sqlite-libs = %{version}-%{release}
 Provides:       sqlite3
 
@@ -93,6 +94,9 @@ make %{?_smp_mflags} check
 %{_libdir}/libsqlite3.so.0.8.6
 
 %changelog
+* Fri Dec 11 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 3.44.0-6
+- Patch for CVE-2026-145576
+
 * Mon Nov 02 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.44.0-5
 - Patch for CVE-2026-119591, CVE-2026-119378, CVE-2026-119377, CVE-2026-119376, CVE-2026-119375, CVE-2026-119374, CVE-2026-119373, CVE-2026-119372, CVE-2026-119371
 
