@@ -1,0 +1,2 @@
+[components.hiredis]
+overlay-files = ["overlays/*.overlay.toml"]
