@@ -15,10 +15,10 @@ release = { calculation = "manual" }
 
 # Azure Linux kernel source tarball (rolling-lts/azl4).
 [[components.kernel.source-files]]
-filename = "kernel-6.18.66.1.tar.gz"
-hash = "6d3cfa09083c507c20070360305c0a6dd673948fbcd604dfe39a57382c8d07ea89b2d75266c0a088764bfb63b80a78688d3c3d1432227a14f007175c9725e74d"
+filename = "kernel-6.18.66.2.tar.gz"
+hash = "21a48ae628c144896fc2317914352bd63ddd4aa6c79c7a01c7750ac04d72d2be787d0cc34185378cde6dd4578ded6e11576478fb2b9ce534f3f122959f2d52ad"
 hash-type = "SHA512"
-origin = { type = "download", uri = "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/azl4/6.18.66.1.tar.gz" }
+origin = { type = "download", uri = "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/azl4/6.18.66.2.tar.gz" }
 replace-upstream = true
 replace-reason = "The local spec vendors the rendered sources manifest; this declaration supplies the download URI for the same pinned source and intentionally replaces the duplicate manifest entry."
 
