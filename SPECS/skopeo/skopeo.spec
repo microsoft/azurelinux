@@ -1,7 +1,7 @@
 Summary:        Inspect container images and repositories on registries
 Name:           skopeo
 Version:        1.14.4
-Release:        18%{?dist}
+Release:        19%{?dist}
 License:        Apache-2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -59,6 +59,7 @@ Patch18:        CVE-2026-116586.patch
 Patch19:        CVE-2026-116587.patch
 Patch20:        CVE-2026-116591.patch
 Patch21:        CVE-2026-128085.patch
+Patch22:        CVE-2025-11395.patch
 
 %global debug_package %{nil}
 %define our_gopath %{_topdir}/.gopath
@@ -100,6 +101,9 @@ make test-unit-local
 %{_mandir}/man1/%%{name}*
 
 %changelog
+* Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.14.4-19
+- Patch for CVE-2025-11395
+
 * Fri Nov 27 2026 Sushil Sati <v-Sushil.sati@microsoft.com> - 1.14.4-18
 - Patch for CVE-2026-128085 and CVE-2026-128086 by upgrading vendored go.opentelemetry.io/otel to v1.47.0
 
