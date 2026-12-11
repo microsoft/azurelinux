@@ -8,7 +8,7 @@
 
 Name:           lib%{libname}
 Version:        0
-Release:        37.20161213git%{shortcommit}%{?dist}
+Release: 38.20161213git%{shortcommit}%{?dist}
 Summary:        Fast C parser using Ragel to generate the state machine.
 
 # Automatically converted from old format: BSD - review is highly recommended.
