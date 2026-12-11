@@ -1,0 +1,2 @@
+[components.libnfs]
+overlay-files = ["overlays/*.overlay.toml"]

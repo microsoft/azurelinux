@@ -3,7 +3,7 @@
 
 Name:		libnfs
 Version:	6.0.2
-Release: 13%{?dist}
+Release: 14%{?dist}
 Summary:	Client library for accessing NFS shares over a network
 # The library is licensed as LGPL-2.1-or-later
 # The protocol definition is BSD-2-Clause
@@ -20,6 +20,7 @@ Patch1:         libnfs-6.0.2-fix_missing_include.patch
 Patch2:         libnfs-6.0.2-CVE-2026-53689.patch
 # https://github.com/sahlberg/libnfs/commit/935b8db712b3c6649bc57ddc276526c4a31680de
 Patch3:         libnfs-6.0.2-CVE-2026-57918.patch
+Patch4: CVE-2026-108985.patch
 
 BuildRequires:	automake
 BuildRequires:	gcc
@@ -68,6 +69,7 @@ NFS servers using libnfs.
 %patch -P3 -p1
 autoreconf -vif
 
+%patch -P4 -p1
 %build
 %configure --disable-static --disable-examples --disable-werror \
            --enable-pthread
