@@ -1,0 +1,2 @@
+[components.rust-uu_mkfifo]
+overlay-files = ["overlays/*.overlay.toml"]
