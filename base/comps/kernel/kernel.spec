@@ -17,18 +17,16 @@
 # When rebuilding without a version change, bump azl_pkgrelease (manual release).
 # This corresponds to upstream Fedora's %{pkgrelease} macro; we use it in the
 # %{specrelease} macro below instead of a hardcoded value.
-%define azl_pkgrelease 1
+%define azl_pkgrelease 2
 # NVIDIA open GPU kernel module version (built as a kmod subpackage).
-%define nvidia_open_version 610.43.02
-%define gdrcopy_version 2.6
+%define nvidia_open_version 620.70.10
+%define gdrcopy_version 2.7
 # AZL: MLNX OFED kernel modules (mlnx-ofa_kernel), built as kmod subpackages.
-# ofa_bundle_version/ofa_vendor_release name the MLNX_OFED_SRC bundle (Source6100).
-# ofa_release matches the mlnx-ofa_kernel SRPM inside it: NVIDIA re-spun that
-# SRPM as 0.8.5.1 without renaming the 0.8.5.0 bundle.
-%define ofa_version 26.04
-%define ofa_bundle_version 26.04
-%define ofa_vendor_release 0.8.5.0
-%define ofa_srpm_release 0.8.5.1
+# DOCA 3.6 publishes the OFED SRPMs under the bundle's SRPMS directory.
+%define ofa_bundle_dir MLNX_OFED_SRC-3.6.0-070000
+%define ofa_version 2610.0.60
+%define ofa_bundle_version 26.10
+%define ofa_srpm_release 1
 %define ofa_release OFED.%{ofa_bundle_version}.%{ofa_srpm_release}
 
 # All Global changes to build and install go here.
@@ -1039,7 +1037,7 @@ Source6003: nvidia-conftest-allow-mlnx-ofed-kernel-dir.patch
 Source6010: gdrcopy-%{gdrcopy_version}.tar.gz
 Source6011: gdrcopy.inc
 # AZL: MLNX OFED source bundle and kmod include (mlnx-ofa_kernel).
-Source6100: MLNX_OFED_SRC-%{ofa_bundle_version}-%{ofa_vendor_release}.tgz
+Source6100: %{ofa_bundle_dir}.tgz
 Source6101: mlnx-ofa_kernel.inc
 Source6102: kmod-iser.inc
 Source6103: kmod-isert.inc
@@ -4477,6 +4475,9 @@ fi\
 
 # AZL-KMOD-FILES-ANCHOR — do not remove (kmod overlays chain here)
 %changelog
+* Wed Dec 09 2026 Azure Linux Team <azurelinux-team@microsoft.com> - 6.18.66-1.2
+- Upgrade NVIDIA open GPU modules to 620.70.10, DOCA to 3.6.0 (OFED 26.10) and GDRCopy to 2.7
+
 * Tue Dec 08 2026 Azure Linux Automation <41898282+github-actions[bot]@users.noreply.github.com> - 6.18.66-1.1
 - Update kernel and kernel-headers to 6.18.66.1.
 

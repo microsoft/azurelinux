@@ -28,7 +28,7 @@ Requires:       grep
 Requires:       procps-ng
 Requires:       lsof
 Requires:       kmod
-Requires:       mlnx-tools-ofed >= 5.2.0
+Requires:       mlnx-tools >= 5.2.0
 Requires:       gawk
 Requires:       sed
 Requires:       binutils
@@ -130,19 +130,19 @@ driver sources; use mlnx-ofa_kernel-devel to build other drivers against it.
 %ifarch x86_64 aarch64
 # %{SOURCE6100} is the MLNX_OFED_SRC bundle (a tar of every Mellanox OFED
 # SRPM). We only need the mlnx-ofa_kernel SRPM, and from it only the
-# mlnx-ofa_kernel-<v>.tgz source tarball.
+# mlnx-ofa_kernel-<v>.tar.gz source tarball.
 pushd %{_builddir}
 %{log_msg "Extracting MLNX_OFED_SRC bundle to fetch mlnx-ofa_kernel sources"}
 tar -xf %{SOURCE6100}
-_mofa_srpm=$(find MLNX_OFED_SRC-* -path '*/SRPMS/mlnx-ofa_kernel-*.src.rpm' \
+_mofa_srpm=$(find %{ofa_bundle_dir} -name 'mlnx-ofa_kernel-%{ofa_version}-%{ofa_srpm_release}.src.rpm' \
     -print -quit)
 if [ -z "$_mofa_srpm" ]; then
     echo "ERROR: mlnx-ofa_kernel SRPM not found inside %{SOURCE6100}" >&2
     exit 1
 fi
-rpm2cpio "$_mofa_srpm" | cpio -idm '*mlnx-ofa_kernel-%{ofa_version}.tgz'
-tar -xf mlnx-ofa_kernel-%{ofa_version}.tgz
-rm -rf MLNX_OFED_SRC-* mlnx-ofa_kernel-%{ofa_version}.tgz
+rpm2cpio "$_mofa_srpm" | cpio -idm '*mlnx-ofa_kernel-%{ofa_version}.tar.gz'
+tar -xf mlnx-ofa_kernel-%{ofa_version}.tar.gz
+rm -rf %{ofa_bundle_dir} mlnx-ofa_kernel-%{ofa_version}.tar.gz
 
 pushd mlnx-ofa_kernel-%{ofa_version}
 ofed_scripts/ofed_patch.sh

@@ -1,10 +1,10 @@
 # Adapted from NVIDIA's Azure driver packaging:
 # https://gitlab.com/nvidia/packages/azure/nvidia-driver/-/tree/610?ref_type=heads
 Name:           nvidia-modprobe
-Version:        610.43.02
+Version:        620.70.10
 Release:        %autorelease
 Summary:        NVIDIA kernel module loader
-License:        GPLv2+
+License:        GPL-2.0-only
 URL:            http://www.nvidia.com/object/unix.html
 Vendor:         NVIDIA
 Packager:       NVIDIA

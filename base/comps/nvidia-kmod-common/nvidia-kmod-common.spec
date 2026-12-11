@@ -7,7 +7,7 @@
 %global __strip /bin/true
 
 Name:           nvidia-kmod-common
-Version:        610.43.02
+Version:        620.70.10
 Release:        %autorelease
 Summary:        Common file for NVIDIA's proprietary driver kernel modules
 License:        NVIDIA License
@@ -47,8 +47,8 @@ sh %{SOURCE0} --extract-only --target %{name}-%{version}-%{_arch}
 sh %{SOURCE2} --extract-only --target %{name}-%{version}-%{_arch}
 %endif
 %setup -q -T -D -n %{name}-%{version}-%{_arch}
-# This package only consumes firmware from the driver payload.
-find . -mindepth 1 -maxdepth 1 ! -name firmware -exec rm -rf -- {} +
+# This package only consumes firmware from the driver payload; keep LICENSE for %%license.
+find . -mindepth 1 -maxdepth 1 ! -name firmware ! -name LICENSE -exec rm -rf -- {} +
 
 %install
 # Load nvidia-uvm, blacklist nouveau/nova:
@@ -98,6 +98,7 @@ fi ||:
 %endif
 
 %files
+%license LICENSE
 %{_dracut_conf_d}/99-nvidia.conf
 %{_modprobedir}/nvidia.conf
 %dir %{_prefix}/lib/firmware

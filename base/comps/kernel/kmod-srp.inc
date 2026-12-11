@@ -5,9 +5,9 @@
 # file from kernel.spec.
 #
 # Requires these defines/sources in kernel.spec:
-#   ofa_version - source tag (e.g. 26.04)
-#   ofa_release - vendor release stamp (e.g. OFED.26.04.0.8.5.1)
-#   SOURCE6100  - MLNX_OFED_SRC-%{ofa_bundle_version}-%{ofa_vendor_release}.tgz bundle
+#   ofa_version - inner source version
+#   ofa_release - vendor release stamp
+#   SOURCE6100  - %{ofa_bundle_dir}.tgz bundle
 
 # =========================================================================
 # Phase: package - subpackage declaration
@@ -51,14 +51,14 @@ Mellanox SCSI RDMA Protocol (SRP) kernel modules built from srp %{ofa_version}
 %ifarch x86_64 aarch64
 pushd %{_builddir}
 tar -xf %{SOURCE6100}
-_srp_srpm=$(find MLNX_OFED_SRC-* -path '*/SRPMS/srp-*.src.rpm' -print -quit)
+_srp_srpm=$(find %{ofa_bundle_dir} -name 'srp-%{ofa_version}-%{ofa_srpm_release}.src.rpm' -print -quit)
 if [ -z "$_srp_srpm" ]; then
     echo "ERROR: SRP source RPM not found inside %{SOURCE6100}" >&2
     exit 1
 fi
-rpm2cpio "$_srp_srpm" | cpio -idm '*srp-%{ofa_version}.tgz'
-tar -xf srp-%{ofa_version}.tgz
-rm -rf MLNX_OFED_SRC-* srp-%{ofa_version}.tgz
+rpm2cpio "$_srp_srpm" | cpio -idm '*srp-%{ofa_version}.tar.gz'
+tar -xf srp-%{ofa_version}.tar.gz
+rm -rf %{ofa_bundle_dir} srp-%{ofa_version}.tar.gz
 popd
 %endif
 
@@ -97,6 +97,10 @@ export KVER=%{KVERREL}
 export OFA_DIR=%{_builddir}/mlnx-ofa_kernel-%{ofa_version}/obj/default
 make install KERNELRELEASE=%{KVERREL}
 popd
+
+# AZL: the srp tarball has no license file; ship the OFED GPL text.
+install -D -m 0644 %{_builddir}/mlnx-ofa_kernel-%{ofa_version}/source/COPYING \
+    %{buildroot}%{_datadir}/licenses/srp-%{KVERREL}/COPYING
 
 # Prefer these modules over the OFED dummy and in-tree SRP modules.
 install -d %{buildroot}%{_sysconfdir}/depmod.d
@@ -139,6 +143,7 @@ if [ -e /lib/modules/%{KVERREL}/vmlinuz ]; then
 fi
 
 %files -n srp
+%license %{_datadir}/licenses/srp-%{KVERREL}/COPYING
 /lib/modules/%{KVERREL}/extra/srp/
 %config(noreplace) %{_sysconfdir}/depmod.d/zz02-srp-%{KVERREL}.conf
 
