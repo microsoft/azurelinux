@@ -33,6 +33,7 @@ Patch19:        CVE-2026-156329.patch
 Patch20:        CVE-2026-156330.patch
 Patch21:        CVE-2026-156333.patch
 Patch22:        CVE-2026-156334.patch
+Patch23:        CVE-2026-145576.patch
 Requires:       sqlite-libs = %{version}-%{release}
 Provides:       sqlite3
 
@@ -104,7 +105,8 @@ make %{?_smp_mflags} check
 
 %changelog
 * Thu Dec 17 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.44.0-6
-- Patch for CVE-2026-152923, CVE-2026-154741, CVE-2026-154740, CVE-2026-154739, CVE-2026-145577, CVE-2026-156334, CVE-2026-156333, CVE-2026-156330, CVE-2026-156329, CVE-2026-156328
+- Patch for CVE-2026-152923, CVE-2026-154741, CVE-2026-154740, CVE-2026-154739, CVE-2026-145577, CVE-2026-156334,
+  CVE-2026-156333, CVE-2026-156330, CVE-2026-156329, CVE-2026-156328, CVE-2026-145576
 
 * Mon Nov 02 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.44.0-5
 - Patch for CVE-2026-119591, CVE-2026-119378, CVE-2026-119377, CVE-2026-119376, CVE-2026-119375, CVE-2026-119374, CVE-2026-119373, CVE-2026-119372, CVE-2026-119371
