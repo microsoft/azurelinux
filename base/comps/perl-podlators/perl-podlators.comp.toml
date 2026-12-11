@@ -1,0 +1,2 @@
+[components.perl-podlators]
+overlay-files = ["overlays/*.overlay.toml"]
