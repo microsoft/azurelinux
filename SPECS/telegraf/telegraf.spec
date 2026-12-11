@@ -1,7 +1,7 @@
 Summary:        agent for collecting, processing, aggregating, and writing metrics.
 Name:           telegraf
 Version:        1.31.0
-Release:        39%{?dist}
+Release:        40%{?dist}
 License:        MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -65,6 +65,8 @@ Patch47:        CVE-2026-116591.patch
 Patch48:        CVE-2026-78661.patch
 Patch49:        CVE-2026-97045.patch
 Patch50:        CVE-2026-128085.patch
+Patch51:        CVE-2026-114456.patch
+Patch52:        CVE-2026-119299.patch
 
 BuildRequires:  golang >= 1.26
 BuildRequires:  systemd-devel
@@ -129,6 +131,9 @@ fi
 %dir %{_sysconfdir}/%{name}/telegraf.d
 
 %changelog
+* Thu Nov 26 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.31.0-40
+- Patch for CVE-2026-114456, CVE-2026-119299
+
 * Wed Nov 25 2026 vijayender Putta <v-vijputta@microsoft.com> - 1.31.0-39
 - Fix CVE-2026-128085 and CVE-2026-128086 with OpenTelemetry v1.47.0
 - Regenerate vendor-v4 with matching dependency pins and require Go 1.26
