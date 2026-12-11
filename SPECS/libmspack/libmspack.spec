@@ -1,7 +1,7 @@
 Summary:        A library that provides compression and decompression of file formats used by Microsoft
 Name:           libmspack
 Version:        0.11alpha
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        LGPLv2+
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -9,6 +9,7 @@ Group:          Applications/System
 URL:            https://www.cabextract.org.uk/libmspack/
 Source0:        http://www.cabextract.org.uk/libmspack/%{name}-%{version}.tar.gz
 Patch0:         CVE-2026-110602.patch
+Patch1:         CVE-2026-119602.patch
 
 %description
 A library that provides compression and decompression of file formats used by Microsoft
@@ -55,6 +56,9 @@ make -k check
 %{_libdir}/*.so
 
 %changelog
+* Fri Dec 11 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.11alpha-3
+- Patch for CVE-2026-119602
+
 * Wed Oct 21 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.11alpha-2
 - Patch for CVE-2026-110602
 
