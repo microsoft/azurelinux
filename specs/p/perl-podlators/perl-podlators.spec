@@ -4,7 +4,7 @@
 Name:           perl-podlators
 Epoch:          1
 Version:        6.0.2
-Release: 525%{?dist}
+Release: 526%{?dist}
 Summary:        Format POD source into various output formats
 # pod/perlpodstyle.pod:     FSFAP
 # other files:              GPL-1.0-or-later OR Artistic-1.0-Perl
@@ -36,6 +36,7 @@ Source0:        https://cpan.metacpan.org/authors/id/R/RR/RRA/podlators-v%{versi
 # https://github.com/rra/podlators/issues/43
 # Backported from 6.1.0
 Patch0:         podlators-6.1.0-Change-the-default-fixed-width-font-to-CR.patch
+Patch1: CVE-2026-82560.patch
 BuildArch:      noarch
 BuildRequires:  coreutils
 BuildRequires:  make
@@ -116,6 +117,8 @@ with "%{_libexecdir}/%{name}/test".
 %prep
 %setup -q -n podlators-v%{version}
 %patch -P0 -p1
+
+%patch -P1 -p1
 
 %build
 perl Makefile.PL INSTALLDIRS=vendor NO_PACKLIST=1 NO_PERLLOCAL=1
