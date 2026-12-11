@@ -973,6 +973,7 @@ components = [
     "libtiff",
     "libtirpc",
     "libtomcrypt",
+    "libtoml",
     "libtommath",
     "libtool",
     "libtpms",
