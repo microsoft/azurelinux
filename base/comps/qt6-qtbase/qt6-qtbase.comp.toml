@@ -1,0 +1,2 @@
+[components.qt6-qtbase]
+overlay-files = ["overlays/*.overlay.toml"]
