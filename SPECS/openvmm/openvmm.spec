@@ -1,7 +1,7 @@
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 Name:           openvmm
-Version:        0.4.0
+Version:        0.6.0
 Release:        1%{?dist}
 Summary:        Modular, cross-platform virtual machine monitor
 Group:          Applications/System
@@ -19,8 +19,8 @@ Patch0:         0001-vmservice-use-low-ECAM-for-isolated-guests.patch
 ExclusiveArch:  x86_64 aarch64
 
 # Cargo enforces the workspace's rust-version.
-BuildRequires:  rust >= 1.95.0
-BuildRequires:  cargo >= 1.95.0
+BuildRequires:  rust >= 1.97.0
+BuildRequires:  cargo >= 1.97.0
 BuildRequires:  binutils
 BuildRequires:  gcc
 BuildRequires:  glibc-devel
@@ -67,6 +67,8 @@ cargo build --release --locked --offline -p openvmm --target %{rust_target}
 install -D -p -m 0755 target/%{rust_target}/release/openvmm %{buildroot}%{_bindir}/openvmm
 
 %check
+export PROTOC="$(command -v protoc)"
+export OPENSSL_NO_VENDOR=1
 cargo test --release --locked --offline --lib --target %{rust_target} %{test_crates}
 ./target/%{rust_target}/release/openvmm --version
 
@@ -76,6 +78,10 @@ cargo test --release --locked --offline --lib --target %{rust_target} %{test_cra
 %{_bindir}/openvmm
 
 %changelog
+* Thu Dec 03 2026 Ben Hillis <benhill@microsoft.com> - 0.6.0-1
+- Update to version 0.6.0
+- Require Rust and Cargo 1.97 or newer
+
 * Wed Oct 28 2026 Ben Hillis <benhill@microsoft.com> - 0.4.0-1
 - Update to version 0.4.0
 
