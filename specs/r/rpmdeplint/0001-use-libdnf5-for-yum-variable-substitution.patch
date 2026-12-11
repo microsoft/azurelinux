@@ -1,0 +1,183 @@
+From 8fde1b02be2368fcd1c0e02ec782824995dbd44b Mon Sep 17 00:00:00 2001
+From: Bhagyashri <bhapathak@microsoft.com>
+Date: Fri, 11 Dec 2026 16:06:08 +0530
+Subject: [PATCH] Use libdnf5 native repository variable substitution
+
+Azure Linux ships dnf5 bindings rather than python3-dnf. Delegate URL substitution to libdnf5 to preserve built-in variables, /etc/dnf/vars entries and DNF_VAR_* overrides, including overlapping names and braced syntax. The shipped Python bindings expose get_variables() as an opaque SWIG pointer, so use the supported substitute() API instead. Keep the Base instance alive while using its variables. Cover baseurl, metalink and mirrorlist without requiring rpmfluff.
+
+Downstream-only: locally authored for Azure Linux; not submitted upstream. Applies to rpmdeplint 2.1 from https://src.fedoraproject.org/rpms/rpmdeplint/tree/99923b525ae1635926b4b6fb0347c7234834c431.
+---
+ rpmdeplint/repodata.py               | 41 +++++++++++-----------------
+ tests/unit/test_dnf5_substitution.py | 32 ++++++++++++++++++++++
+ tests/unit/test_repodata.py          | 23 +++++-----------
+ 3 files changed, 55 insertions(+), 41 deletions(-)
+ create mode 100644 tests/unit/test_dnf5_substitution.py
+
+diff --git a/rpmdeplint/repodata.py b/rpmdeplint/repodata.py
+index e9d72ae..7635bd4 100644
+--- a/rpmdeplint/repodata.py
++++ b/rpmdeplint/repodata.py
+@@ -5,7 +5,7 @@
+ 
+ 
+ import os
+-from collections.abc import Iterator
++from collections.abc import Callable, Iterator
+ from configparser import ConfigParser
+ from contextlib import suppress
+ from logging import getLogger
+@@ -130,23 +130,21 @@ class Repo:
+     yum_repos_d = Path("/etc/yum.repos.d/")
+ 
+     @staticmethod
+-    def get_yumvars() -> dict[str, str]:
++    def get_yumvar_substituter() -> Callable[[str], str]:
+         with suppress(ModuleNotFoundError):
+-            import dnf
++            import libdnf5
+ 
+-            with dnf.Base() as base:
+-                subst = base.conf.substitutions
+-                with suppress(FileNotFoundError):
+-                    if "CentOS Stream" in Path("/etc/redhat-release").read_text():
+-                        subst["stream"] = f"{subst['releasever']}-stream"
+-                return subst
++            base = libdnf5.base.Base()
++            base.load_config()
++            base.setup()
++            dnf5_vars = base.get_vars()
++            with suppress(FileNotFoundError):
++                if "CentOS Stream" in Path("/etc/redhat-release").read_text():
++                    dnf5_vars.set("stream", f"{dnf5_vars.get_value('releasever')}-stream")
++            return lambda value: base.get_vars().substitute(value)
+ 
+         # Probably not going to work but there's not much else we can do...
+-        return {
+-            "arch": "$arch",
+-            "basearch": "$basearch",
+-            "releasever": "$releasever",
+-        }
++        return lambda value: value
+ 
+     @classmethod
+     def from_yum_config(cls, name: str = "") -> Iterator["Repo"]:
+@@ -155,12 +153,7 @@ class Repo:
+         configuration in :file:`/etc/yum.repos.d/`.
+         """
+ 
+-        def substitute_yumvars(s: str, _yumvars: dict[str, str]) -> str:
+-            for name, value in _yumvars.items():
+-                s = s.replace(f"${name}", value)
+-            return s
+-
+-        yumvars = cls.get_yumvars()
++        substitute_yumvars = cls.get_yumvar_substituter()
+         config = ConfigParser()
+         config.read(cls.yum_repos_d.glob("*.repo"))
+         for section in config.sections():
+@@ -174,19 +167,17 @@ class Repo:
+             if config.has_option(section, "skip_if_unavailable"):
+                 skip_if_unavailable = config.getboolean(section, "skip_if_unavailable")
+             if config.has_option(section, "baseurl"):
+-                baseurl = substitute_yumvars(config.get(section, "baseurl"), yumvars)
++                baseurl = substitute_yumvars(config.get(section, "baseurl"))
+                 yield cls(
+                     section, baseurl=baseurl, skip_if_unavailable=skip_if_unavailable
+                 )
+             elif config.has_option(section, "metalink"):
+-                metalink = substitute_yumvars(config.get(section, "metalink"), yumvars)
++                metalink = substitute_yumvars(config.get(section, "metalink"))
+                 yield cls(
+                     section, metalink=metalink, skip_if_unavailable=skip_if_unavailable
+                 )
+             elif config.has_option(section, "mirrorlist"):
+-                mirrorlist = substitute_yumvars(
+-                    config.get(section, "mirrorlist"), yumvars
+-                )
++                mirrorlist = substitute_yumvars(config.get(section, "mirrorlist"))
+                 yield cls(
+                     section,
+                     metalink=mirrorlist,
+diff --git a/tests/unit/test_dnf5_substitution.py b/tests/unit/test_dnf5_substitution.py
+new file mode 100644
+index 0000000..f8b1c44
+--- /dev/null
++++ b/tests/unit/test_dnf5_substitution.py
+@@ -0,0 +1,32 @@
++import sys
++from types import SimpleNamespace
++from unittest.mock import Mock
++
++import pytest
++
++from rpmdeplint.repodata import Repo
++
++
++@pytest.mark.parametrize("url_type", ["baseurl", "metalink", "mirrorlist"])
++def test_native_substitution_preserves_custom_variables(tmp_path, monkeypatch, url_type):
++    original = "https://example.invalid/$customlong/${custom}/$basearch/$releasever"
++    expanded = "https://example.invalid/long/short/x86_64/4.0"
++    variables = Mock()
++    variables.substitute.return_value = expanded
++    base = Mock()
++    base.get_vars.return_value = variables
++    module = SimpleNamespace(base=SimpleNamespace(Base=lambda: base))
++    monkeypatch.setitem(sys.modules, "libdnf5", module)
++    monkeypatch.setattr(Repo, "yum_repos_d", tmp_path)
++    tmp_path.joinpath("custom.repo").write_text(f"[custom]\n{url_type}={original}\n")
++
++    repositories = list(Repo.from_yum_config())
++
++    assert len(repositories) == 1
++    base.load_config.assert_called_once_with()
++    base.setup.assert_called_once_with()
++    variables.substitute.assert_called_once_with(original)
++    if url_type == "baseurl":
++        assert repositories[0].urls == [expanded]
++    else:
++        assert repositories[0].metalink == expanded
+\ No newline at end of file
+diff --git a/tests/unit/test_repodata.py b/tests/unit/test_repodata.py
+index 78668fd..a188904 100644
+--- a/tests/unit/test_repodata.py
++++ b/tests/unit/test_repodata.py
+@@ -104,11 +104,8 @@ def test_loads_system_yum_repo_with_substitutions(yumdir, monkeypatch):
+         "[dummy]\nname=Dummy\nbaseurl=http://example.invalid/$releasever/$basearch/\n"
+     )
+     monkeypatch.setattr(
+-        "rpmdeplint.repodata.Repo.get_yumvars",
+-        lambda: {
+-            "releasever": "21",
+-            "basearch": "s390x",
+-        },
++        "rpmdeplint.repodata.Repo.get_yumvar_substituter",
++        lambda: lambda value: value.replace("$releasever", "21").replace("$basearch", "s390x"),
+     )
+ 
+     repos = list(Repo.from_yum_config())
+@@ -122,17 +119,11 @@ def test_yumvars():
+     # also will be different in mock for example (where neither yum nor dnf are
+     # present). So the best we can do is touch the code path and makes sure it
+     # gives back some values.
+-    yumvars = Repo.get_yumvars()
+-    if Path("/usr/bin/dnf").is_file():
+-        # The common case on developer's machines
+-        assert yumvars["arch"] == platform.machine()
+-        assert yumvars["basearch"] == platform.machine()
+-        assert yumvars["releasever"]
+-    else:
+-        # Everywhere else, just assume it's fine
+-        assert "arch" in yumvars
+-        assert "basearch" in yumvars
+-        assert "releasever" in yumvars
++    substitute = Repo.get_yumvar_substituter()
++    assert substitute("literal") == "literal"
++    assert substitute("$arch")
++    assert substitute("$basearch")
++    assert substitute("$releasever")
+ 
+ 
+ def test_bad_repo_url_raises_error(yumdir):
+-- 
+2.53.0
+
