@@ -1,0 +1,2 @@
+[components.python-mako]
+overlay-files = ["overlays/*.overlay.toml"]
