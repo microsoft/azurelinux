@@ -3,7 +3,7 @@
 
 Name:    python-mako
 Version: 1.2.3
-Release: 16%{?dist}
+Release: 17%{?dist}
 Summary: Mako template library for Python
 
 # Mostly MIT, but _ast_util.py is Python-2.0.1 licensed
@@ -28,6 +28,7 @@ componentized layout and inheritance to produce one of the most straightforward\
 and flexible models available, while also maintaining close ties to Python\
 calling and scoping semantics.
 
+Patch0: CVE-2026-41205.patch
 %description %_description
 
 
