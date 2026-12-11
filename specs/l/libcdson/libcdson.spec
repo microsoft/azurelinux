@@ -3,7 +3,7 @@
 
 Name: libcdson
 Version: 1.0.0
-Release: 10%{?dist}
+Release: 11%{?dist}
 Summary: Pure C parsing/serialization for the DSON data format, for humans
 License: MPL-2.0
 URL: https://github.com/frozencemetery/cdson
