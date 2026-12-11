@@ -4,7 +4,7 @@
 Summary:	A voice compression format (codec)
 Name:		speex
 Version:	1.2.0
-Release: 23%{?dist}
+Release: 24%{?dist}
 License:	BSD-3-clause AND TU-Berlin-1.0
 URL:		https://www.speex.org/
 Source0:	https://downloads.xiph.org/releases/speex/%{name}-%{version}.tar.gz
@@ -13,6 +13,7 @@ BuildRequires:	gcc
 BuildRequires:	pkgconfig(ogg)
 BuildRequires:	pkgconfig(speexdsp)
 Patch0:		speex-1.2.0-guard-against-invalid-channel-numbers.patch
+Patch1: CVE-2026-116741.patch
 
 %description
 Speex is a patent-free compression format designed especially for
@@ -40,6 +41,8 @@ speech. This package contains tools files and user's manual for %{name}.
 %prep
 %setup -q
 %patch -P0 -p1 -b.CVE-2020-23903
+
+%patch -P1 -p1
 
 %build
 %configure --disable-static --enable-binaries
