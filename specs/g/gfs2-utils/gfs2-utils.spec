@@ -3,7 +3,7 @@
 
 Name: gfs2-utils
 Version: 3.6.1
-Release: 5%{?dist}
+Release: 6%{?dist}
 # Refer to doc/README.licence in the upstream tarball
 License: GPL-2.0-or-later AND LGPL-2.1-or-later
 Summary: Utilities for managing the global file system (GFS2)
@@ -28,6 +28,8 @@ BuildRequires: make
 Source: https://releases.pagure.org/gfs2-utils/gfs2-utils-%{version}.tar.gz
 URL: https://pagure.io/gfs2-utils
 
+Patch0: CVE-2026-71220.patch
+Patch1: CVE-2026-71221.patch
 %prep
 %autosetup -p1
 
