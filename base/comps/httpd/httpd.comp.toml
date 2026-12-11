@@ -4,10 +4,11 @@
 [components.httpd]
 spec = { type = "upstream", upstream-distro = { name = "fedora", version = "44" }, upstream-commit = "dd036578128f894e8d7a7c95a5968cee9be4bbb7" }
 release = { calculation = "manual" }
+overlay-files = ["overlays/*.overlay.toml"]
 
 [[components.httpd.overlays]]
 description = "Bump release"
 type = "spec-set-tag"
 tag = "Release"
-value = "1.2.1%{?dist}"
+value = "1.2.2%{?dist}"
 metadata = { category = "azl-temp-workaround", upstream-status = "inapplicable" }
