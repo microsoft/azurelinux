@@ -2,7 +2,7 @@
 
 Name:           kata-containers
 Version:        4.1.0.kata2
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        Kata Containers package developed for Pod Sandboxing on AKS
 License:        ASL 2.0
 URL:            https://github.com/microsoft/kata-containers
@@ -28,7 +28,7 @@ Patch14:        CVE-2026-95838.patch
 BuildRequires:  azurelinux-release
 BuildRequires:  golang
 BuildRequires:  protobuf-compiler
-BuildRequires:  rust >= 1.85.0
+BuildRequires:  rust = 1.98.1
 BuildRequires:  libseccomp-devel
 BuildRequires:  openssl-devel
 BuildRequires:  clang
@@ -137,6 +137,9 @@ popd
 %{tools_pkg}/tools/osbuilder/node-builder/azure-linux/agent-install/usr/lib/systemd/system/kata-agent.service
 
 %changelog
+* Mon Dec 07 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 4.1.0.kata2-3
+- Pin Rust build dependency to 1.98.1.
+
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 4.1.0.kata2-2
 - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
 
