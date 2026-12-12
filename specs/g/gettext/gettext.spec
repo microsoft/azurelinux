@@ -11,7 +11,7 @@
 Summary: GNU tools and libraries for localized translated messages
 Name: gettext
 Version: 0.25.1
-Release: 6%{?dist}
+Release: 7%{?dist}
 
 # The following are licensed under LGPLv2+:
 # - libintl and its headers
@@ -81,6 +81,7 @@ Requires: %{name}-runtime = %{version}-%{release}
 Requires: libtextstyle%{?_isa} = %{version}-%{release}
 
 Patch2: CVE-2026-84243.patch
+Patch3: CVE-2026-136270.patch
 %description
 The GNU gettext package provides a set of tools and documentation for
 producing multi-lingual messages in programs. Tools include a set of
@@ -211,6 +212,8 @@ sed -e 's/\(gl_cv_libxml_force_included=\)yes/\1no/' \
 
 
 %patch -P2 -p1
+
+%patch -P3 -p1
 
 %build
 %if %{with java}
