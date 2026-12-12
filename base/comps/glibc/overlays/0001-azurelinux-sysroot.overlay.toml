@@ -16,16 +16,19 @@ regex = '^%global sysroot_prefix /usr/%\{_arch\}-redhat-linux/sys-root/%\{sysroo
 replacement = '%global sysroot_prefix /usr/%{_arch}-%{_vendor}-linux/sys-root/%{sysroot_dist}'
 
 [[overlays]]
-description = "Bump the manually managed release for the Azure Linux sysroot naming change"
+description = "Bump the manually managed release for the Azure Linux sysroot naming change and CVE backports"
 type = "spec-search-replace"
 regex = '^%global baserelease 17$'
-replacement = '%global baserelease 18'
+replacement = '%global baserelease 19'
 
 [[overlays]]
-description = "Document the Azure Linux sysroot naming change in the package changelog"
+description = "Document the CVE backports and Azure Linux sysroot naming change in the package changelog"
 type = "spec-prepend-lines"
 section = "%changelog"
 lines = [
+    "* Sat Dec 12 2026 Azure Linux Security Agent <azl-security-agent@microsoft.com> - 2.42-19",
+    "- Backport upstream fixes for CVE-2026-146838 and CVE-2026-136270.",
+    "",
     "* Tue Nov 03 2026 Dan Streetman <ddstreet@ieee.org> - 2.42-18",
     "- Use Azure Linux sysroot package names and paths.",
     "",
