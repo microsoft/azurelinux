@@ -30,7 +30,7 @@
 
 Name: cri-tools
 Version: 1.29.0
-Release: 12%{?dist}
+Release: 13%{?dist}
 Summary: CLI and validation tools for Container Runtime Interface
 License: Apache-2.0
 URL: https://%{provider_prefix}
@@ -44,6 +44,9 @@ BuildRequires: go-md2man
 BuildRequires: go-rpm-macros
 Provides: crictl = %{version}-%{release}
 
+Patch0: CVE-2026-35469.patch
+Patch1: CVE-2026-84304.patch
+Patch2: CVE-2026-124275.patch
 %description
 %{summary}.
 
