@@ -16,7 +16,7 @@
 
 Name:     uboot-tools
 Version:  2025.10
-Release: 2%{?candidate:.%{candidate}}%{?dist}
+Release: 3%{?candidate:.%{candidate}}%{?dist}
 Epoch:    1
 Summary:  U-Boot utilities
 # Automatically converted from old format: GPLv2+ BSD LGPL-2.1+ LGPL-2.0+ - review is highly recommended.
@@ -59,6 +59,8 @@ Patch16:  Allwinner-fix-booting-on-a-number-of-devices.patch
 Patch17:  Improve-RaspBerry-Pi-5-support-part1-Fixes.patch
 Patch18: CVE-2026-34872.patch
 Patch19: CVE-2026-34875.patch
+Patch20: CVE-2025-70290.patch
+Patch21: CVE-2026-10728.patch
 
 BuildRequires:  bc
 BuildRequires:  bison
