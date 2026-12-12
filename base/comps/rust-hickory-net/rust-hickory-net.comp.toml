@@ -1,0 +1,2 @@
+[components.rust-hickory-net]
+overlay-files = ["overlays/*.overlay.toml"]
