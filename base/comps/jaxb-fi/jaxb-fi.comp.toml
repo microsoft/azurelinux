@@ -1,0 +1,2 @@
+[components.jaxb-fi]
+overlay-files = ["overlays/*.overlay.toml"]
