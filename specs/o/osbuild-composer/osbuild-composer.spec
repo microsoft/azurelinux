@@ -28,7 +28,7 @@ It is compatible with composer-cli and cockpit-composer clients.
 }
 
 Name:           osbuild-composer
-Release: 5%{?dist}
+Release: 6%{?dist}
 Summary:        An image building service based on osbuild
 
 # osbuild-composer doesn't have support for building i686 and armv7hl images
@@ -272,6 +272,12 @@ Requires: systemd
 
 Provides: weldr
 
+Patch0: CVE-2026-118654.patch
+Patch1: CVE-2026-100354.patch
+Patch2: CVE-2026-84304.patch
+Patch3: CVE-2026-116587.patch
+Patch4: CVE-2026-78660.patch
+Patch5: CVE-2026-78669.patch
 %description
 %{common_description}
 
@@ -280,6 +286,15 @@ Provides: weldr
 %forgeautosetup -p1
 %else
 %goprep -k
+%endif
+
+%if ! 0%{?rhel}
+%patch -P0 -p1
+%patch -P1 -p1
+%patch -P2 -p1
+%patch -P3 -p1
+%patch -P4 -p1
+%patch -P5 -p1
 %endif
 
 %build
