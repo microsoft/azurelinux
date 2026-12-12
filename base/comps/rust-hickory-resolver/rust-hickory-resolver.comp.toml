@@ -1,0 +1,2 @@
+[components.rust-hickory-resolver]
+overlay-files = ["overlays/*.overlay.toml"]
