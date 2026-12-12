@@ -22,7 +22,7 @@
 Name:		grub2
 Epoch:		1
 Version:	2.12
-Release: 55%{?dist}
+Release: 56%{?dist}
 Summary:	Bootloader with support for Linux, Multiboot and more
 License:	GPL-3.0-or-later
 URL:		http://www.gnu.org/software/grub/
@@ -99,6 +99,9 @@ hardware devices.\
 # generate with do-rebase
 %include %{SOURCE11}
 
+Patch0388: CVE-2026-138620.patch
+Patch389: CVE-2026-92728.patch
+Patch390: CVE-2026-136524.patch
 %description
 %{desc}
 
@@ -237,6 +240,12 @@ sed -e "s,@@VERSION@@,%{version},g" -e "s,@@VERSION_RELEASE@@,%{version}-%{relea
 git add grub-%{grubxenpvharch}-%{tarversion}
 %endif
 git commit -m "After making subdirs"
+
+%patch -P388 -p1
+
+%patch -P389 -p1
+
+%patch -P390 -p1
 
 %build
 %if 0%{with_efi_arch}
