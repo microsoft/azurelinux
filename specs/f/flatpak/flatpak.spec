@@ -15,7 +15,7 @@
 
 Name:           flatpak
 Version:        1.16.6
-Release: 8%{?dist}
+Release: 9%{?dist}
 Summary:        Application deployment framework for desktop apps
 
 License:        LGPL-2.1-or-later
@@ -29,6 +29,9 @@ Source1:        flatpak-add-fedora-repos.service
 
 Patch0:         CVE-2026-96808.patch
 Patch1:         CVE-2026-96807.patch
+Patch2: CVE-2026-133842.patch
+Patch3: CVE-2026-133845.patch
+Patch4: CVE-2026-92162.patch
 
 # ostree not on i686 for RHEL 10
 # https://github.com/containers/composefs/pull/229#issuecomment-1838735764
@@ -97,8 +100,6 @@ Recommends:     xdg-desktop-portal > 1.5.3
 Requires:       xdg-desktop-portal > 1.5.3
 %endif
 
-Patch2: CVE-2026-133842.patch
-Patch3: CVE-2026-133845.patch
 %description
 flatpak is a system for building, distributing and running sandboxed desktop
 applications on Linux. See https://wiki.gnome.org/Projects/SandboxedApps for
