@@ -15,7 +15,7 @@
 
 Name:           yarnpkg
 Version:        1.22.22
-Release: 23%{?dist}
+Release: 24%{?dist}
 Summary:        Fast, reliable, and secure dependency management.
 License:        BSD-2-Clause
 URL:            https://github.com/yarnpkg/yarn
@@ -37,6 +37,8 @@ Patch3:         CVE-2025-8262.patch
 Patch4:         CVE-2025-8263.patch
 # Adapt for js-yaml 4.x
 Patch5:         yarn-jsyaml4.patch
+Patch6: CVE-2026-14257.patch
+Patch7: CVE-2026-145489.patch
 
 ExclusiveArch:  %{nodejs_arches}
 
@@ -59,6 +61,8 @@ Fast, reliable, and secure dependency management.
 # use build script
 npm run build
 
+
+cp lib/util/brace-expansion.js node_modules/brace-expansion/index.js
 
 %install
 mkdir -p %{buildroot}%{nodejs_sitelib}/%{npm_name}
