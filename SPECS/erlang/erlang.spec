@@ -55,6 +55,8 @@ Patch41:        CVE-2026-128875.patch
 Patch42:        CVE-2026-129343.patch
 Patch43:        CVE-2026-133565.patch
 Patch44:        CVE-2026-125415.patch
+Patch45:        CVE-2026-130425.patch
+Patch46:        CVE-2026-133560.patch
 BuildRequires:  ncurses-devel
 BuildRequires:  openssl-devel
 BuildRequires:  unixODBC-devel
@@ -100,7 +102,7 @@ export ERL_TOP=`pwd`
 
 %changelog
 * Thu Dec 10 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 26.2.5.21-11
-- Patch for CVE-2026-133565, CVE-2026-129343, CVE-2026-128875, CVE-2026-116963, CVE-2026-125415
+- Patch for CVE-2026-133565, CVE-2026-129343, CVE-2026-128875, CVE-2026-116963, CVE-2026-125415, CVE-2026-133560, CVE-2026-130425
 
 * Thu Nov 26 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 26.2.5.21-10
 - Patch for CVE-2026-124286, CVE-2026-120961, CVE-2026-119443, CVE-2026-117642, CVE-2026-116382, CVE-2026-116295, CVE-2026-116293, CVE-2026-116225
