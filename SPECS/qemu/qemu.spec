@@ -465,6 +465,7 @@ Patch15:  CVE-2026-124559.patch
 Patch16:  CVE-2026-125683.patch
 Patch17:  CVE-2026-126657.patch
 Patch18:  CVE-2026-101291.patch
+Patch19:  CVE-2026-135813.patch
 
 Source10: qemu-guest-agent.service
 Source11: 99-qemu-guest-agent.rules
@@ -3608,7 +3609,7 @@ fi
 %endif
 %changelog
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 10.1.0-4
-- Patch for CVE-2026-101291
+- Patch for CVE-2026-101291, CVE-2026-135813
 
 * Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 10.1.0-3
 - Patch for CVE-2026-126657, CVE-2026-125683, CVE-2026-124559
