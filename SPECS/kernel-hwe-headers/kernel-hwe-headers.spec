@@ -3,16 +3,12 @@
 
 Summary:        Linux API header files
 Name:           kernel-hwe-headers
-<<<<<<< HEAD
-Version:        6.18.66.1
-Release:        3%{?dist}
-=======
 Version:        6.18.66.2
-Release:        1%{?dist}
->>>>>>> 1a82ad74ca ([AUTOPATCHER-kernel] Kernel-hwe upgrade to version 6.18.66.2 - branch fasttrack/3.0 (#20897))
+Release:        2%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
+
 Group:          System Environment/Kernel
 URL:            https://github.com/microsoft/CBL-Mariner-Linux-Kernel
 Source0:        https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/azl3-hwe/%{version}.tar.gz#/kernel-hwe-%{version}.tar.gz
@@ -40,16 +36,19 @@ cp -rv usr/include/* /%{buildroot}%{_includedir}
 %{_includedir}/*
 
 %changelog
-<<<<<<< HEAD
-* Wed Dec 09 2026 Mitch Zhu <mitchzhu@microsoft.com> - 6.18.66.1-3
+* Mon Dec 14 2026 Mitch Zhu <mitchzhu@microsoft.com> - 6.18.66.2-2
 - Bump release to match kernel-hwe.
-=======
+
 * Thu Dec 10 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.66.2-1
 - Auto-upgrade to 6.18.66.2
->>>>>>> 1a82ad74ca ([AUTOPATCHER-kernel] Kernel-hwe upgrade to version 6.18.66.2 - branch fasttrack/3.0 (#20897))
 
 * Sun Dec 06 2026 Suresh Thelkar <sthelkar@microsoft.com> - 6.18.66.1-2
 - Bump release to match kernel-hwe.
+
+* Sat Oct 17 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.57.1-1
+- Auto-upgrade to 6.18.57.1
+
+
 
 * Sat Dec 05 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.66.1-1
 - Auto-upgrade to 6.18.66.1
