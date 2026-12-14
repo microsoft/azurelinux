@@ -2087,8 +2087,8 @@
         "type": "other",
         "other": {
           "name": "containerized-data-importer",
-          "version": "1.62.0",
-          "downloadUrl": "https://github.com/kubevirt/containerized-data-importer/archive/refs/tags/v1.62.0.tar.gz"
+          "version": "1.66.1",
+          "downloadUrl": "https://github.com/kubevirt/containerized-data-importer/archive/refs/tags/v1.66.1.tar.gz"
         }
       }
     },
