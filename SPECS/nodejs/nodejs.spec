@@ -35,6 +35,7 @@ Patch2:         CVE-2024-22195.patch
 Patch3:         CVE-2020-28493.patch
 Patch4:         CVE-2024-34064.patch
 Patch5:         CVE-2025-27516.patch
+Patch6:         remove-emudhra-ca-root.patch
 
 BuildRequires:  brotli-devel >= 1.2.1
 BuildRequires:  c-ares-devel
@@ -202,6 +203,9 @@ make cctest
   CVE-2026-143938, CVE-2026-143940, CVE-2026-143947, CVE-2026-143949,
   CVE-2026-144275, CVE-2026-144276, CVE-2026-144277, CVE-2026-144283,
   CVE-2026-123873.
+  
+* Mon Dec 07 2026 Jon Slobodzian <joslobo@microsoft.com> - 24.23.0-2
+- Remove emSign Root CA - G1 from the embedded CA bundle.
 
 * Tue Dec 01 2026 Kanishk Bansal <kanbansal@microsoft.com> - 24.23.0-1
 - Upgrade to 24.23.0

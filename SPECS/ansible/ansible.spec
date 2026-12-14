@@ -1,7 +1,7 @@
 Summary:        Configuration-management, application deployment, cloud provisioning system
 Name:           ansible
 Version:        2.17.11
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        GPLv3+
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -9,6 +9,7 @@ Group:          Development/Libraries
 URL:            https://www.ansible.com
 Source0:        https://github.com/ansible/ansible/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
 Patch0:         CVE-2026-105929.patch
+Patch1:         CVE-2026-84503.patch
 BuildRequires:  python3
 BuildRequires:  python3-libs
 BuildRequires:  python3-setuptools
@@ -29,8 +30,7 @@ BuildArch:      noarch
 Ansible is a radically simple IT automation system. It handles configuration-management, application deployment, cloud provisioning, ad-hoc task-execution, and multinode orchestration - including trivializing things like zero downtime rolling updates with load balancers.
 
 %prep
-%setup -q
-%patch 0 -p1
+%autosetup -p1
 
 %build
 python3 setup.py build
@@ -49,6 +49,9 @@ python3 setup.py test
 %{python3_sitelib}/*
 
 %changelog
+* Thu Dec 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.17.11-3
+- Patch for CVE-2026-84503
+
 * Mon Nov 23 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.17.11-2
 - Patch for CVE-2026-105929
 
