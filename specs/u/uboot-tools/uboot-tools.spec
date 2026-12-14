@@ -16,7 +16,7 @@
 
 Name:     uboot-tools
 Version:  2025.10
-Release: 3%{?candidate:.%{candidate}}%{?dist}
+Release: 4%{?candidate:.%{candidate}}%{?dist}
 Epoch:    1
 Summary:  U-Boot utilities
 # Automatically converted from old format: GPLv2+ BSD LGPL-2.1+ LGPL-2.0+ - review is highly recommended.
@@ -61,6 +61,7 @@ Patch18: CVE-2026-34872.patch
 Patch19: CVE-2026-34875.patch
 Patch20: CVE-2025-70290.patch
 Patch21: CVE-2026-10728.patch
+Patch22: CVE-2026-147166.patch
 
 BuildRequires:  bc
 BuildRequires:  bison
