@@ -10,12 +10,13 @@
 Summary:	Shared library for the S-Lang extension language
 Name:		slang
 Version:	2.3.3
-Release: 11%{?dist}
+Release: 12%{?dist}
 License:	GPL-2.0-or-later
 URL:		https://www.jedsoft.org/slang/
 Source:		https://www.jedsoft.org/releases/%{name}/%{name}-%{version}.tar.bz2
 # disable test that fails with SIGHUP ignored (e.g. in koji)
 Patch2:		slang-sighuptest.patch
+Patch3: CVE-2023-45927.patch
 BuildRequires: make
 BuildRequires:	gcc libpng-devel zlib-devel
 %{?with_oniguruma:BuildRequires: oniguruma-devel}
@@ -57,6 +58,8 @@ based on the S-Lang extension language.
 %prep
 %setup -q
 %patch -P2 -p1 -b .sighuptest
+
+%patch -P3 -p1
 
 %build
 %configure \
