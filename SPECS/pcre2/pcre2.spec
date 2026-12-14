@@ -1,6 +1,6 @@
 Summary:        A library for Perl-compatible regular expressions
 Name:           pcre2
-Version:        10.48
+Version:        10.49
 Release:        1%{?dist}
 License:        BSD
 Vendor:         Microsoft Corporation
@@ -242,6 +242,9 @@ make check -j1
 %{_libdir}/*.a
 
 %changelog
+* Fri Dec 04 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 10.49-1
+- Auto-upgrade to 10.49 - for CVE-2026-103111
+
 * Mon Sep 14 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 10.48-1
 - Auto-upgrade to 10.48 - for CVE-2026-89156, CVE-2026-89157, CVE-2026-86145, CVE-2026-89158, CVE-2026-89160, CVE-2026-89162
 
