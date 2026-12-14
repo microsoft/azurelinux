@@ -1,6 +1,6 @@
 Summary:        RPC program number mapper
 Name:           rpcbind
-Version:        1.2.9
+Version:        1.3.1
 Release:        1%{?dist}
 License:        BSD
 URL:            http://nfsv4.bullopensource.org
@@ -91,6 +91,9 @@ fi
 %systemd_postun_with_restart rpcbind.service rpcbind.socket
 
 %changelog
+* Fri Dec 04 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 1.3.1-1
+- Auto-upgrade to 1.3.1 - for CVE-2026-94640
+
 * Wed Jul 22 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 1.2.9-1
 - Auto-upgrade to 1.2.9 - for CVE-2026-16277
 
