@@ -37,7 +37,7 @@ Name:           ansible
 Summary:        Curated set of Ansible collections included in addition to ansible-core
 Version:        11.13.0
 %global uversion %{version_no_tilde %{quote:%nil}}
-Release: 4%{?dist}
+Release: 5%{?dist}
 
 # In addition to GPL-3.0-or-later, the following licenses apply.
 # License text that solely exists in file headers were not considered.
@@ -78,6 +78,7 @@ BuildRequires:  python%{python3_pkgversion}-devel
 %endif
 
 
+Patch0: CVE-2026-11837.patch
 %description
 Ansible is a radically simple model-driven configuration management,
 multi-node deployment, and remote task execution system. Ansible works
@@ -121,6 +122,8 @@ cd ansible_collections
     "$(readlink -f ../docs)" \
 )
 
+
+%patch -P0 -p1
 
 %generate_buildrequires
 %pyproject_buildrequires
