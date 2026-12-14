@@ -1,7 +1,7 @@
 Summary:        RELP Library
 Name:           librelp
-Version:        1.11.0
-Release:        2%{?dist}
+Version:        1.14.0
+Release:        1%{?dist}
 License:        GPLv3+
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -62,6 +62,9 @@ touch tests/known_issues.supp
 %{_libdir}/pkgconfig/relp.pc
 
 %changelog
+* Mon Nov 30 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 1.14.0-1
+- Auto-upgrade to 1.14.0 - for CVE-2026-132888
+
 * Tue May 12 2026 Aditya Singh <v-aditysing@microsoft.com> - 1.11.0-2
 - Added `tests/known_issues.supp` required for few tests.
 
