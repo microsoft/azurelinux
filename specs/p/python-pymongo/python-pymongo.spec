@@ -8,7 +8,7 @@
 
 Name:           python-pymongo
 Version:        4.13.2
-Release: 6%{?dist}
+Release: 7%{?dist}
 
 License:        Apache-2.0
 Summary:        Python driver for MongoDB
@@ -18,6 +18,7 @@ Source0:        %{giturl}/archive/%{version}/pymongo-%{version}.tar.gz
 # Don't fail tests on python 3.14 deprecation warnings
 # Downstream patch
 Patch0:         pymongo-nonfatal-warnings.patch
+Patch1: CVE-2026-149921.patch
 
 BuildRequires:  gcc
 BuildRequires:  make
