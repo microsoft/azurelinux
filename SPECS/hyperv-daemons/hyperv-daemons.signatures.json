@@ -7,6 +7,6 @@
     "hypervkvpd.service": "c1bb207cf9f388f8f3cf5b649abbf8cfe4c4fcf74538612946e68f350d1f265f",
     "hypervvss.rules": "94cead44245ef6553ab79c0bbac8419e3ff4b241f01bcec66e6f508098cbedd1",
     "hypervvssd.service": "22270d9f0f23af4ea7905f19c1d5d5495e40c1f782cbb87a99f8aec5a011078d",
-    "kernel-6.6.163.1.tar.gz": "7845684269d113d7350a6f833254a6748b4384c3c2612c129635888c16cc1f17"
+    "kernel-6.6.163.2.tar.gz": "27cfa4adc82977919c166d224a926dc3028fec850646a7dcb3efadb200541dbe"
   }
 }
