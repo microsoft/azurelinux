@@ -9,6 +9,7 @@ Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 Source0:        https://ftp.gnu.org/gnu/gettext/%{name}-%{version}.tar.xz
 Patch0:         CVE-2026-84243.patch
+Patch1:         CVE-2026-136270.patch
 Provides:       %{name}-devel = %{version}-%{release}
 Provides:       %{name}-libs = %{version}-%{release}
 Provides:       %{name}-common-devel = %{version}-%{release}
@@ -60,7 +61,7 @@ make %{?_smp_mflags} check
 
 %changelog
 * Wed Nov 11 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.22-2
-- Patch for CVE-2026-84243
+- Patch for CVE-2026-84243, CVE-2026-136270
 
 * Mon Oct 16 2023 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 0.22-1
 - Auto-upgrade to 0.22 - Azure Linux 3.0 - package upgrades
