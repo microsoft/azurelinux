@@ -17,7 +17,7 @@
 
 Name:		perl-CPAN-Meta-YAML
 Version:	0.020
-Release: 524%{?dist}
+Release: 525%{?dist}
 Summary:	Read and write a subset of YAML for CPAN Meta files
 License:	GPL-1.0-or-later OR Artistic-1.0-Perl
 URL:		https://metacpan.org/release/CPAN-Meta-YAML
@@ -67,6 +67,7 @@ BuildRequires:	perl(Test::Version)
 Requires:	perl(Carp)
 Requires:	perl(Fcntl)
 
+Patch0: CVE-2026-148636.patch
 %description
 This module implements a subset of the YAML specification for use in reading
 and writing CPAN metadata files like META.yml and MYMETA.yml. It should not be
@@ -74,6 +75,8 @@ used for any other general YAML parsing or generation task.
 
 %prep
 %setup -q -n CPAN-Meta-YAML-%{version}
+
+%patch -P0 -p1
 
 %build
 perl Makefile.PL INSTALLDIRS=vendor NO_PACKLIST=1 NO_PERLLOCAL=1 UNINST=0
