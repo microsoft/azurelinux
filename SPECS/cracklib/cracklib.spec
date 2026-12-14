@@ -88,8 +88,7 @@ The CrackLib language pack.
 
 %prep
 
-%setup -q -n cracklib-%{version}
-%patch 0 -p1
+%autosetup -p1 -n cracklib-%{version}
 chmod -R og+rX .
 mkdir -p dicts
 install %{SOURCE1} dicts/
