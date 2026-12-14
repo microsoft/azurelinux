@@ -6,7 +6,7 @@
 Summary:        Fast and flexible DNS server
 Name:           coredns
 Version:        1.11.4
-Release:        25%{?dist}
+Release:        26%{?dist}
 License:        Apache License 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -62,6 +62,8 @@ Patch21:        CVE-2026-78660.patch
 Patch22:        CVE-2026-78669.patch
 Patch23:        CVE-2026-97032.patch
 Patch24:        CVE-2026-116591.patch
+Patch25:        CVE-2026-97044.patch
+Patch26:        CVE-2026-97047.patch
 
 BuildRequires:  golang
 
@@ -103,6 +105,9 @@ go install github.com/fatih/faillint@latest && \
 %{_bindir}/%{name}
 
 %changelog
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.11.4-26
+- Patch for CVE-2026-97047, CVE-2026-97044
+
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 1.11.4-25
 - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
 
