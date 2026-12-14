@@ -12,7 +12,7 @@
 Summary: Qt6 - Qt3D QML bindings and C++ APIs
 Name:    qt6-%{qt_module}
 Version: 6.10.3
-Release: 7%{?dist}
+Release: 8%{?dist}
 
 %global examples 1
 
@@ -35,6 +35,7 @@ Patch3: CVE-2026-137092.patch
 Patch4: CVE-2026-134861.patch
 Patch5: CVE-2026-136172.patch
 Patch6: CVE-2026-136170.patch
+Patch7: CVE-2026-137093.patch
 
 BuildRequires: gcc-c++
 BuildRequires: cmake
