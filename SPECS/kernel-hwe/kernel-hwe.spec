@@ -441,11 +441,6 @@ echo "initrd of kernel %{uname_r} removed" >&2
 * Sun Dec 06 2026 Suresh Thelkar <sthelkar@microsoft.com> - 6.18.66.1-2
 - Enable CONFIG_CRYPTO_BENCHMARK=m on x86_64 and aarch64 to restore tcrypt for dracut FIPS initialization.
 
-* Sat Oct 17 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.57.1-1
-- Auto-upgrade to 6.18.57.1
-
-
-
 * Sat Dec 05 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.66.1-1
 - Auto-upgrade to 6.18.66.1
 
