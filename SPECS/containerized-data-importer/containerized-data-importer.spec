@@ -18,7 +18,7 @@
 Summary:        Container native virtualization
 Name:           containerized-data-importer
 Version:        1.62.0
-Release:        13%{?dist}
+Release:        14%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -73,12 +73,8 @@ Patch13:        CVE-2026-116586.patch
 Patch14:        CVE-2026-116591.patch
 Patch15:        CVE-2026-97045.patch
 Patch16:        CVE-2026-116587.patch
-<<<<<<< HEAD
-Patch17:        CVE-2026-128085.patch
-
-=======
 Patch17:        CVE-2026-133879.patch
->>>>>>> 5884cec462 ([AutoPR- Security] Patch containerized-data-importer for CVE-2026-133879 [HIGH] (#20642))
+Patch18:        CVE-2026-128085.patch
 BuildRequires:  golang
 BuildRequires:  golang-packaging
 BuildRequires:  libnbd-devel
@@ -273,19 +269,20 @@ install -m 0644 _out/manifests/release/cdi-cr.yaml %{buildroot}%{_datadir}/cdi/m
 %dir %{_datadir}/cdi/manifests
 %dir %{_datadir}/cdi/manifests/release
 %{_datadir}/cdi/manifests
-
+ 
 %changelog
-<<<<<<< HEAD
-* Tue Nov 24 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 1.62.0-13
+* Mon Dec 14 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 1.62.0-14
 - Patch for CVE-2026-128085, CVE-2026-128086
 - Upgrade vendored OpenTelemetry core and SDK modules to v1.47.0
-=======
+
 * Wed Dec 02 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.62.0-13
 - Patch for CVE-2026-133879
->>>>>>> 5884cec462 ([AutoPR- Security] Patch containerized-data-importer for CVE-2026-133879 [HIGH] (#20642))
 
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 1.62.0-12
 - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
+
+* Wed Nov 04 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.62.0-10
+
 
 * Thu Nov 05 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 1.62.0-11
 - Patch for CVE-2026-116587
