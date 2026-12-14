@@ -13,7 +13,7 @@
 
 Summary:        Linux API header files
 Name:           kernel-headers
-Version:        6.6.163.2
+Version:        6.6.164.1
 Release:        1%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
@@ -75,6 +75,9 @@ done
 %endif
 
 %changelog
+* Thu Dec 10 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.6.164.1-1
+- Auto-upgrade to 6.6.164.1
+
 * Sat Dec 05 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.6.163.2-1
 - Auto-upgrade to 6.6.163.2
 
