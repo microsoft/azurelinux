@@ -9,7 +9,6 @@ PKG_VERSION=""
 SRC_TARBALL=""
 VENDOR_VERSION=""
 OUT_FOLDER="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 
 # parameters:
 #
