@@ -2,7 +2,7 @@
 Summary:        Simple kernel loader which boots from a FAT filesystem
 Name:           syslinux
 Version:        6.04
-Release:        11%{?dist}
+Release:        12%{?dist}
 License:        GPLv2+
 URL:            https://www.syslinux.org
 Group:          Applications/System
@@ -17,6 +17,7 @@ Patch4:         CVE-2011-2501.patch
 Patch5:         CVE-2011-2691.patch
 Patch6:         CVE-2012-3425.patch
 Patch7:         CVE-2015-7981.patch
+Patch8:         CVE-2026-147166.patch
 ExclusiveArch:  x86_64
 BuildRequires:  gcc >= 11.2.0
 BuildRequires:  nasm
@@ -81,6 +82,9 @@ rm %{buildroot}/%{_bindir}/sha1pass
 %{_datadir}/syslinux/com32/*
 
 %changelog
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 6.04-12
+- Patch for CVE-2026-147166
+
 * Wed Mar 12 2025 Archana Shettigar <v-shettigara@microsoft.com> 6.04-11
 - Patch CVE-2011-3045, CVE-2011-2501, CVE-2011-2691, CVE-2012-3425 &  CVE-2015-7981.patch
 
