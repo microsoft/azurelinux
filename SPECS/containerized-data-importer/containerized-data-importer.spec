@@ -269,7 +269,7 @@ install -m 0644 _out/manifests/release/cdi-cr.yaml %{buildroot}%{_datadir}/cdi/m
 %dir %{_datadir}/cdi/manifests
 %dir %{_datadir}/cdi/manifests/release
 %{_datadir}/cdi/manifests
- 
+
 %changelog
 * Mon Dec 14 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 1.62.0-14
 - Patch for CVE-2026-128085, CVE-2026-128086
