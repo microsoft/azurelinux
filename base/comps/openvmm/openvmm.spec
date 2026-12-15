@@ -35,6 +35,11 @@ via KVM or the Microsoft Hypervisor.
 # tests need no live VM. Not exhaustive; more crates can be added over time.
 %global test_crates -p acpi -p consomme -p crypto -p loader -p mesh_protobuf -p openvmm_core -p openvmm_entry -p pal -p pci_core -p vhdx -p vm_topology -p vmcore -p vmm_core
 
+%ifarch aarch64
+# RPM's RUSTFLAGS override OpenVMM's Cargo config. trycopy uses LSE atomics.
+%global build_rustflags %{build_rustflags} -Ctarget-feature=+lse,+neon
+%endif
+
 %prep
 %autosetup -p1 -n %{name}-openvmm-v%{version}
 tar -xf %{SOURCE1}
