@@ -297,7 +297,7 @@
 Summary: Library providing a simple virtualization API
 Name: libvirt
 Version: 11.6.0
-Release: 9%{?dist}
+Release: 10%{?dist}
 License: GPL-2.0-or-later AND LGPL-2.1-only AND LGPL-2.1-or-later AND OFL-1.1
 URL: https://libvirt.org/
 
@@ -317,6 +317,8 @@ Patch: 0007-wireshark-Don-t-leak-column-strings.patch
 Patch: 0008-wireshark-Adapt-to-wireshark-4.6.0.patch
 # CVE-2026-18917 (bz #2520165)
 Patch: 0001-remote-Fix-integer-overflow-in-RPC-handler-for-virNo.patch
+Patch9: CVE-2026-15268.patch
+Patch10: CVE-2026-63622.patch
 
 
 Requires: libvirt-daemon = %{version}-%{release}
