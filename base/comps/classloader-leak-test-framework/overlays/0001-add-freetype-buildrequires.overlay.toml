@@ -1,0 +1,9 @@
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Require FreeType at build time because msopenjdk-25 only recommends it and AZL's mock buildroot explicitly disables weak dependencies; package tests using Swing/font APIs load libfontmanager.so, which otherwise fails to find libfreetype.so.6"
+type = "spec-add-tag"
+tag = "BuildRequires"
+value = "freetype"
