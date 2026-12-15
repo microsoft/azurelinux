@@ -41,6 +41,15 @@ Patch14: otelgrpc-stats-handler.patch
 Patch15: CVE-2026-92543.patch
 Patch16: CVE-2026-147367.patch
 Patch17: CVE-2026-147368.patch
+Patch18: CVE-2026-147364.patch
+Patch19: CVE-2026-93318.patch
+Patch20: CVE-2026-147363.patch
+Patch21: CVE-2026-147369.patch
+Patch22: CVE-2026-93319.patch
+Patch23: CVE-2026-93320.patch
+Patch24: CVE-2026-93321.patch
+Patch25: CVE-2026-93322.patch
+Patch26: CVE-2026-93326.patch
 
 %{?systemd_requires}
 
@@ -142,9 +151,11 @@ fi
 %changelog
 * Tue Dec 15 2026 Aditya Singh <v-aditysing@microsoft.com> - 25.0.18-4
 - Created and added vendor tarball in Source1.
-- Patch for CVE-2026-128085, CVE-2026-128086, CVE-2026-97044, CVE-2026-92543, CVE-2026-147367,
-  CVE-2026-147368, CVE-2026-78659, CVE-2026-78660, CVE-2026-78663, CVE-2026-78669, CVE-2026-97032,
-  CVE-2026-81870 by upgrading go vendor modules.
+- Patch for CVE-2026-128085, CVE-2026-128086, CVE-2026-97044, CVE-2026-78659, CVE-2026-78660,
+  CVE-2026-78663, CVE-2026-78669, CVE-2026-97032, CVE-2026-81870 by upgrading go vendor modules.
+- Patch for CVE-2026-92543 in registry, CVE-2026-147367, CVE-2026-147368 in vendored fsutil.
+- Patch for CVE-2026-147364, CVE-2026-93318, CVE-2026-147363, CVE-2026-147369, CVE-2026-93319,
+  CVE-2026-93320, CVE-2026-93321, CVE-2026-93322, CVE-2026-93326 in vendored BuildKit.
 - Backport otelgrpc stats handler change needed by the updated vendored otelgrpc
 - Removed patch for CVE-2026-37236, CVE-2026-56852, CVE-2026-56855, CVE-2026-78662, CVE-2026-84304,
   CVE-2026-84445 which are fixed by updated vendored modules.
