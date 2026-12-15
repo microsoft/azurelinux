@@ -3,7 +3,7 @@
 
 Name:           speexdsp
 Version:        1.2.1
-Release: 13%{?dist}
+Release: 14%{?dist}
 Summary:        A voice compression format (DSP)
 
 License:        BSD-3-Clause
@@ -16,6 +16,7 @@ BuildRequires:  make
 # speex, a versioned conflict is required.
 Conflicts:      speex <= 1.2-0.21.rc1
 
+Patch0: CVE-2026-150761.patch
 %description
 Speex is a patent-free compression format designed especially for
 speech. It is specialized for voice communications at low bit-rates in
