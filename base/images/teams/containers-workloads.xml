@@ -99,6 +99,7 @@
         <packagemanager>dnf5</packagemanager>
         <type image="oci">
             <containerconfig name="microsoft/azurelinux/workload/nginx" tag="4.0" additionalnames=":latest" user="nginx" workingdir="/">
+                <stopsignal>SIGQUIT</stopsignal>
                 <subcommand execute="/usr/sbin/nginx">
                     <argument name="-c" />
                     <argument name="/etc/nginx/nginx-workload.conf" />
