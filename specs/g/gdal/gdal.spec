@@ -58,7 +58,7 @@
 
 Name:          gdal
 Version:       3.11.5
-Release: 7%{?dist}
+Release: 8%{?dist}
 Summary:       GIS file format library
 License:       MIT
 URL:           http://www.gdal.org
@@ -79,6 +79,7 @@ Source9999: gdal.azl.macros
 
 # Add some utils to the default install target
 Patch0:        gdal_utils.patch
+Patch1: CVE-2026-8086.patch
 
 BuildRequires: cmake
 BuildRequires: gcc-c++
