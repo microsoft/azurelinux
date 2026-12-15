@@ -1,7 +1,7 @@
 Summary:        XML-Parser perl module
 Name:           perl-XML-Parser
 Version:        2.47
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        GPL+ OR Artistic
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -10,6 +10,7 @@ URL:            https://metacpan.org/pod/XML::Parser
 Source0:        https://cpan.metacpan.org/authors/id/T/TO/TODDR/XML-Parser-%{version}.tar.gz
 Patch0:         CVE-2006-10002.patch
 Patch1:         CVE-2006-10003.patch
+Patch2:         CVE-2026-149992.patch
 BuildRequires:  expat-devel
 BuildRequires:  perl >= 5.28.0
 BuildRequires:  perl-generators
@@ -57,6 +58,9 @@ make %{?_smp_mflags} test
 %{_mandir}/man3/*
 
 %changelog
+* Tue Dec 15 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.47-3
+- Patch for CVE-2026-149992
+
 * Thu Mar 19 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.47-2
 - Patch for CVE-2006-10003, CVE-2006-10002
 
