@@ -1,1 +1,3 @@
+# Pin to Fedora f43 runc-1.5.3 for CVE-2026-119101: https://src.fedoraproject.org/rpms/runc/c/91f6075d19f4a737fdab58d7c720bba7b2bac2b7
 [components.runc]
+spec = { type = "upstream", upstream-commit = "91f6075d19f4a737fdab58d7c720bba7b2bac2b7" }

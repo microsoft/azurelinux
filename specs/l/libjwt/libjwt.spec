@@ -3,7 +3,7 @@
 
 Name:           libjwt
 Version:        1.12.1
-Release: 21%{?dist}
+Release: 22%{?dist}
 Summary:        A Javascript Web Token library in C
 
 License:        MPL-2.0
@@ -11,6 +11,7 @@ URL:            https://github.com/benmcollins/libjwt
 Source0:        https://github.com/benmcollins/libjwt/archive/v%{version}.tar.gz
 
 Patch0:         without_examples.patch
+Patch1: CVE-2024-25189.patch
 
 BuildRequires:  autoconf
 BuildRequires:  automake
@@ -32,7 +33,7 @@ The %{name}-devel package contains libraries and header files for
 developing applications that use %{name}.
 
 %prep
-%autosetup
+%autosetup -p1
 autoreconf -i
 
 %build

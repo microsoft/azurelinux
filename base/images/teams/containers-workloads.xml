@@ -99,6 +99,7 @@
         <packagemanager>dnf5</packagemanager>
         <type image="oci">
             <containerconfig name="microsoft/azurelinux/workload/nginx" tag="4.0" additionalnames=":latest" user="nginx" workingdir="/">
+                <stopsignal>SIGQUIT</stopsignal>
                 <subcommand execute="/usr/sbin/nginx">
                     <argument name="-c" />
                     <argument name="/etc/nginx/nginx-workload.conf" />
@@ -201,6 +202,8 @@
     <packages type="image" profiles="nodejs-workload">
         <file name="config-container-base.sh" target="/image/config-container-base.sh" permissions="0755" />
         <package name="nodejs" />
+        <package name="nodejs-full-i18n" />
+        <package name="nodejs-npm" />
     </packages>
 
     <!--

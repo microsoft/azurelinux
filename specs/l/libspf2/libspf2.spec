@@ -29,6 +29,7 @@ Source0:	libspf2-%{version}-%{git}.tar.xz
 Patch1:	0001-remove-libreplace-unneeded-on-Linux.patch
 Patch2:	0002-add-include-string-for-memset.patch
 Patch3:	CVE-2023-42118-and-other-fixes.patch
+Patch4: disable-call-graphs.patch
 
 BuildRequires:	gcc
 BuildRequires:	automake autoconf libtool
@@ -45,7 +46,6 @@ BuildConflicts:	perl(Test::Pod::Coverage)
 # Perl module fails the standard test suite
 BuildConflicts:	perl(Mail::SPF::Test)
 
-Patch4: disable-call-graphs.patch
 %description
 libspf2 is an implementation of the SPF (Sender Policy Framework)
 specification as found at:

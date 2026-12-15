@@ -68,6 +68,8 @@ Source2:        apache-ant-1.8.ant.conf
 Source3:        ant.asciidoc
 
 Patch:          %{name}-build.xml.patch
+Patch1: ant-explicit-compression-level.patch
+Patch2: ant-remove-obsolete-microsoft-runtime-discovery.patch
 
 BuildRequires:  rubygem-asciidoctor
 
@@ -108,8 +110,6 @@ Suggests:       %{name}-openjdk25 = %{version}-%{release}
 # TODO Remove in Fedora 46
 Obsoletes:      %{name}-javadoc < 1:1.10.15-21
 
-Patch1: ant-explicit-compression-level.patch
-Patch2: ant-remove-obsolete-microsoft-runtime-discovery.patch
 %description
 Apache Ant is a Java library and command-line tool whose mission is to
 drive processes described in build files as targets and extension

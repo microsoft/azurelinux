@@ -71,6 +71,7 @@ Source21: excluded-certificates.json
 Patch0: remove-aaa-certificate-services.patch
 Patch1: remove-emsign-ecc-root-ca-g3.patch
 Patch2: remove-emsign-root-cs-ca-g3.patch
+Patch3: remove-emsign-roots.patch
 
 BuildArch: noarch
 
@@ -95,7 +96,6 @@ BuildRequires: openssl
 BuildRequires: asciidoc
 BuildRequires: xmlto
 
-Patch3: remove-emsign-roots.patch
 %description
 This package contains the set of CA certificates chosen by the
 Mozilla Foundation for use with the Internet PKI.

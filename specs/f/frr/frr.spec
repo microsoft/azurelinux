@@ -31,6 +31,9 @@ Patch0002:      0002-enable-openssl.patch
 Patch0003:      0003-disable-eigrp-crypto.patch
 Patch0004:      0004-fips-mode.patch
 Patch0005:      0005-remove-grpc-test.patch
+Patch6: frr-0001-ospfd-Add-null-check-for-vty_out-in-check_tlv_size.patch
+Patch7: frr-0002-ospfd-Fix-NULL-Pointer-Deference-when-dumping-link.patch
+Patch8: frr-0003-ospfd-skip-subsequent-tlvs-after-invalid-length.patch
 
 # https://fedoraproject.org/wiki/Changes/EncourageI686LeafRemoval
 %if %{undefined fc40} && %{undefined fc41}
@@ -87,9 +90,6 @@ Requires: (%{name}-selinux = %{version}-%{release} if selinux-policy-%{selinuxty
 Obsoletes:      quagga < 1.2.4-17
 Provides:       routingdaemon = %{version}-%{release}
 
-Patch6: frr-0001-ospfd-Add-null-check-for-vty_out-in-check_tlv_size.patch
-Patch7: frr-0002-ospfd-Fix-NULL-Pointer-Deference-when-dumping-link.patch
-Patch8: frr-0003-ospfd-skip-subsequent-tlvs-after-invalid-length.patch
 %description
 FRRouting is free software that manages TCP/IP based routing protocols. It takes
 a multi-server and multi-threaded approach to resolve the current complexity

@@ -43,6 +43,7 @@ Patch10:        qtwebkit-icu76.patch
 
 # Enable RISC-V (riscv64)
 Patch11:        https://github.com/qtwebkit/qtwebkit/commit/d9824ec806b6c6171862a7ba758fc28e6a20aada.patch
+Patch12: qtwebkit-optional-gstreamer-mpegts.patch
 
 BuildRequires: make
 BuildRequires:  bison
@@ -101,7 +102,6 @@ Provides:       bundled(brotli)
 Provides:       bundled(woff2)
 
 
-Patch12: qtwebkit-optional-gstreamer-mpegts.patch
 %description
 %{summary}
 

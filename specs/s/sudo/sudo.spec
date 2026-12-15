@@ -44,8 +44,8 @@ BuildRequires: gettext
 BuildRequires: zlib-devel
 
 Patch1: 0001-cve-2026-35535.patch
-
 Patch2: sudo-1.9.17p2-CVE-2026-96512.patch
+
 %description
 Sudo (superuser do) allows a system administrator to give certain
 users (or groups of users) the ability to run some (or all) commands

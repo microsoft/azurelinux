@@ -1,1 +1,12 @@
+# Pin to Fedora f43 xfsprogs-6.15.0-3.1 for CVE-2026-108472: https://src.fedoraproject.org/rpms/xfsprogs/c/571d7b5efe9fddd8df934245324073699d17b99d
 [components.xfsprogs]
+spec = { type = "upstream", upstream-commit = "571d7b5efe9fddd8df934245324073699d17b99d" }
+# Fedora's Release (3%{?dist}.1) can't be auto-bumped, so manage it here.
+release = { calculation = "manual" }
+
+[[components.xfsprogs.overlays]]
+description = "Keep the CVE-fixed build newer than the published 6.15.0-8.azl4 release"
+type = "spec-set-tag"
+tag = "Release"
+value = "9%{?dist}"
+metadata = { category = "azl-release-management", upstream-status = "inapplicable" }

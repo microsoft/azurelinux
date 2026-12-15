@@ -44,6 +44,7 @@ Patch2:         CVE-2026-112393.patch
 # Backport fix for CVE-2026-112403
 # https://github.com/python-pillow/Pillow/commit/242a059aedc1935097d9aa1dc3f099750467ba75
 Patch3:         CVE-2026-112403.patch
+Patch4: CVE-2026-112900.patch
 
 
 BuildRequires:  freetype-devel
@@ -109,7 +110,6 @@ Requires:       ghostscript
 
 %global __provides_exclude_from ^%{python3_sitearch}/PIL/.*\\.so$
 
-Patch4: CVE-2026-112900.patch
 %description
 Python image processing library, fork of the Python Imaging Library (PIL)
 

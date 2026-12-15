@@ -1,0 +1,10 @@
+[components.python-asyncssh]
+
+# Sources for the 2.24.2 update overlay; drop together with it once Fedora ships 2.24.2 or newer.
+# PyPI sdist; SHA256 d55e313d66717a697d940f55adf5eeef7d740b4b7d177fe004212ee98e337bef matches the
+# PyPI JSON API, and the contents match the upstream v2.24.2 git tag apart from sdist metadata.
+[[components.python-asyncssh.source-files]]
+filename = "asyncssh-2.24.2.tar.gz"
+hash = "9004cff61d34c743e9fe131f5ab43eef8b7e57b35ed3fe5da80f530b1178f6acea71e98e8027d0014650c83285a420dd0302fb8c80457ffa04946c302a9e92c8"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://files.pythonhosted.org/packages/source/a/asyncssh/asyncssh-2.24.2.tar.gz" }

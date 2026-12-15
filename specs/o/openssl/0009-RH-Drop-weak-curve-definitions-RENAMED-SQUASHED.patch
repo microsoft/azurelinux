@@ -1276,8 +1276,8 @@ index 1e4ae9c63e..56cfc99421 100644
          || !TEST_int_eq(1, BN_check_prime(p, ctx, NULL))
          || !TEST_true(BN_hex2bn(&a, "FFFFFFFFFFFFFFFFFFFFFFFF"
 @@ -3107,7 +2950,7 @@ int setup_tests(void)
- 
      ADD_TEST(parameter_test);
+     ADD_TEST(group_cmp_no_generator_test);
      ADD_TEST(ossl_parameter_test);
 -    ADD_TEST(cofactor_range_test);
 +    /* ADD_TEST(cofactor_range_test); */

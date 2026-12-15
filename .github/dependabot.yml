@@ -5,9 +5,10 @@ updates:
   # `directories` (plural) supports globbing, so new requirements.txt files
   # under these paths are picked up automatically without editing this file.
   # `directory` (singular) does NOT support globbing.
+  # Use **/* for recursion; a trailing ** only matches immediate children.
   - package-ecosystem: pip
     directories:
-      - /scripts/**
+      - /scripts/**/*
     schedule:
       interval: weekly
     open-pull-requests-limit: 5

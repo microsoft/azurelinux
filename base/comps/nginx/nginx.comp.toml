@@ -5,13 +5,13 @@ spec = { type = "upstream", upstream-commit = "6ebadb853abcd63dcd144ee6068757317
 
 # Remove these downloads together with the version overlay once Fedora catches up.
 [[components.nginx.source-files]]
-filename = "nginx-1.30.8.tar.gz"
-hash = "f867314ada32e717b949930859656c48a72dc6657aec598db58af2f98a40e1c1"
+filename = "nginx-1.30.9.tar.gz"
+hash = "ac9d2bdee6da1f98e12eedf25775048dab2ca2253a4979f54f0402eaaf414039"
 hash-type = "SHA256"
-origin = { type = "download", uri = "https://nginx.org/download/nginx-1.30.8.tar.gz" }
+origin = { type = "download", uri = "https://nginx.org/download/nginx-1.30.9.tar.gz" }
 
 [[components.nginx.source-files]]
-filename = "nginx-1.30.8.tar.gz.asc"
-hash = "70fcf719f447b549d434a152eaa9c85b3dab2f4d737b55a6d04edcdad48b4825"
+filename = "nginx-1.30.9.tar.gz.asc"
+hash = "cba4de5dac1143d4ef8a368e76de595ae19506edc592c90499ff00197329b839"
 hash-type = "SHA256"
-origin = { type = "download", uri = "https://nginx.org/download/nginx-1.30.8.tar.gz.asc" }
+origin = { type = "download", uri = "https://nginx.org/download/nginx-1.30.9.tar.gz.asc" }

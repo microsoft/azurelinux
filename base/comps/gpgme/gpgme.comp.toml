@@ -1,0 +1,3 @@
+# Pin to Fedora f43 gpgme-1.24.3-7 for CVE-2026-129975: https://src.fedoraproject.org/rpms/gpgme/c/d784afe57595589ea9e9d926b2ce1fec273ae132
+[components.gpgme]
+spec = { type = "upstream", upstream-commit = "d784afe57595589ea9e9d926b2ce1fec273ae132" }

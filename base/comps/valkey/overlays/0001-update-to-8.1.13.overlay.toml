@@ -1,0 +1,19 @@
+# Fedora f43 packages 8.1.12 and f44 moved to the 9.0 series. Update the f43
+# spec to upstream 8.1.13 for: CVE-2026-125939, CVE-2026-125941,
+# CVE-2026-125944, CVE-2026-125945
+# Remove this overlay once the imported Fedora spec packages 8.1.13 or newer.
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update to upstream 8.1.13"
+type = "spec-update-tag"
+tag = "Version"
+value = "8.1.13"
+
+[[overlays]]
+description = "Remove the obsolete valkey-8.1.12.tar.gz source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(valkey-8\.1\.12\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'

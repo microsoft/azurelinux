@@ -17,7 +17,7 @@
 
 Name:           libkml
 Version:        1.3.0
-Release: 63%{?dist}
+Release: 65%{?dist}
 Summary:        Reference implementation of OGC KML 2.2
 
 License:        BSD-3-Clause
@@ -47,6 +47,7 @@ Patch8:         libkml_test_strcmp.patch
 Patch9:         libkml_mingw.patch
 # Increase minimum cmake version
 Patch10:        libkml_cmakever.patch
+Patch11: CVE-2023-45853.patch
 
 BuildRequires:  cmake
 BuildRequires:  curl-devel

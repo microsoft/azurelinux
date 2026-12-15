@@ -20,6 +20,7 @@ Source0:        https://archive.apache.org/dist/mina/sshd/%{version}/apache-sshd
 
 # Avoid optional dep on tomcat native APR library
 Patch0:         0001-Avoid-optional-dependency-on-native-tomcat-APR-libra.patch
+Patch1: add-maven-compiler-release.patch
 
 BuildRequires:  mvn(junit:junit)
 BuildRequires:  mvn(net.i2p.crypto:eddsa)
@@ -41,7 +42,6 @@ BuildRequires:  mvn(org.slf4j:slf4j-api)
 BuildArch:      noarch
 ExclusiveArch:  %{java_arches} noarch
 
-Patch1: add-maven-compiler-release.patch
 BuildRequires: maven-local-openjdk25
 %description
 Apache SSHD is a 100% pure java library to support the SSH protocols on both

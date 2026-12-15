@@ -183,6 +183,8 @@ Patch:          0003-Downstream-Avoid-embed-manifest-dependency-in-uv-cra.patch
 # Add license texts for new contents of test/ecosystem/ from PR#20068
 # https://github.com/astral-sh/uv/pull/20174
 Patch:          %{url}/pull/20174.patch
+Patch4: 0001-use-python314-tests.patch
+Patch5: 0003-use-python314-project-lock-tests.patch
 
 BuildSystem:    pyproject
 BuildOption(install): --assert-license uv
@@ -386,8 +388,6 @@ Highlights:
   • Supports Cargo-style workspaces for scalable projects.
   • Disk-space efficient, with a global cache for dependency deduplication.}
 
-Patch4: 0001-use-python314-tests.patch
-Patch5: 0003-use-python314-project-lock-tests.patch
 %description %{common_description}
 
 

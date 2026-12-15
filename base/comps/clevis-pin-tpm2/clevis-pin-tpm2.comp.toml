@@ -1,0 +1,4 @@
+# Pin to Fedora f44 clevis-pin-tpm2-0.5.4-1 for the rust-openssl CVE fixes (rebuild against rust-openssl 0.10.81):
+# https://src.fedoraproject.org/rpms/clevis-pin-tpm2/c/b9570820eb3483d06579a9ae5ed6b44ffa7800d5
+[components.clevis-pin-tpm2]
+spec = { type = "upstream", upstream-distro = { name = "fedora", version = "44" }, upstream-commit = "b9570820eb3483d06579a9ae5ed6b44ffa7800d5" }

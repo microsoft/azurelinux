@@ -30,13 +30,13 @@ Source1:        https://github.com/projectfluent/fluent-langneg-rs/raw/29007f8/L
 # Manually created patch for downstream crate metadata changes
 # * drop unused, benchmark-only criterion dev-dependency to speed up builds
 Patch:          fluent-langneg-fix-metadata.diff
+Patch1: 0001-drop-unused-unic-locale.patch
 
 BuildRequires:  rust-packaging >= 21
 
 %global _description %{expand:
 A library for language and locale negotiation.}
 
-Patch1: 0001-drop-unused-unic-locale.patch
 %description %{_description}
 
 %package        devel

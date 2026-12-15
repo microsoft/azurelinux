@@ -7,7 +7,7 @@
 
 Name:           libtomcrypt
 Version:        1.18.2
-Release: 25%{?dist}
+Release: 26%{?dist}
 Summary:        A comprehensive, portable cryptographic toolkit
 License:        Unlicense OR WTFPL
 URL:            http://www.libtom.net/
@@ -39,6 +39,7 @@ BuildRequires:  tex(tcti1000.tfm)
 BuildRequires: make
 }
 
+Patch0: CVE-2019-17362.patch
 %description
 A comprehensive, modular and portable cryptographic toolkit that provides
 developers with a vast array of well known published block ciphers, one-way hash
@@ -71,6 +72,8 @@ The %{name}-doc package contains documentation for use with %{name}.
 
 %prep
 %setup -q
+
+%patch -P0 -p1
 
 %build
 %set_build_flags

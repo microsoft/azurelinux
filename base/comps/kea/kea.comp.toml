@@ -1,0 +1,5 @@
+# Pin to Fedora f43 kea-3.0.5-1 for the bundled BIND CVEs: keama now builds from
+# git 046ceef, which no longer embeds BIND 9.11.36.
+# https://src.fedoraproject.org/rpms/kea/c/044dbc1e80a3253d1e08f4151b79ec981695ea37
+[components.kea]
+spec = { type = "upstream", upstream-commit = "044dbc1e80a3253d1e08f4151b79ec981695ea37" }

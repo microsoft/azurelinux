@@ -1,0 +1,15 @@
+Subject: [PATCH] Set the pedantic RSA-PSS salt check in the static test fixture
+
+The upstream EVP suite expects the test module configuration produced by
+fipsinstall -pedantic. Azure Linux uses a static test configuration instead
+to exercise its embedded HMAC. Enable the salt length check there so both
+negative test vectors exercise the rejection path. This file is used only
+by the tests; it is not installed with the runtime or provider.
+
+diff --git a/test/fipsmodule.cnf b/test/fipsmodule.cnf
+--- a/test/fipsmodule.cnf
++++ b/test/fipsmodule.cnf
+@@ -1,2 +1,3 @@
+ [fips_sect]
+ activate = 1
++rsa-pss-saltlen-check = 1

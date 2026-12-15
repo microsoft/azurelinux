@@ -181,11 +181,11 @@ Patch12: boost-1.83-NumPy-2.x-dtype.patch
 
 # https://github.com/boostorg/thread/pull/408
 Patch13: boost-1.83-fix-no-member-named_that_error.patch
+Patch14: remove-emudhra-and-aaa-certificates.patch
 
 %bcond_with tests
 %bcond_with docs_generated
 
-Patch14: remove-emudhra-and-aaa-certificates.patch
 %description
 Boost provides free peer-reviewed portable C++ source libraries.  The
 emphasis is on libraries which work well with the C++ Standard

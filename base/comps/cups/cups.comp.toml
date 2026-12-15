@@ -1,0 +1,15 @@
+[components.cups]
+
+# Sources for the 2.4.21 update overlay. The tarball signature verifies against
+# Zdenek Dohnal's OpenPrinting release key 7082A0A50A2E92640F3880E0E4522DCC9B246FF7.
+[[components.cups.source-files]]
+filename = "cups-2.4.21-source.tar.gz"
+hash = "146968ec9c9c6c281c796a949f6520ec03d16f823c368f0b4c4fb0877a3d8bc8fb1ccd053dcf266a9c0dcd441af355e62a87f3c0f576962628e224a823de026a"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/OpenPrinting/cups/releases/download/v2.4.21/cups-2.4.21-source.tar.gz" }
+
+[[components.cups.source-files]]
+filename = "cups-2.4.21-source.tar.gz.sig"
+hash = "25e81b826bb5376538586d192bba96236d5e2302737638f519d1646cfba11284095466688a9523990c50d4c91fcdfd8bafd378f7ca7ac10e731a2d25678f4d9a"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/OpenPrinting/cups/releases/download/v2.4.21/cups-2.4.21-source.tar.gz.sig" }

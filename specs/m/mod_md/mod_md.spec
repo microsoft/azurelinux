@@ -25,13 +25,13 @@ URL:            https://icing.github.io/mod_md/
 Source0:        https://github.com/icing/mod_md/releases/download/v%{version}/mod_md-%{version}.tar.gz
 Patch1:         mod_md-2.0.8-state_dir.patch
 Patch2:         mod_md-2.6.11-CVE-2026-29168.patch
+Patch3: mod_md-2.6.11-CVE-2026-106023.patch
 BuildRequires:  make, gcc
 BuildRequires:  pkgconfig, httpd-devel >= 2.4.41, openssl-devel >= 1.1.0, jansson-devel, libcurl-devel, xmlto
 Requires:       httpd-mmn = %{_httpd_mmn}, mod_ssl >= 1:2.4.41
 Conflicts:      httpd < 2.4.39-7
 Epoch:          1
 
-Patch3: mod_md-2.6.11-CVE-2026-106023.patch
 %description
 This module manages common properties of domains for one or more
 virtual hosts. Specifically it can use the ACME protocol to automate

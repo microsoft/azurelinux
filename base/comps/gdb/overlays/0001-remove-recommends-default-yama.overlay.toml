@@ -4,6 +4,6 @@ upstream-status = "inapplicable"
 [[overlays]]
 description = "Remove recommends: default-yama-scope"
 type = "spec-remove-tag"
-package = "headless"
+# The tag follows the conditional %package headless block.
 tag = "Recommends"
 value = "default-yama-scope"

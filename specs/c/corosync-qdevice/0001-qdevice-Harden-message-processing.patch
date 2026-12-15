@@ -1,0 +1,515 @@
+From 422ae5533f3388966627e0bb0d9bdec5650ed567 Mon Sep 17 00:00:00 2001
+From: Jan Friesse <jfriesse@redhat.com>
+Date: Mon, 30 Nov 2026 12:52:22 +0100
+Subject: [PATCH] qdevice: Harden message processing
+
+- Make sure all options but node_info can be presented only once in
+  message
+- Properly free memory when message decode fails
+- Enhance checking of short message in tlv_iter_next
+
+All these were found and solution suggested by
+Daniel Clemente <djpc47@gmail.com>.
+
+Signed-off-by: Jan Friesse <jfriesse@redhat.com>
+Reviewed-by: Daniel Clemente <djpc47@gmail.com>
+Reported-by: Daniel Clemente <djpc47@gmail.com>
+---
+ qdevices/log-common.c                |   3 +
+ qdevices/msg.c                       | 104 +++++++++++++++++++++++++--
+ qdevices/msg.h                       |   5 +-
+ qdevices/qdevice-net-msg-received.c  |  11 +--
+ qdevices/qnetd-client-msg-received.c |  21 ++++--
+ qdevices/qnetd-log-debug.c           |   4 +-
+ qdevices/tlv.c                       |  16 ++++-
+ 7 files changed, 146 insertions(+), 18 deletions(-)
+
+diff --git a/qdevices/log-common.c b/qdevices/log-common.c
+index 73ef0c2..7cf88ac 100644
+--- a/qdevices/log-common.c
++++ b/qdevices/log-common.c
+@@ -73,6 +73,9 @@ log_common_msg_decode_error(int ret)
+ 	case -4:
+ 		log(LOG_WARNING, "Received message with option with invalid value");
+ 		break;
++	case -5:
++		log(LOG_WARNING, "Received message with unexpected duplicate option");
++		break;
+ 	default:
+ 		log(LOG_ERR, "Unknown error occurred when decoding message");
+ 		break;
+diff --git a/qdevices/msg.c b/qdevices/msg.c
+index a29814f..bcfc812 100644
+--- a/qdevices/msg.c
++++ b/qdevices/msg.c
+@@ -1,5 +1,5 @@
+ /*
+- * Copyright (c) 2015-2020 Red Hat, Inc.
++ * Copyright (c) 2015-2026 Red Hat, Inc.
+  *
+  * All rights reserved.
+  *
+@@ -880,10 +880,11 @@ msg_decoded_destroy(struct msg_decoded *decoded_msg)
+ 
+ /*
+  *  0 - No error
+- * -1 - option with invalid length
++ * -1 - Option with invalid length
+  * -2 - Unable to allocate memory
+  * -3 - Inconsistent msg (tlv len > msg size)
+- * -4 - invalid option content
++ * -4 - Invalid option content
++ * -5 - Repeated option (only for options which cannot be used multiple times)
+  */
+ int
+ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+@@ -912,6 +913,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 
+ 		switch (opt_type) {
+ 		case TLV_OPT_MSG_SEQ_NUMBER:
++			if (decoded_msg->seq_number_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_u32(&tlv_iter, &u32)) != 0) {
+ 				return (res);
+ 			}
+@@ -920,12 +925,20 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			decoded_msg->seq_number = u32;
+ 			break;
+ 		case TLV_OPT_CLUSTER_NAME:
++			if (decoded_msg->cluster_name != NULL) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_str(&tlv_iter, &decoded_msg->cluster_name,
+ 			    &decoded_msg->cluster_name_len)) != 0) {
+ 				return (-2);
+ 			}
+ 			break;
+ 		case TLV_OPT_TLS_SUPPORTED:
++			if (decoded_msg->tls_supported_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_tls_supported(&tlv_iter,
+ 			    &decoded_msg->tls_supported)) != 0) {
+ 				return (res);
+@@ -934,6 +947,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			decoded_msg->tls_supported_set = 1;
+ 			break;
+ 		case TLV_OPT_TLS_CLIENT_CERT_REQUIRED:
++			if (decoded_msg->tls_client_cert_required_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_client_cert_required(&tlv_iter,
+ 			    &decoded_msg->tls_client_cert_required)) != 0) {
+ 				return (res);
+@@ -942,7 +959,9 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			decoded_msg->tls_client_cert_required_set = 1;
+ 			break;
+ 		case TLV_OPT_SUPPORTED_MESSAGES:
+-			free(decoded_msg->supported_messages);
++			if (decoded_msg->supported_messages != NULL) {
++				return (-5);
++			}
+ 
+ 			if ((res = tlv_iter_decode_u16_array(&tlv_iter, &u16a,
+ 			    &decoded_msg->no_supported_messages)) != 0) {
+@@ -964,7 +983,9 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			free(u16a);
+ 			break;
+ 		case TLV_OPT_SUPPORTED_OPTIONS:
+-			free(decoded_msg->supported_options);
++			if (decoded_msg->supported_options != NULL) {
++				return (-5);
++			}
+ 
+ 			if ((res = tlv_iter_decode_supported_options(&tlv_iter,
+ 			    &decoded_msg->supported_options,
+@@ -973,6 +994,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			}
+ 			break;
+ 		case TLV_OPT_REPLY_ERROR_CODE:
++			if (decoded_msg->reply_error_code_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_reply_error_code(&tlv_iter,
+ 			    &decoded_msg->reply_error_code)) != 0) {
+ 				return (res);
+@@ -981,6 +1006,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			decoded_msg->reply_error_code_set = 1;
+ 			break;
+ 		case TLV_OPT_SERVER_MAXIMUM_REQUEST_SIZE:
++			if (decoded_msg->server_maximum_request_size_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_u32(&tlv_iter, &u32)) != 0) {
+ 				return (res);
+ 			}
+@@ -989,6 +1018,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			decoded_msg->server_maximum_request_size = u32;
+ 			break;
+ 		case TLV_OPT_SERVER_MAXIMUM_REPLY_SIZE:
++			if (decoded_msg->server_maximum_reply_size_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_u32(&tlv_iter, &u32)) != 0) {
+ 				return (res);
+ 			}
+@@ -997,6 +1030,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			decoded_msg->server_maximum_reply_size = u32;
+ 			break;
+ 		case TLV_OPT_NODE_ID:
++			if (decoded_msg->node_id_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_u32(&tlv_iter, &u32)) != 0) {
+ 				return (res);
+ 			}
+@@ -1005,7 +1042,9 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			decoded_msg->node_id = u32;
+ 			break;
+ 		case TLV_OPT_SUPPORTED_DECISION_ALGORITHMS:
+-			free(decoded_msg->supported_decision_algorithms);
++			if (decoded_msg->supported_decision_algorithms != NULL) {
++				return (-5);
++			}
+ 
+ 			if ((res = tlv_iter_decode_supported_decision_algorithms(&tlv_iter,
+ 			    &decoded_msg->supported_decision_algorithms,
+@@ -1014,6 +1053,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			}
+ 			break;
+ 		case TLV_OPT_DECISION_ALGORITHM:
++			if (decoded_msg->decision_algorithm_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_decision_algorithm(&tlv_iter,
+ 			    &decoded_msg->decision_algorithm)) != 0) {
+ 				return (res);
+@@ -1022,6 +1065,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			decoded_msg->decision_algorithm_set = 1;
+ 			break;
+ 		case TLV_OPT_HEARTBEAT_INTERVAL:
++			if (decoded_msg->heartbeat_interval_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_u32(&tlv_iter, &u32)) != 0) {
+ 				return (res);
+ 			}
+@@ -1030,6 +1077,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			decoded_msg->heartbeat_interval = u32;
+ 			break;
+ 		case TLV_OPT_RING_ID:
++			if (decoded_msg->ring_id_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_ring_id(&tlv_iter, &ring_id)) != 0) {
+ 				return (res);
+ 			}
+@@ -1038,6 +1089,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			memcpy(&decoded_msg->ring_id, &ring_id, sizeof(ring_id));
+ 			break;
+ 		case TLV_OPT_CONFIG_VERSION:
++			if (decoded_msg->config_version_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_u64(&tlv_iter, &u64)) != 0) {
+ 				return (res);
+ 			}
+@@ -1046,17 +1101,28 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			decoded_msg->config_version = u64;
+ 			break;
+ 		case TLV_OPT_DATA_CENTER_ID:
++			if (decoded_msg->data_center_id_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_u32(&tlv_iter, &u32)) != 0) {
+ 				return (res);
+ 			}
+ 
++			decoded_msg->data_center_id_set = 1;
+ 			decoded_msg->data_center_id = u32;
+ 			break;
+ 		case TLV_OPT_NODE_STATE:
++			if (decoded_msg->node_state_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_node_state(&tlv_iter,
+ 			    &decoded_msg->node_state)) != 0) {
+ 				return (res);
+ 			}
++
++			decoded_msg->node_state_set = 1;
+ 			break;
+ 		case TLV_OPT_NODE_INFO:
+ 			if ((res = tlv_iter_decode_node_info(&tlv_iter, &node_info)) != 0) {
+@@ -1068,6 +1134,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			}
+ 			break;
+ 		case TLV_OPT_NODE_LIST_TYPE:
++			if (decoded_msg->node_list_type_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_node_list_type(&tlv_iter,
+ 			    &decoded_msg->node_list_type)) != 0) {
+ 				return (res);
+@@ -1076,6 +1146,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			decoded_msg->node_list_type_set = 1;
+ 			break;
+ 		case TLV_OPT_VOTE:
++			if (decoded_msg->vote_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_vote(&tlv_iter, &decoded_msg->vote)) != 0) {
+ 				return (res);
+ 			}
+@@ -1083,6 +1157,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			decoded_msg->vote_set = 1;
+ 			break;
+ 		case TLV_OPT_QUORATE:
++			if (decoded_msg->quorate_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_quorate(&tlv_iter,
+ 			    &decoded_msg->quorate)) != 0) {
+ 				return (res);
+@@ -1091,6 +1169,10 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			decoded_msg->quorate_set = 1;
+ 			break;
+ 		case TLV_OPT_TIE_BREAKER:
++			if (decoded_msg->tie_breaker_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_tie_breaker(&tlv_iter, &tie_breaker)) != 0) {
+ 				return (res);
+ 			}
+@@ -1099,12 +1181,22 @@ msg_decode(const struct dynar *msg, struct msg_decoded *decoded_msg)
+ 			memcpy(&decoded_msg->tie_breaker, &tie_breaker, sizeof(tie_breaker));
+ 			break;
+ 		case TLV_OPT_HEURISTICS:
++			if (decoded_msg->heuristics_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_heuristics(&tlv_iter,
+ 			    &decoded_msg->heuristics)) != 0) {
+ 				return (res);
+ 			}
++
++			decoded_msg->heuristics_set = 1;
+ 			break;
+ 		case TLV_OPT_KEEP_ACTIVE_PARTITION_TIE_BREAKER:
++			if (decoded_msg->keep_active_partition_tie_breaker_set) {
++				return (-5);
++			}
++
+ 			if ((res = tlv_iter_decode_keep_active_partition_tie_breaker(&tlv_iter,
+ 			    &keep_active_partition_tb)) != 0) {
+ 				return (res);
+diff --git a/qdevices/msg.h b/qdevices/msg.h
+index e338b81..d373370 100644
+--- a/qdevices/msg.h
++++ b/qdevices/msg.h
+@@ -1,5 +1,5 @@
+ /*
+- * Copyright (c) 2015-2020 Red Hat, Inc.
++ * Copyright (c) 2015-2026 Red Hat, Inc.
+  *
+  * All rights reserved.
+  *
+@@ -103,7 +103,9 @@ struct msg_decoded {
+ 	struct tlv_ring_id ring_id;	/* Valid only if ring_id_set != 0 */
+ 	uint8_t config_version_set;
+ 	uint64_t config_version;	/* Valid only if config_version_set != 0 */
++	uint8_t data_center_id_set;
+ 	uint32_t data_center_id;	/* Valid only if != 0 */
++	uint8_t node_state_set;
+ 	enum tlv_node_state node_state;	/* Valid only if != TLV_NODE_STATE_NOT_SET */
+ 	struct node_list nodes;		/* Valid only if node_list_is_empty(nodes) != 0 */
+ 	uint8_t node_list_type_set;
+@@ -114,6 +116,7 @@ struct msg_decoded {
+ 	enum tlv_quorate quorate;	/* Valid only if quorate_set != 0 */
+ 	uint8_t tie_breaker_set;
+ 	struct tlv_tie_breaker tie_breaker;
++	uint8_t heuristics_set;
+ 	enum tlv_heuristics heuristics;	/* Always valid but can be TLV_HEURISTICS_UNDEFINED */
+ 	enum tlv_keep_active_partition_tie_breaker keep_active_partition_tie_breaker;
+ 	uint8_t keep_active_partition_tie_breaker_set;
+diff --git a/qdevices/qdevice-net-msg-received.c b/qdevices/qdevice-net-msg-received.c
+index 917f302..9b45476 100644
+--- a/qdevices/qdevice-net-msg-received.c
++++ b/qdevices/qdevice-net-msg-received.c
+@@ -1,5 +1,5 @@
+ /*
+- * Copyright (c) 2015-2020 Red Hat, Inc.
++ * Copyright (c) 2015-2026 Red Hat, Inc.
+  *
+  * All rights reserved.
+  *
+@@ -861,6 +861,8 @@ qdevice_net_msg_received(struct qdevice_net_instance *instance)
+ 	int ret_val;
+ 	int msg_processed;
+ 
++	ret_val = 0;
++
+ 	msg_decoded_init(&msg);
+ 
+ 	res = msg_decode(&instance->receive_buffer, &msg);
+@@ -872,10 +874,10 @@ qdevice_net_msg_received(struct qdevice_net_instance *instance)
+ 		log(LOG_ERR, "Disconnecting from server");
+ 		instance->disconnect_reason = QDEVICE_NET_DISCONNECT_REASON_MSG_DECODE_ERROR;
+ 
+-		return (-1);
+-	}
++		ret_val = -1;
+ 
+-	ret_val = 0;
++		goto exit_destroy;
++	}
+ 
+ 	msg_processed = 0;
+ 
+@@ -964,6 +966,7 @@ qdevice_net_msg_received(struct qdevice_net_instance *instance)
+ 		ret_val = -1;
+ 	}
+ 
++exit_destroy:
+ 	msg_decoded_destroy(&msg);
+ 
+ 	return (ret_val);
+diff --git a/qdevices/qnetd-client-msg-received.c b/qdevices/qnetd-client-msg-received.c
+index 68436e1..00e851b 100644
+--- a/qdevices/qnetd-client-msg-received.c
++++ b/qdevices/qnetd-client-msg-received.c
+@@ -144,6 +144,18 @@ qnetd_client_msg_received_preinit(struct qnetd_instance *instance, struct qnetd_
+ {
+ 	struct send_buffer_list_entry *send_buffer;
+ 
++	if (client->preinit_received) {
++		log(LOG_ERR, "Received unexpected duplicate preinit message. "
++		    "Sending error reply.");
++
++		if (qnetd_client_send_err(client, msg->seq_number_set, msg->seq_number,
++		    TLV_REPLY_ERROR_CODE_UNEXPECTED_MESSAGE) != 0) {
++			return (-1);
++		}
++
++		return (0);
++	}
++
+ 	if (msg->cluster_name == NULL) {
+ 		log(LOG_ERR, "Received preinit message without cluster name. "
+ 		    "Sending error reply.");
+@@ -1163,6 +1175,8 @@ qnetd_client_msg_received(struct qnetd_instance *instance, struct qnetd_client *
+ 	int ret_val;
+ 	int msg_processed;
+ 
++	ret_val = 0;
++
+ 	qnetd_client_dpd_timer_reschedule(instance, client);
+ 
+ 	msg_decoded_init(&msg);
+@@ -1177,14 +1191,12 @@ qnetd_client_msg_received(struct qnetd_instance *instance, struct qnetd_client *
+ 
+ 		if (qnetd_client_send_err(client, msg.seq_number_set, msg.seq_number,
+ 		    TLV_REPLY_ERROR_CODE_ERROR_DECODING_MSG) != 0) {
+-			return (-1);
++			ret_val = -1;
+ 		}
+ 
+-		return (0);
++		goto exit_destroy;
+ 	}
+ 
+-	ret_val = 0;
+-
+ 	msg_processed = 0;
+ 	switch (msg.type) {
+ 	case MSG_TYPE_PREINIT:
+@@ -1277,6 +1289,7 @@ qnetd_client_msg_received(struct qnetd_instance *instance, struct qnetd_client *
+ 		}
+ 	}
+ 
++exit_destroy:
+ 	msg_decoded_destroy(&msg);
+ 
+ 	return (ret_val);
+diff --git a/qdevices/qnetd-log-debug.c b/qdevices/qnetd-log-debug.c
+index dcffae1..a3a7f14 100644
+--- a/qdevices/qnetd-log-debug.c
++++ b/qdevices/qnetd-log-debug.c
+@@ -1,5 +1,5 @@
+ /*
+- * Copyright (c) 2015-2019 Red Hat, Inc.
++ * Copyright (c) 2015-2026 Red Hat, Inc.
+  *
+  * All rights reserved.
+  *
+@@ -123,7 +123,7 @@ qnetd_log_debug_client_disconnect(struct qnetd_client *client, int server_going_
+ 
+ 	log(LOG_DEBUG, "Client %s (init_received %u, cluster %s, node_id "
+ 	    UTILS_PRI_NODE_ID") disconnect%s", client->addr_str, client->init_received,
+-	    client->cluster_name, client->node_id,
++	    (client->cluster_name != NULL ? client->cluster_name : "(null)"), client->node_id,
+ 	    (server_going_down ? " (server is going down)" : ""));
+ }
+ 
+diff --git a/qdevices/tlv.c b/qdevices/tlv.c
+index c741359..e129e0e 100644
+--- a/qdevices/tlv.c
++++ b/qdevices/tlv.c
+@@ -1,5 +1,5 @@
+ /*
+- * Copyright (c) 2015-2020 Red Hat, Inc.
++ * Copyright (c) 2015-2026 Red Hat, Inc.
+  *
+  * All rights reserved.
+  *
+@@ -495,6 +495,13 @@ tlv_iter_next(struct tlv_iterator *tlv_iter)
+ 		tlv_iter->iter_next_called = 1;
+ 		tlv_iter->current_pos = tlv_iter->msg_header_len;
+ 
++		/*
++		 * Message without any TLV
++		 */
++		if (tlv_iter->current_pos >= tlv_iter->msg_len) {
++			return (0);
++		}
++
+ 		goto check_tlv_validity;
+ 	}
+ 
+@@ -508,6 +515,13 @@ tlv_iter_next(struct tlv_iterator *tlv_iter)
+ 	tlv_iter->current_pos += TLV_TYPE_LENGTH + TLV_LENGTH_LENGTH + len;
+ 
+ check_tlv_validity:
++	/*
++	 * Check if tlv is valid = contains at least type and length fields
++	 */
++	if (tlv_iter->current_pos + TLV_TYPE_LENGTH + TLV_LENGTH_LENGTH > tlv_iter->msg_len) {
++		return (-1);
++	}
++
+ 	/*
+ 	 * Check if tlv is valid = is not larger than whole message
+ 	 */
+-- 
+2.56.0
+

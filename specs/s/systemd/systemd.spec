@@ -171,6 +171,8 @@ Patch:          0001-Revert-units-drop-runlevel-0-6-.target.patch
 Patch:          https://github.com/systemd/systemd/pull/38769.patch
 
 %endif
+Patch6: Update-config-file-to-set-RootDistanceMaxSec-16.patch
+Patch7: sd-event-fix-hang-after-ratelimit-expiry.patch
 
 %ifarch %{ix86} x86_64 aarch64 riscv64
 %global want_bootloader 1
@@ -392,8 +394,6 @@ Recommends:     libkmod.so.2(LIBKMOD_5)%{?elf_bits}
 
 Recommends:     libarchive.so.13%{?elf_suffix}
 
-Patch6: Update-config-file-to-set-RootDistanceMaxSec-16.patch
-Patch7: sd-event-fix-hang-after-ratelimit-expiry.patch
 %description
 systemd is a system and service manager that runs as PID 1 and starts the rest
 of the system. It provides aggressive parallelization capabilities, uses socket

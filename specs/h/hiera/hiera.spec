@@ -23,6 +23,7 @@ Source1:        https://downloads.puppetlabs.com/%{name}/%{name}-%{version}.tar.
 Source2:        https://downloads.puppetlabs.com/puppet-gpg-signing-key-20250406.pub
 # Use /etc/puppet rather than /etc/puppetlabs/puppet
 Patch0:         fix-puppetlab-paths.patch
+Patch1: hiera-ruby-file-exist.patch
 BuildArch:      noarch
 BuildRequires:  gnupg2
 BuildRequires:  rubygem(rspec)
@@ -30,7 +31,6 @@ BuildRequires:  rubygem(mocha)
 BuildRequires:  rubygem(json)
 BuildRequires:  ruby-devel
 
-Patch1: hiera-ruby-file-exist.patch
 %description
 A simple hierarchical database supporting plugin data sources.
 

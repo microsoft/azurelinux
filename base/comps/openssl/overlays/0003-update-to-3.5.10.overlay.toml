@@ -1,0 +1,28 @@
+# Fedora f43 and f44 do not yet package the December 2026 security release.
+# Remove this overlay once the imported spec packages 3.5.10 or newer.
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+type = "spec-update-tag"
+tag = "Version"
+value = "3.5.10"
+description = "Update the runtime to OpenSSL 3.5.10"
+
+[[overlays]]
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(openssl-3\.5\.9\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'
+description = "Remove the obsolete OpenSSL 3.5.9 tarball checksum"
+
+# Upstream inserted a regression test between parameter_test and
+# ossl_parameter_test. Refresh context only; retain both test registrations.
+[[overlays]]
+type = "file-search-replace"
+file = "0009-RH-Drop-weak-curve-definitions-RENAMED-SQUASHED.patch"
+regex = '(?m)^ \n     ADD_TEST\(parameter_test\);\n     ADD_TEST\(ossl_parameter_test\);'
+replacement = '''     ADD_TEST(parameter_test);
+     ADD_TEST(group_cmp_no_generator_test);
+     ADD_TEST(ossl_parameter_test);'''
+description = "Refresh patch 0009 test registration context for OpenSSL 3.5.10"

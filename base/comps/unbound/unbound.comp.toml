@@ -1,4 +1,22 @@
 # Pin to Fedora f43 unbound-1.26.2 to pick up upstream CVE fixes.
 # https://src.fedoraproject.org/rpms/unbound/c/b0cab1e9f70ad2679a0f33c700f1a4ea7d6d54fe
+# Fedora f43/f44 still ship 1.26.2, so overlays/0001-update-to-1.26.3.overlay.toml moves
+# this spec to upstream 1.26.3 for its security fixes.
 [components.unbound]
 spec = { type = "upstream", upstream-commit = "b0cab1e9f70ad2679a0f33c700f1a4ea7d6d54fe" }
+
+# Official NLnet Labs release tarball and signature. The tarball matches the published
+# unbound-1.26.3.tar.gz.sha256 and verifies against unbound-1.26.3.tar.gz.asc with the
+# NLnet Labs releases signing key G2 (2310 1869 0C4D 903E F419 146A A144 323D EAAC DF45),
+# which the spec also checks in %prep via %gpgverify.
+[[components.unbound.source-files]]
+filename = "unbound-1.26.3.tar.gz"
+hash = "b6872d317483ced1a556bdf52c1189235ac309d2535dd10fae5c60d3af4664962d0919a767f297156bee610ac6294427516453bbbd4a0487fb4cafec7b0d4136"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://nlnetlabs.nl/downloads/unbound/unbound-1.26.3.tar.gz" }
+
+[[components.unbound.source-files]]
+filename = "unbound-1.26.3.tar.gz.asc"
+hash = "2bc28687cdcb9c0480e57210b715b4af1bf7cdf1ded1774f5f4b7b46f677990ec551993a729146ddb1c2f5eee0869250735d84a6c0cf4f7882f7df974a351044"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://nlnetlabs.nl/downloads/unbound/unbound-1.26.3.tar.gz.asc" }

@@ -458,6 +458,7 @@ Patch2006: 0001-Add-REQUIRES-asserts-to-test-added-in-145149-because.patch
 # to ignore it for these targets.
 Patch2101: 0001-clang-Add-a-hack-to-fix-the-offload-build-with-the-m.patch
 Patch2201: 0001-clang-Add-a-hack-to-fix-the-offload-build-with-the-m.patch
+Patch2202: 0001-Clang-Add-azurelinux-to-fallback-triples.patch
 
 %if 0%{?rhel} == 8
 %global python3_pkgversion 3.12
@@ -606,7 +607,6 @@ Requires:	%{pkg_name_llvm}-libs%{?_isa} = %{version}-%{release}
 
 Provides:	llvm(major) = %{maj_ver}
 
-Patch2202: 0001-Clang-Add-azurelinux-to-fallback-triples.patch
 %description
 LLVM is a compiler infrastructure designed for compile-time, link-time,
 runtime, and idle-time optimization of programs from arbitrary programming

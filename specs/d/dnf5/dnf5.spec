@@ -38,6 +38,7 @@ Patch16:        0016-dnfdaemon-Document-interactive-option-in-D-Bus-API.patch
 Patch17:        0017-fix-rpm-report-unexpected-implicit-rpm-transaction-e.patch
 Patch18:        0018-dnfdaemon-enforce-session-sender-ownership.patch
 Patch19:        0019-dnfdaemon-authorize-command-line-specs.patch
+Patch20: 0020-repo-suppress-transient-signing-key-warning.patch
 
 Requires:       libdnf5%{?_isa} = %{version}-%{release}
 Requires:       libdnf5-cli%{?_isa} = %{version}-%{release}
@@ -283,7 +284,6 @@ BuildRequires:  python3-devel
 %endif
 
 Provides: tdnf = %{version}-%{release}
-Patch20: 0020-repo-suppress-transient-signing-key-warning.patch
 %description
 DNF5 is a command-line package manager that automates the process of installing,
 upgrading, configuring, and removing computer programs in a consistent manner.

@@ -1,0 +1,9 @@
+[metadata]
+category = "azl-compatibility"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Increment the manual release for rebuilding libtoml into PMC Base"
+type = "spec-update-tag"
+tag = "Release"
+value = "38.20161213git%{shortcommit}%{?dist}"

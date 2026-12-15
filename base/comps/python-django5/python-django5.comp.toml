@@ -3,9 +3,9 @@
 [components.python-django5]
 spec = { type = "upstream", upstream-commit = "f82ef395b9f689b9028e9271e77e5f5e235f892d" }
 
-# Sources for the 5.2.19 update overlay; drop together with it once Fedora ships 5.2.19 or newer.
+# Sources for the 5.2.20 update overlay; drop together with it once Fedora ships 5.2.20 or newer.
 [[components.python-django5.source-files]]
-filename = "django-5.2.19.tar.gz"
-hash = "988a8640d51260a254ee08c0fb69eda548d57000025360b55ee577891bf64ffb29d8d3093e2da676ce07eb921d44a52c23aba820da3176fccb72acc597f2b394"
+filename = "django-5.2.20.tar.gz"
+hash = "508fdde652e160ec6d5d6d6512bc0234a08a052f3d4f8b1e0e2dada5bef9f165b280cb234c5756364361e72f1957f409b6efef198d1f0b5c372edf924244f2f3"
 hash-type = "SHA512"
-origin = { type = "download", uri = "https://files.pythonhosted.org/packages/source/d/django/django-5.2.19.tar.gz" }
+origin = { type = "download", uri = "https://files.pythonhosted.org/packages/source/d/django/django-5.2.20.tar.gz" }

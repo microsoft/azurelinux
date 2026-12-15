@@ -1,4 +1,11 @@
 [components.openssl]
+# Verified against the OpenSSL release signature and published SHA256.
+[[components.openssl.source-files]]
+filename = "openssl-3.5.10.tar.gz"
+hash = "49493c3a39e46275140dba404d6f0130a5c9a55523284ac2982954fb4797eeb04ae5bccd01efc86f97444cff2416b3a1f684a664be8d7ca098455d9a741987dd"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz" }
+
 # Azure Linux does not ship fips.so. Extend the existing RHEL fips.so-deletion
 # path to cover Azure Linux so the module and its config are excluded from the
 # package. This also enables the FIPS-provider dependency, which the Azure Linux

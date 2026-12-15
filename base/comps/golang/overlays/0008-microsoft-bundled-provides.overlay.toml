@@ -36,7 +36,7 @@ replacement = "Provides: bundled(golang(golang.org/x/mod)) = 0.30.1.0.2026081321
 description = "Match the bundled x/net version in Microsoft build of Go"
 type = "spec-search-replace"
 regex = '^Provides: bundled\(golang\(golang\.org/x/net\)\) = 0\.55\.1\.0\.20260731170536\.c1d18010be90$'
-replacement = "Provides: bundled(golang(golang.org/x/net)) = 0.47.1.0.20261008201845.026a91c07857"
+replacement = "Provides: bundled(golang(golang.org/x/net)) = 0.47.1.0.20261201172126.b562e04da1c6"
 
 [[overlays]]
 description = "Match the bundled x/sync version in Microsoft build of Go"
@@ -78,4 +78,4 @@ replacement = "Provides: bundled(golang(golang.org/x/tools)) = 0.39.1.0.20260527
 description = "Declare the additional modules bundled by Microsoft build of Go"
 type = "spec-search-replace"
 regex = '^Provides: bundled\(golang\(rsc\.io/markdown\)\) = 0\.0\.0\.20240306144322\.0bf8f97ee8ef$'
-replacement = "Provides: bundled(golang(rsc.io/markdown)) = 0.0.0.20240306144322.0bf8f97ee8ef\nProvides: bundled(golang(github.com/microsoft/go.crypto.darwin)) = 0.0.3.0.20261026090017.171c4346c8c7\nProvides: bundled(golang(github.com/microsoft/go.crypto.openssl)) = 0.0.0.20261023081616.f384565b5ff6\nProvides: bundled(golang(github.com/microsoft/go.crypto.winnative)) = 0.0.0.20261026095942.00e079d3fb4a\nProvides: bundled(golang(github.com/microsoft/go.infra/telemetry)) = 0.0.0.20260128082012.a1498e2b57dd\nProvides: bundled(golang(github.com/microsoft/go.infra/telemetry/config)) = 0.0.0.20261021175324.1def67f9ff05"
+replacement = "Provides: bundled(golang(rsc.io/markdown)) = 0.0.0.20240306144322.0bf8f97ee8ef\nProvides: bundled(golang(github.com/microsoft/go.crypto.darwin)) = 0.0.3.0.20261026090017.171c4346c8c7\nProvides: bundled(golang(github.com/microsoft/go.crypto.openssl)) = 0.0.0.20261127114518.7a0d365643d6\nProvides: bundled(golang(github.com/microsoft/go.crypto.winnative)) = 0.0.0.20261026095942.00e079d3fb4a\nProvides: bundled(golang(github.com/microsoft/go.infra/telemetry)) = 0.0.0.20260128082012.a1498e2b57dd\nProvides: bundled(golang(github.com/microsoft/go.infra/telemetry/config)) = 0.0.0.20261021175324.1def67f9ff05"

@@ -30,6 +30,7 @@ Patch:          default-terminal.patch
 
 # https://gitlab.gnome.org/GNOME/glib/-/issues/3851
 Patch: CVE-2026-0988-integer-overflow-in-g_buffered_input_stream_peek.patch
+Patch3: glib-thread-pool-idle-wakeup.patch
 
 BuildRequires:  gcc
 BuildRequires:  gcc-c++
@@ -74,7 +75,6 @@ Provides: bundled(xdgmime)
 # glib typelib files moved from gobject-introspection to glib2 in F40
 Conflicts: gobject-introspection < 1.79.1
 
-Patch3: glib-thread-pool-idle-wakeup.patch
 %description
 GLib is the low-level core library that forms the basis for projects
 such as GTK+ and GNOME. It provides data structure handling for C,

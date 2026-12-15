@@ -23,8 +23,9 @@ Check for **reverse dependencies** first: if other components `BuildRequires` or
 `Requires` this one, removing it breaks their builds. Search the tree for the
 component name. Identify its binary subpackage names from the rendered output under
 `specs/<first-char>/<name>/`, then search for those names too.
-`azldev comp query` currently supports local spec sources only, not the usual upstream
-spec source.
+`azldev comp query` reads rendered specs for either source type. Locked components
+use working-tree rendered files; lockless components use committed rendered
+dist-git history processed with rpmautospec.
 
 ## Steps
 
@@ -41,16 +42,19 @@ spec source.
    rm locks/<name>.lock
    ```
 
-4. **Remove the rendered spec.** Let azldev prune orphaned spec directories:
+4. **Remove the rendered spec.** For locked components, let azldev prune orphaned spec directories:
 
    ```sh
    azldev comp render -a --clean-stale
    ```
 
-   `--clean-stale` (only valid with `-a`) removes rendered-spec directories that no
+   `--clean-stale` (only valid with `-a` for locked renders) removes locked rendered-spec directories that no
    longer correspond to a configured component. It re-renders everything, so it is
    slow; for a targeted removal you can instead delete the component's rendered
    spec under `specs/` by hand.
+   Listed lockless directories are never removed by cleanup; remove them manually.
+   Keep the name in `lockless-components.txt` until that manual removal is done,
+   because unlisted names follow locked cleanup rules.
 5. **Check other references.** Grep for the component (and its binary names) in
    image definitions and any `*.kiwi` / package-list files, and remove or replace
    them — an image that installs a now-removed package will not build.

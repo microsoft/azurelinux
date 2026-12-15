@@ -5,7 +5,7 @@
 
 Name:           fontforge
 Version:        20230101
-Release: 24%{?dist}
+Release: 26%{?dist}
 Summary:        Outline and bitmap font editor
 
 License:        GPL-3.0-or-later
@@ -34,6 +34,7 @@ Patch7:         https://patch-diff.githubusercontent.com/raw/fontforge/fontforge
 # CVE-2025-15270 https://github.com/fontforge/fontforge/pull/5743
 # https://sourceforge.net/p/fontforge/patches/41/
 Patch8:         https://patch-diff.githubusercontent.com/raw/fontforge/fontforge/pull/5743.patch
+Patch9: CVE-2026-135295.patch
 
 
 Requires:       xdg-utils

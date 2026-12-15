@@ -475,6 +475,7 @@ Patch2106: 0001-SystemZ-Fix-code-in-widening-vector-multiplication-1.patch
 
 # Fix for missing linux/scc.h
 Patch2107: 194121.patch
+Patch2202: 0001-Clang-Add-azurelinux-to-fallback-triples.patch
 
 %if 0%{?rhel} == 8
 %global python3_pkgversion 3.12
@@ -623,7 +624,6 @@ Requires:	%{pkg_name_llvm}-libs%{?_isa} = %{version}-%{release}
 
 Provides:	llvm(major) = %{maj_ver}
 
-Patch2202: 0001-Clang-Add-azurelinux-to-fallback-triples.patch
 %description
 LLVM is a compiler infrastructure designed for compile-time, link-time,
 runtime, and idle-time optimization of programs from arbitrary programming

@@ -2,3 +2,11 @@
 # https://src.fedoraproject.org/rpms/python-lxml-html-clean/c/12c8bf89fe3ee4f7c80ef9295ff0aabac3f8a998
 [components.python-lxml-html-clean]
 spec = { type = "upstream", upstream-commit = "12c8bf89fe3ee4f7c80ef9295ff0aabac3f8a998" }
+
+# Source for the 0.4.7 update overlay; drop together with it once Fedora f43/f44 ship 0.4.7 or newer.
+# Same SHA512 from the Fedora lookaside copy and the GitHub tag archive.
+[[components.python-lxml-html-clean.source-files]]
+filename = "0.4.7.tar.gz"
+hash = "271edaa55058cd2d4b990b13aa2b44fed66a83ed56320f35e6b181c6aba555e333efbf30202aa81e9c3f3e8d8dd5ec8f2360bf5231bc57b1e277e713f9c8a030"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/fedora-python/lxml_html_clean/archive/refs/tags/0.4.7.tar.gz" }

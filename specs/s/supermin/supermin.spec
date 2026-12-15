@@ -60,6 +60,7 @@ Source2:       libguestfs.keyring
 # Upstream in > 5.3.5
 # https://bugzilla.redhat.com/show_bug.cgi?id=2320025
 Patch1:        0001-prepare-Use-stable-owner-group-and-mtime-in-base.tar.patch
+Patch2: 0001-Recognize-Azure-Linux-as-an-rpm-dnf-distro.patch
 
 BuildRequires: gcc
 BuildRequires: make
@@ -124,7 +125,6 @@ Source3:       supermin.attr
 Source4:       supermin-find-requires
 
 
-Patch2: 0001-Recognize-Azure-Linux-as-an-rpm-dnf-distro.patch
 %description
 Supermin is a tool for building supermin appliances.  These are tiny
 appliances (similar to virtual machines), usually around 100KB in

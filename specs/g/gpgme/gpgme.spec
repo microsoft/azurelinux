@@ -15,7 +15,7 @@
 Name:           gpgme
 Summary:        GnuPG Made Easy - high level crypto API
 Version:        1.24.3
-Release: 9%{?dist}
+Release: 11%{?dist}
 
 # MIT: src/cJSON.{c,h} (used by gpgme-json)
 License:        LGPL-2.1-or-later AND MIT
@@ -36,7 +36,8 @@ Patch1004:      0002-setup_py_extra_opts.patch
 ## temporary downstream fixes
 # Skip lang/qt/tests/t-remarks on gnupg 2.4+
 Patch3001:      1001-qt-skip-test-remarks-for-gnupg2-2.4.patch
-
+# CVE-2026-129975, for < 2.3, rhbz#2581988
+Patch3002:      gpgme-2.3-14499348.patch
 
 BuildRequires:  make
 BuildRequires:  cmake
@@ -332,6 +333,9 @@ popd
 %{python3_sitearch}/gpg/
 
 %changelog
+* Tue Nov 24 2026 Michal Hlavinka <mhlavink@redhat.com> - 1.24.3-7
+- fix CVE-2026-129975: double free in read_status() via crafted signature
+
 * Fri Sep 19 2025 Python Maint <python-maint@redhat.com> - 1.24.3-6
 - Rebuilt for Python 3.14.0rc3 bytecode
 

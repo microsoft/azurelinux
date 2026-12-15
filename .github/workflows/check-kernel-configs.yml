@@ -10,10 +10,14 @@ on:
     branches: [ 4.0 ]
     paths:
       - 'base/comps/kernel*/*config*'
+      - 'scripts/ci/kernel/kernel-config-checker/**'
+      - '.github/workflows/check-kernel-configs.yml'
   pull_request:
     branches: [ 4.0 ]
     paths:
       - 'base/comps/kernel*/*config*'
+      - 'scripts/ci/kernel/kernel-config-checker/**'
+      - '.github/workflows/check-kernel-configs.yml'
 
 # Cancel in-progress runs of this workflow if a new run is triggered.
 concurrency:

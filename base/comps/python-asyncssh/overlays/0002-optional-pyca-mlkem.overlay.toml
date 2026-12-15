@@ -1,0 +1,14 @@
+# asyncssh 2.24 imports the PyCA ML-KEM module unconditionally. It only exists
+# in python-cryptography 47 and later, while Azure Linux 4.0 ships 46.0.7, so
+# importing asyncssh fails. Make the import optional so ML-KEM falls back to
+# liboqs as in 2.23.1.
+# Remove this overlay once python-cryptography in 4.0 is 47 or newer.
+
+[metadata]
+category = "azl-compatibility"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Make the PyCA ML-KEM import optional for python-cryptography 46"
+type = "patch-add"
+source = "../asyncssh-optional-pyca-mlkem.patch"

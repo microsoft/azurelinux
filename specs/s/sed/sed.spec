@@ -14,6 +14,7 @@ Source1: http://sed.sourceforge.net/sedfaq.txt
 Patch0: sed-b-flag.patch
 Patch1: sed-c-flag.patch
 Patch2: sed-covscan-annotations.patch
+Patch3: CVE-2026-5958.patch
 BuildRequires: make
 BuildRequires: glibc-devel, libselinux-devel, libacl-devel, automake, autoconf, gcc
 BuildRequires: perl-Getopt-Long
@@ -34,7 +35,6 @@ Provides: /bin/sed
 #copylib
 Provides: bundled(gnulib)
 
-Patch3: CVE-2026-5958.patch
 %description
 The sed (Stream EDitor) editor is a stream or batch (non-interactive)
 editor.  Sed takes text as input, performs an operation or set of

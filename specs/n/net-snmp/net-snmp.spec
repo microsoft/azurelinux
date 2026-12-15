@@ -66,6 +66,11 @@ Patch102:   net-snmp-5.9-python3.patch
 
 # make Mail::Sender optional
 Patch103:   net-snmp-5.9-mail-sender.patch
+Patch104: net-snmp-5.9.4-CVE-2025-68615-1-check-trap-variable-type-to-ensure-it-s-an-oid.patch
+Patch105: net-snmp-5.9.4-CVE-2025-68615-2-snmptrapd-do-not-write-outside-the-bounds-of-trapo.patch
+Patch106: net-snmp-5.9.4-CVE-2025-68615-3-snmptrapd-fix-out-of-bounds-trapoid-accesses.patch
+Patch107: net-snmp-5.9.4-CVE-2025-68615-4-snmptrapd-fix-an-integer-overflow.patch
+Patch108: net-snmp-5.9.4-CVE-2025-68615-5-include-limits-h-for-long-max.patch
 
 Requires:        %{name}-libs%{?_isa} = %{epoch}:%{version}-%{release}
 Requires:        %{name}-agent-libs%{?_isa} = %{epoch}:%{version}-%{release}
@@ -102,11 +107,6 @@ BuildRequires:   lm_sensors-devel >= 3
 %endif
 BuildRequires:   autoconf, automake
 
-Patch104: net-snmp-5.9.4-CVE-2025-68615-1-check-trap-variable-type-to-ensure-it-s-an-oid.patch
-Patch105: net-snmp-5.9.4-CVE-2025-68615-2-snmptrapd-do-not-write-outside-the-bounds-of-trapo.patch
-Patch106: net-snmp-5.9.4-CVE-2025-68615-3-snmptrapd-fix-out-of-bounds-trapoid-accesses.patch
-Patch107: net-snmp-5.9.4-CVE-2025-68615-4-snmptrapd-fix-an-integer-overflow.patch
-Patch108: net-snmp-5.9.4-CVE-2025-68615-5-include-limits-h-for-long-max.patch
 %description
 SNMP (Simple Network Management Protocol) is a protocol used for
 network management. The NET-SNMP project includes various SNMP tools:

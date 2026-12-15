@@ -1,0 +1,74 @@
+# Fedora f43 packages 2.4.19 and f44 packages 2.4.20. Update the f43 spec to
+# upstream 2.4.21 for: CVE-2022-26691, CVE-2026-55453, CVE-2026-55467,
+# CVE-2026-55480, CVE-2026-61702, CVE-2026-87875, CVE-2026-87876,
+# CVE-2026-105326, CVE-2026-107655, CVE-2026-107885, CVE-2026-107886,
+# CVE-2026-107888, CVE-2026-107890
+# Remove this overlay once the imported Fedora spec packages 2.4.21 or newer.
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update to upstream 2.4.21"
+type = "spec-update-tag"
+tag = "Version"
+value = "2.4.21"
+
+[[overlays]]
+description = "Remove the obsolete cups-2.4.19-source.tar.gz source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(cups-2\.4\.19-source\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Remove the obsolete cups-2.4.19-source.tar.gz.sig source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(cups-2\.4\.19-source\.tar\.gz\.sig\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Drop the Issue 1562 PPD keyword fix, included upstream since 2.4.20"
+type = "patch-remove"
+file = "0001-Fix-filter-PPD-keyword-processing-Issue-1562.patch"
+
+[[overlays]]
+description = "Drop the Coverity fixes, included upstream since 2.4.20"
+type = "patch-remove"
+file = "0001-Fixed-Coverity-issues.patch"
+
+[[overlays]]
+description = "Remove the %patch line for the dropped Issue 1562 backport"
+type = "spec-search-replace"
+section = "%prep"
+regex = '^%patch -P 1000 -p1 -b \.fix-filter-ppd-keyword$'
+replacement = ""
+
+[[overlays]]
+description = "Remove the %patch line for the dropped Coverity backport"
+type = "spec-search-replace"
+section = "%prep"
+regex = '^%patch -P 1001 -p1 -b \.fix-coverity-issues$'
+replacement = ""
+
+[[overlays]]
+description = "Remove the source URL comment of the dropped Issue 1562 backport"
+type = "spec-search-replace"
+regex = '^# https://github\.com/OpenPrinting/cups/commit/3f2bdc293243$'
+replacement = ""
+
+[[overlays]]
+description = "Remove the source URL comment of the dropped Coverity backport"
+type = "spec-search-replace"
+regex = '^# https://github\.com/OpenPrinting/cups/commit/de63068ba5a7$'
+replacement = ""
+
+[[overlays]]
+description = "Remove the lspp patch that no longer applies to 2.4.21"
+type = "file-remove"
+file = "cups-lspp.patch"
+
+[[overlays]]
+description = "Use Fedora's lspp patch rebased for 2.4.20 (f44 commit 3f52072f2139), which applies to 2.4.21"
+type = "file-add"
+file = "cups-lspp.patch"
+source = "../cups-lspp.patch"
