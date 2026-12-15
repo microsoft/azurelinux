@@ -7,21 +7,20 @@
 
 %define _missing_build_ids_terminate_build 0
 
-%global srctag v1.9.0-1
-%global sha 0238166fefcc8e22c0a66a67a317f556c34c283d
+%global srctag v1.9.1-2.rc1
+%global sha 2a6f963cff3417034507e8d24458e3cdbb06e615
 %global msvm_version 26.0.37
 
 Summary:        Container native virtualization
 Name:           kubevirt-openvmm
-Version:        1.9.0
-Release:        3%{?dist}
+Version:        1.9.1
+Release:        1%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 Group:          System/Management
 URL:            https://github.com/microsoft/kubevirt
 Source0:        https://github.com/microsoft/kubevirt/archive/refs/tags/openvmm-%{srctag}.tar.gz#/%{name}-%{srctag}.tar.gz
-Patch0:         CVE-2026-13622.patch
 Patch1:         CVE-2026-33814.patch
 Patch2:         CVE-2026-39821.patch
 Patch3:         CVE-2026-56852.patch
@@ -310,6 +309,10 @@ install -D -p -m 0644 %{SOURCE3} %{buildroot}/openvmm/uefi-templates/x64-confide
 %{_bindir}/virt-tests
 
 %changelog
+* Tue Dec 15 2026 Harshit Gupta <guptaharshit@microsoft.com> - 1.9.1-1
+- Update to openvmm-v1.9.1-2.rc1.
+- Drop CVE-2026-13622 patch included upstream.
+
 * Fri Nov 20 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.9.0-3
 - Patch for CVE-2026-84304, CVE-2026-13318, CVE-2026-123876
 
