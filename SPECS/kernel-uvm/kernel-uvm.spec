@@ -17,7 +17,7 @@
 Summary:        Linux Kernel for Kata UVM
 Name:           kernel-uvm
 Version:        6.18.58.mshv1
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -166,6 +166,9 @@ find %{buildroot}/lib/modules -name '*.ko' -exec chmod u+x {} +
 %{_prefix}/src/linux-headers-%{uname_r}
 
 %changelog
+* Sat Dec 05 2026 IzanVil <256081782+IzanVil@users.noreply.github.com> - 6.18.58.mshv1-3
+- Enable CONFIG_SECURITY_LANDLOCK, which selects CONFIG_SECURITY_NETWORK and CONFIG_SECURITY_PATH
+
 * Tue Nov 24 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.58.mshv1-2
 - Unconditionally reset the KVM MMU context when emulating INIT
 
