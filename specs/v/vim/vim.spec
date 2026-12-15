@@ -46,7 +46,7 @@ Summary: The VIM editor
 URL:     https://www.vim.org/
 Name: vim
 Version: %{baseversion}.%{patchlevel}
-Release: 6%{?dist}
+Release: 7%{?dist}
 Epoch: 2
 # swift.vim contains Apache 2.0 with runtime library exception:
 # which is taken as Apache-2.0 WITH Swift-exception - reported to legal as https://gitlab.com/fedora/legal/fedora-license-data/-/issues/188
@@ -106,6 +106,7 @@ Patch10000: vim-7.0-hunspell.patch
 # and sometimes not, which makes it difficult to investigate. Covered in 'flakytests'
 # so we can remove it conditionally in CI
 Patch10001: vim-9.2-remove-flakytests.patch
+Patch10002: CVE-2026-151185.patch
 
 
 # uses autoconf in spec file
@@ -429,6 +430,8 @@ perl -pi -e "s,bin/nawk,bin/awk,g" runtime/tools/mve.awk
 #%%patch -P 10001 -p1 -b .flakytests
 %endif
 
+
+%patch -P10002 -p1
 
 %build
 cd src
