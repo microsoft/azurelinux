@@ -76,6 +76,7 @@ Patch15:        CVE-2026-97045.patch
 Patch16:        CVE-2026-116587.patch
 Patch17:        CVE-2026-133879.patch
 Patch18:        CVE-2026-128085.patch
+Patch19:        cdi-v1.66.1-pr4237.patch
 BuildRequires:  golang
 BuildRequires:  golang-packaging
 BuildRequires:  libnbd-devel
@@ -188,7 +189,7 @@ GOFLAGS="-buildmode=pie ${GOFLAGS}" ./hack/build/build-go.sh build \
 
 # Disable cgo to build static binaries, so they can run on scratch images
 CGO_ENABLED=0 ./hack/build/build-go.sh build \
-    tools/cdi-containerimage-server \
+    tools/cdi-env-extractor \
     %{nil}
  
 ./hack/build/build-manifests.sh
@@ -211,7 +212,7 @@ install -p -m 0755 _out/cmd/cdi-uploadproxy/cdi-uploadproxy %{buildroot}%{_bindi
 
 install -p -m 0755 _out/cmd/cdi-uploadserver/cdi-uploadserver %{buildroot}%{_bindir}/cdi-uploadserver
 
-install -p -m 0755 _out/tools/cdi-containerimage-server/cdi-containerimage-server %{buildroot}%{_bindir}/cdi-containerimage-server
+install -p -m 0755 _out/tools/cdi-env-extractor/cdi-env-extractor %{buildroot}%{_bindir}/cdi-env-extractor
 
 install -p -m 0755 _out/tools/cdi-image-size-detection/cdi-image-size-detection %{buildroot}%{_bindir}/cdi-image-size-detection
 
@@ -244,7 +245,7 @@ install -m 0644 _out/manifests/release/cdi-cr.yaml %{buildroot}%{_datadir}/cdi/m
 %license LICENSE
 %doc README.md
 %{_bindir}/cdi-importer
-%{_bindir}/cdi-containerimage-server
+%{_bindir}/cdi-env-extractor
 %{_bindir}/cdi-image-size-detection
 %{_bindir}/cdi-source-update-poller
 
@@ -277,6 +278,9 @@ install -m 0644 _out/manifests/release/cdi-cr.yaml %{buildroot}%{_datadir}/cdi/m
 - Upgrade to 1.66.1 and regenerate vendored sources with existing security module pins
 - Refresh grpc and OpenTelemetry dependency patches; retain all security patches
 - Disable Go workspace mode for offline module vendoring and builds
+- Apply PR4237 backport after the existing security patches
+- Replace cdi-containerimage-server with cdi-env-extractor for registry node pulls
+- Registry node pulls now require Kubernetes and runtime ImageVolume support
 
 * Mon Dec 14 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 1.62.0-14
 - Patch for CVE-2026-128085, CVE-2026-128086
