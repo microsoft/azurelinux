@@ -1,0 +1,102 @@
+name: "GPU Stack Release Watch"
+
+# Daily check for new NVIDIA driver and DOCA OFED releases. When one is found,
+# open a draft pull request against 4.0 that tracks the upgrade. The pull
+# request is empty; a human (or the azl-nvidia-gpu-stack-upgrade agent) adds
+# the changes. Pull requests created with GITHUB_TOKEN do not trigger other
+# workflows, so the draft stays quiet until someone pushes to it.
+#
+# Requires the repository setting "Allow GitHub Actions to create and approve
+# pull requests".
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Report only; do not create a branch or pull request"
+        type: boolean
+        default: true
+      allow_major:
+        description: "Track a newer NVIDIA driver major release"
+        type: boolean
+        default: false
+
+concurrency:
+  group: gpu-stack-release-watch
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  watch:
+    name: Check for new releases
+    if: github.repository == 'microsoft/azurelinux'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      BASE_BRANCH: "4.0"
+      DRY_RUN: ${{ inputs.dry_run && 'true' || 'false' }}
+      ALLOW_MAJOR: ${{ inputs.allow_major && 'true' || 'false' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: "4.0"
+          persist-credentials: false
+
+      - name: Detect new releases
+        id: detect
+        env:
+          # TODO: replace with a GitHub App installation token.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          args=(--repo-root . --body-file "$RUNNER_TEMP/pr-body.md")
+          if [[ "$ALLOW_MAJOR" == "true" ]]; then
+            args+=(--allow-major)
+          fi
+          python3 scripts/ci/gpu-stack-release-watch/check_releases.py "${args[@]}" >> "$GITHUB_OUTPUT"
+
+      - name: Open draft pull request
+        if: steps.detect.outputs.has-update == 'true'
+        env:
+          # TODO: replace with a GitHub App installation token.
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: ${{ steps.detect.outputs.branch }}
+          PR_TITLE: ${{ steps.detect.outputs.title }}
+        run: |
+          set -euo pipefail
+          echo "Update available: $PR_TITLE (branch $BRANCH)"
+          if [[ "$DRY_RUN" == "true" ]]; then
+            echo "Dry run: not creating a pull request."
+            cat "$RUNNER_TEMP/pr-body.md"
+            exit 0
+          fi
+
+          # Skip when this release was already tracked, even if the PR was closed.
+          existing="$(gh pr list --head "$BRANCH" --state all --json number --jq 'length')"
+          if [[ "$existing" != "0" ]]; then
+            echo "A pull request for $BRANCH already exists; nothing to do."
+            exit 0
+          fi
+          if gh api "repos/$GH_REPO/git/ref/heads/$BRANCH" --silent 2>/dev/null; then
+            echo "Branch $BRANCH already exists; nothing to do."
+            exit 0
+          fi
+
+          # Create an empty commit and branch through the API so no git
+          # credentials are persisted on the runner.
+          base_sha="$(gh api "repos/$GH_REPO/git/ref/heads/$BASE_BRANCH" --jq .object.sha)"
+          tree_sha="$(gh api "repos/$GH_REPO/git/commits/$base_sha" --jq .tree.sha)"
+          commit_sha="$(gh api "repos/$GH_REPO/git/commits" \
+            -f "message=$PR_TITLE" -f "tree=$tree_sha" -f "parents[]=$base_sha" --jq .sha)"
+          gh api "repos/$GH_REPO/git/refs" -f "ref=refs/heads/$BRANCH" -f "sha=$commit_sha" --silent
+
+          gh pr create --draft --base "$BASE_BRANCH" --head "$BRANCH" \
+            --title "$PR_TITLE" --body-file "$RUNNER_TEMP/pr-body.md"
