@@ -4261,6 +4261,20 @@
             }
           ],
           "justification": "Guest IOMMU default domain from 6.6 (translated, lazy invalidation); the 6.18 upgrade switched it to passthrough"
+        },
+        {
+          "name": "CONFIG_SECURITY_LANDLOCK",
+          "values": [
+            {
+              "architecture": "x86_64",
+              "value": "y"
+            },
+            {
+              "architecture": "arm64",
+              "value": "y"
+            }
+          ],
+          "justification": "Security - lets workloads in the Kata guest sandbox themselves with Landlock, matching the host kernel"
         }
       ]
     }
