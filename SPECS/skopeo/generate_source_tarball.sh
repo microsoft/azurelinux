@@ -96,8 +96,19 @@ echo "Unpacking source tarball..."
 tar -xf $SRC_TARBALL
 
 cd "$NAME_VER"
-go mod edit -modfile=go.mod -require=google.golang.org/grpc@v1.83.2
-go mod edit -modfile=go.mod -require=go.opentelemetry.io/otel@v1.47.0
+go mod edit -modfile=go.mod \
+    -require=google.golang.org/grpc@v1.83.2 \
+    -require=go.opentelemetry.io/otel@v1.47.0 \
+    -require=go.podman.io/common@v0.67.0 \
+    -require=go.podman.io/image/v5@v5.39.3 \
+    -require=go.podman.io/storage@v1.62.1
+
+echo "Migrating Podman dependency imports for CVE-2025-11395..."
+find . -name '*.go' -type f -exec sed -i \
+    -e 's#github.com/containers/common#go.podman.io/common#g' \
+    -e 's#github.com/containers/image/v5#go.podman.io/image/v5#g' \
+    -e 's#github.com/containers/storage#go.podman.io/storage#g' {} +
+
 go mod tidy
 echo "Get vendored modules"
 go mod vendor
