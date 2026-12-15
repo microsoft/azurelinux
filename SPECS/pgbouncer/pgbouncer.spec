@@ -1,6 +1,6 @@
 Summary:	Connection pooler for PostgreSQL.
 Name:		pgbouncer
-Version:	1.26.1
+Version:	1.26.2
 Release:	1%{?dist}
 License:	ISC License
 URL:		https://www.pgbouncer.org/
@@ -81,6 +81,9 @@ fi
 /usr/share/doc/pgbouncer/*
 
 %changelog
+* Tue Dec 15 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 1.26.2-1
+- Auto-upgrade to 1.26.2 - for CVE-2026-145678,CVE-2025-2291,CVE-2026-145679,CVE-2026-145680,CVE-2026-145681,CVE-2026-145682,CVE-2026-145683,CVE-2026-145684,CVE-2026-145685,CVE-2026-6665,CVE-2026-145686,CVE-2026-145687
+
 * Wed Oct 14 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 1.26.1-1
 - Auto-upgrade to 1.26.1 - for CVE-2026-107350, CVE-2026-107349, CVE-2026-107348
 
