@@ -3,7 +3,7 @@
 
 Name:           spice
 Version:        0.16.0
-Release: 6%{?dist}
+Release: 7%{?dist}
 Summary:        Implements the SPICE protocol
 # Automatically converted from old format: LGPLv2+ - review is highly recommended.
 License:        LicenseRef-Callaway-LGPLv2+
@@ -30,6 +30,8 @@ BuildRequires:  orc-devel
 BuildRequires:  git-core
 BuildRequires:  python3-pyparsing
 
+Patch0: CVE-2026-105959.patch
+Patch1: CVE-2026-105958.patch
 %description
 The Simple Protocol for Independent Computing Environments (SPICE) is
 a remote display system built for virtual environments which allows
