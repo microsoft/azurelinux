@@ -1,0 +1,37 @@
+From 2326a47aaac8bc6c322ecf2cc307f77ed0cfaf83 Mon Sep 17 00:00:00 2001
+From: Devin Wong <13621569+Devinwong@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 13:14:35 -0800
+Subject: [PATCH] systemd: require v259 for scope OOMPolicy mapping
+
+Scopes gained OOMPolicy support in systemd 253, but nested cgroup OOM
+events could cause a delegated scope to be killed. Require the delegated
+OOM accounting fix in systemd 259, retaining direct cgroupfs writes on
+older versions. On systemd 253-258, accept that daemon-reload can reset
+memory.oom.group instead of risking termination of the entire scope.
+
+Upstream: https://github.com/opencontainers/cgroups/pull/113
+Systemd fix: https://github.com/systemd/systemd/commit/e03e5056dbffffafc86e46985658e1c9075d3c74
+
+Backport the net change of PR #113 at 2326a47aaac8 to runc's vendored
+cgroups. Adapt the path and constant-block context for cgroups v0.1.0.
+
+Co-authored-by: Copilot App <223556219+Copilot@users.noreply.github.com>
+Signed-off-by: Devin Wong <13621569+Devinwong@users.noreply.github.com>
+---
+ vendor/github.com/opencontainers/cgroups/systemd/v2.go | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/vendor/github.com/opencontainers/cgroups/systemd/v2.go b/vendor/github.com/opencontainers/cgroups/systemd/v2.go
+--- a/vendor/github.com/opencontainers/cgroups/systemd/v2.go
++++ b/vendor/github.com/opencontainers/cgroups/systemd/v2.go
+@@ -21,7 +21,7 @@ import (
+ 
+ const (
+ 	cpuIdleSupportedVersion   = 252
+-	oomPolicySupportedVersion = 253
++	oomPolicySupportedVersion = 259 // OOMPolicy= for scopes; delegated OOM accounting fixed in v259.
+ )
+ 
+ type UnifiedManager struct {
+-- 
+2.52.0
