@@ -38,7 +38,7 @@
 
 Name:           gstreamer1-plugins-good
 Version:        1.26.11
-Release: 6%{?dist}
+Release: 7%{?dist}
 Summary:        GStreamer plugins with good code and licensing
 
 License:        CC0-1.0 AND GPL-2.0-only AND LGPL-2.0-only AND LGPL-2.0-or-later AND LGPL-2.1-only AND LGPL-2.1-or-later AND xlock AND MIT AND BSD-3-Clause AND CC-BY-3.0 
@@ -118,6 +118,7 @@ Recommends:     libsoup3%{?_isa}
 Obsoletes:      gstreamer1-plugin-mpg123 < 1.13.1
 Provides:       gstreamer1-plugin-mpg123 = %{version}-%{release}
 
+Patch0: CVE-2026-150139.patch
 %description
 GStreamer is a streaming media framework, based on graphs of filters which
 operate on media data. Applications using this library can do anything
@@ -219,6 +220,7 @@ to be installed.
 %prep
 %setup -q -n gst-plugins-good-%{version}
 
+%patch -P0 -p1
 %build
 %meson \
   -D v4l2=disabled \
