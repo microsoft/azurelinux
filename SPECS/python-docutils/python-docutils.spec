@@ -26,7 +26,7 @@ Docutils is a modular system for processing documentation into useful formats, s
 For input Docutils supports reStructuredText, an easy-to-read, what-you-see-is-what-you-get plaintext markup syntax.
 
 %prep
-%autosetup -n docutils-%{version}
+%autosetup -p1 -n docutils-%{version}
 
 %build
 %py3_build
