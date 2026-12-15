@@ -20,7 +20,7 @@
 Name:           ImageMagick
 Epoch:          1
 Version:        7.1.2.35
-Release: 7%{?dist}
+Release: 8%{?dist}
 Summary:        An X application for displaying and manipulating images
 
 %global VER %(foo=%{version}; echo ${foo:0:5})
@@ -96,6 +96,7 @@ Requires:       %{name}-libs%{?_isa} = %{epoch}:%{version}-%{release}
 Obsoletes:      %{name}7            < %{epoch}:%{version}-%{release}
 Provides:       %{name}7            = %{epoch}:%{version}-%{release}
 
+Patch0: CVE-2026-151153.patch
 %description
 ImageMagick is an image display and manipulation tool for the X
 Window System. ImageMagick can read and write JPEG, TIFF, PNM, GIF,
