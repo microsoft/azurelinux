@@ -1,0 +1,45 @@
+From 8e8f0936bb800f67b4fc406fd69b123aeb2e5fe2 Mon Sep 17 00:00:00 2001
+From: Rui Chen <rui@chenrui.dev>
+Date: Thu, 6 Feb 2025 03:39:24 -0500
+Subject: [PATCH] fix: add missing explicit lifetime for rust 1.83 build
+ (#5516)
+
+Backport the Rust source changes unchanged. Omit generated Go source hashes,
+which describe a different source tree and are not used by the RPM build.
+
+Upstream-reference: https://github.com/influxdata/flux/commit/8e8f0936bb800f67b4fc406fd69b123aeb2e5fe2.patch
+
+---
+ libflux/flux-core/src/ast/walk/mod.rs | 2 +-
+ libflux/flux-core/src/parser/mod.rs   | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/libflux/flux-core/src/ast/walk/mod.rs b/libflux/flux-core/src/ast/walk/mod.rs
+index 90f70ba..a696682 100644
+--- a/libflux/flux-core/src/ast/walk/mod.rs
++++ b/libflux/flux-core/src/ast/walk/mod.rs
+@@ -180,7 +180,7 @@ impl<'a> Node<'a> {
+ 
+ impl<'a> Node<'a> {
+     #[allow(missing_docs)]
+-    pub fn from_expr(expr: &'a Expression) -> Node {
++    pub fn from_expr(expr: &'a Expression) -> Node<'a> {
+         match expr {
+             Expression::Identifier(e) => Node::Identifier(e),
+             Expression::Array(e) => Node::ArrayExpr(e),
+diff --git a/libflux/flux-core/src/parser/mod.rs b/libflux/flux-core/src/parser/mod.rs
+index ac7d4b9..561c3a0 100644
+--- a/libflux/flux-core/src/parser/mod.rs
++++ b/libflux/flux-core/src/parser/mod.rs
+@@ -41,7 +41,7 @@ pub struct Parser<'input> {
+ 
+ impl<'input> Parser<'input> {
+     /// Instantiates a new parser with the given string as input.
+-    pub fn new(src: &'input str) -> Parser {
++    pub fn new(src: &'input str) -> Parser<'input> {
+         let s = Scanner::new(src);
+         Parser {
+             s,
+-- 
+2.45.4
+

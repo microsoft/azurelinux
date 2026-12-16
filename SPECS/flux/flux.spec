@@ -44,7 +44,12 @@ Patch1:         disable-static-library.patch
 Patch2:         fix-build-warnings.patch
 Patch3:         fix-unsigned-char.patch
 Patch4:         CVE-2024-43806.patch
-Patch5:         fix-build-rust-1.98.patch
+Patch5:         fix-build-rust-1.78.patch
+Patch6:         fix-build-rust-1.83.patch
+Patch7:         fix-build-rust-1.89.patch
+Patch8:         fix-test-module-docs.patch
+Patch9:         fix-build-rust-1.92.patch
+Patch10:        fix-flatbuffers-lifetimes.patch
 BuildRequires:  cargo = 1.98.1
 BuildRequires:  kernel-headers
 BuildRequires:  rust = 1.98.1
@@ -78,6 +83,11 @@ programs using Influx data language.
 %patch 2 -p1
 %patch 3 -p1
 %patch 5 -p1
+%patch 6 -p1
+%patch 7 -p1
+%patch 8 -p1
+%patch 9 -p1
+%patch 10 -p1
 pushd libflux
 tar -xf %{SOURCE1}
 install -D %{SOURCE2} .cargo/config
@@ -149,7 +159,8 @@ RUSTFLAGS=%{rustflags} cargo test --release
 
 %changelog
 * Fri Dec 04 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 0.194.5-11
-- Fix build with rust 1.98.1
+- Backport upstream Rust compatibility fixes for rust 1.98.1.
+- Fix remaining generated FlatBuffers lifetimes in a separate downstream patch.
 
 * Fri Jun 05 2026 BinduSri Adabala <v-badabala@microsoft.com> - 0.194.5-10
 - Bump release to rebuild with rust
