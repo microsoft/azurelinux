@@ -64,10 +64,10 @@ Patch21:        CVE-2026-78660.patch
 Patch22:        CVE-2026-78669.patch
 Patch23:        CVE-2026-97032.patch
 Patch24:        CVE-2026-116591.patch
-Patch25:        CVE-2026-128085.patch
-Patch26:        coredns-go-vet-format.patch
-Patch27:        CVE-2026-97044.patch
-Patch28:        CVE-2026-97047.patch
+Patch25:        CVE-2026-97044.patch
+Patch26:        CVE-2026-97047.patch
+Patch27:        CVE-2026-128085.patch
+Patch28:        coredns-go-vet-format.patch
 
 BuildRequires:  golang
 
@@ -109,13 +109,13 @@ go install github.com/fatih/faillint@latest && \
 %{_bindir}/%{name}
 
 %changelog
-* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.11.4-27
-- Patch for CVE-2026-97047, CVE-2026-97044
-
-* Tue Nov 24 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 1.11.4-26
+* Mon Dec 14 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 1.11.4-27
 - Patch for CVE-2026-128085, CVE-2026-128086
 - Upgrade vendored go.opentelemetry.io/otel to v1.47.0
 - Fix numeric diagnostic formats for Go vet compatibility
+
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.11.4-26
+- Patch for CVE-2026-97047, CVE-2026-97044
 
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 1.11.4-25
 - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
