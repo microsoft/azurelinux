@@ -44,7 +44,12 @@ Patch10:        CVE-2026-78669.patch
 Patch11:        CVE-2026-97032.patch
 Patch12:        CVE-2026-78661.patch
 Patch13:        CVE-2026-97045.patch
+<<<<<<< HEAD
 Patch14:        CVE-2026-128085.patch
+=======
+Patch14:        CVE-2026-97044.patch
+Patch15:        CVE-2026-97047.patch
+>>>>>>> 89321c5c94 ([AutoPR- Security] Patch cloud-provider-kubevirt for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21008))
 %global debug_package %{nil}
 BuildRequires:  golang
 
@@ -85,8 +90,13 @@ make test
 %{_bindir}/kubevirt-cloud-controller-manager
 
 %changelog
+<<<<<<< HEAD
 * Wed Nov 25 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 0.5.1-13
 - Patch for CVE-2026-128085 and CVE-2026-128086 
+=======
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.5.1-13
+- Patch for CVE-2026-97047, CVE-2026-97044
+>>>>>>> 89321c5c94 ([AutoPR- Security] Patch cloud-provider-kubevirt for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21008))
 
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 0.5.1-12
 - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
