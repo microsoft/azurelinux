@@ -6,7 +6,8 @@
 Summary:        Fast and flexible DNS server
 Name:           coredns
 Version:        1.11.4
-Release:        26%{?dist}
+Release:        27%{?dist}
+
 License:        Apache License 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -64,13 +65,10 @@ Patch21:        CVE-2026-78660.patch
 Patch22:        CVE-2026-78669.patch
 Patch23:        CVE-2026-97032.patch
 Patch24:        CVE-2026-116591.patch
-<<<<<<< HEAD
-Patch25:        CVE-2026-128085.patch
-Patch26:        coredns-go-vet-format.patch
-=======
 Patch25:        CVE-2026-97044.patch
 Patch26:        CVE-2026-97047.patch
->>>>>>> 2704a423d0 ([AutoPR- Security] Patch coredns for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21016))
+Patch27:        CVE-2026-128085.patch
+Patch28:        coredns-go-vet-format.patch
 
 BuildRequires:  golang
 
@@ -112,18 +110,20 @@ go install github.com/fatih/faillint@latest && \
 %{_bindir}/%{name}
 
 %changelog
-<<<<<<< HEAD
-* Tue Nov 24 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 1.11.4-26
+* Wed Dec 16 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 1.11.4-27
 - Patch for CVE-2026-128085, CVE-2026-128086
 - Upgrade vendored go.opentelemetry.io/otel to v1.47.0
 - Fix numeric diagnostic formats for Go vet compatibility
-=======
+
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.11.4-26
 - Patch for CVE-2026-97047, CVE-2026-97044
->>>>>>> 2704a423d0 ([AutoPR- Security] Patch coredns for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21016))
 
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 1.11.4-25
 - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
+
+* Wed Nov 04 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.11.4-24
+- Patch for CVE-2026-116591
+
 
 * Wed Nov 04 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.11.4-24
 - Patch for CVE-2026-116591
