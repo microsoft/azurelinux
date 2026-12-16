@@ -18,7 +18,7 @@
 Summary:        Scalable datastore for metrics, events, and real-time analytics
 Name:           influxdb
 Version:        2.7.5
-Release:        26%{?dist}
+Release:        27%{?dist}
 License:        MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -88,10 +88,11 @@ Patch15:        CVE-2026-78663.patch
 Patch16:        CVE-2026-78669.patch
 Patch17:        CVE-2026-97032.patch
 Patch18:        remove-emudhra-ca-roots.patch
-<<<<<<< HEAD
-Patch19:        CVE-2026-116585.patch
-Patch20:        CVE-2026-116586.patch
-Patch21:        CVE-2026-116587.patch
+Patch19:        CVE-2026-97044.patch
+Patch20:        CVE-2026-97047.patch
+Patch21:        CVE-2026-116585.patch
+Patch22:        CVE-2026-116586.patch
+Patch23:        CVE-2026-116587.patch
 Patch22:        CVE-2026-116591.patch
 Patch23:        CVE-2026-78661.patch
 Patch24:        CVE-2026-97045.patch
@@ -191,18 +192,16 @@ go test ./...
 %{_tmpfilesdir}/influxdb.conf
 
 %changelog
-<<<<<<< HEAD
-* Wed Nov 25 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.7.5-26
-- Patch for CVE-2026-97045, CVE-2026-78661, CVE-2026-116591, CVE-2026-116587, CVE-2026-116586,
-  CVE-2026-116585, CVE-2026-114456, CVE-2026-128085 and CVE-2026-128086
-- Backport upstream fix for format verbs that go vet rejects at go 1.26
-=======
+* Wed Dec 16 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.7.5-27
+ - Patch for CVE-2026-97045, CVE-2026-78661, CVE-2026-116591, CVE-2026-116587, CVE-2026-116586,
+   CVE-2026-116585, CVE-2026-114456, CVE-2026-128085 and CVE-2026-128086
+ - Backport upstream fix for format verbs that go vet rejects at go 1.26
+
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.7.5-26
-- Patch for CVE-2026-97047, CVE-2026-97044
->>>>>>> 24f44019d0 ([AutoPR- Security] Patch influxdb for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21032))
+ - Patch for CVE-2026-97047, CVE-2026-97044
 
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 2.7.5-25
-- Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
+ - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
 
 * Tue Nov 10 2026 Jon Slobodzian <joslobo@microsoft.com> - 2.7.5-24
 - Remove additional emSign G1, C1 and ECC C3 roots from the Snowflake CA bundle.
