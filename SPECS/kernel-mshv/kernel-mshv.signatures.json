@@ -5,6 +5,7 @@
     "cbl-mariner-ca-20211013.pem": "5ef124b0924cb1047c111a0ecff1ae11e6ad7cac8d1d9b40f98f99334121f0b0",
     "config": "fcf57e357ea074344a91dececfe7915cb91cbd6974d1fba6ca4fec746a6b3e8a",
     "config_aarch64": "2c63f9ecc40b80cf8e09c06ac5767a999c33a0f14411d9ba3c3e5e22748bc520",
-    "kernel-mshv-6.18.58.mshv5.tar.gz": "8d40d364eb87401c79ea3b42945918c6d46efab28630683a4e7b5d5173f2e483"
+    "kernel-mshv-6.18.58.mshv5.tar.gz": "8d40d364eb87401c79ea3b42945918c6d46efab28630683a4e7b5d5173f2e483",
+    "sha512hmac-openssl.sh": "02ab91329c4be09ee66d759e4d23ac875037c3b56e5a598e32fd1206da06a27f"
   }
 }
