@@ -26,7 +26,12 @@ Patch9:         CVE-2026-78660.patch
 Patch10:        CVE-2026-78669.patch
 Patch11:        CVE-2026-81870.patch
 Patch12:        CVE-2026-97032.patch
+<<<<<<< HEAD
 Patch13:        CVE-2026-128085.patch
+=======
+Patch13:        CVE-2026-97044.patch
+Patch14:        CVE-2026-97047.patch
+>>>>>>> 9184a29407 ([AutoPR- Security] Patch flannel for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21024))
 BuildRequires:  gcc
 BuildRequires:  glibc-devel
 BuildRequires:  glibc-static >= 2.38-21%{?dist}
@@ -63,12 +68,17 @@ install -p -m 755 -t %{buildroot}%{_bindir} ./dist/flanneld
 %{_bindir}/flanneld
 
 %changelog
+<<<<<<< HEAD
 * Wed Nov 25 2026 Durga Jagadeesh Palli <v-dpalli@microsoft.com> - 0.24.2-35
 - Upgrade OpenTelemetry modules to 1.47.0 for CVE-2026-128085 and CVE-2026-128086
 - Regenerate vendored sources and require Go 1.26
 - Preserve the exporter backport and remove superseded SDK hunks from CVE-2026-81870
 - Backport the replacement-rune truncation fix to auto/sdk
 - Complete CVE-2026-81870 redaction for direct gRPC-client logging
+=======
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.24.2-35
+- Patch for CVE-2026-97047, CVE-2026-97044
+>>>>>>> 9184a29407 ([AutoPR- Security] Patch flannel for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21024))
 
 * Mon Oct 12 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.24.2-34
 - Patch for CVE-2026-97032, CVE-2026-81870, CVE-2026-78669, CVE-2026-78660, CVE-2026-78659
