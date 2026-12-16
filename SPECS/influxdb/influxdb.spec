@@ -93,16 +93,12 @@ Patch20:        CVE-2026-97047.patch
 Patch21:        CVE-2026-116585.patch
 Patch22:        CVE-2026-116586.patch
 Patch23:        CVE-2026-116587.patch
-Patch22:        CVE-2026-116591.patch
-Patch23:        CVE-2026-78661.patch
-Patch24:        CVE-2026-97045.patch
-Patch25:        CVE-2026-114456.patch
-Patch26:        CVE-2026-128085.patch
-Patch27:        fix-format-verbs-for-go-1.26.patch
-=======
-Patch19:        CVE-2026-97044.patch
-Patch20:        CVE-2026-97047.patch
->>>>>>> 24f44019d0 ([AutoPR- Security] Patch influxdb for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21032))
+Patch24:        CVE-2026-116591.patch
+Patch25:        CVE-2026-78661.patch
+Patch26:        CVE-2026-97045.patch
+Patch27:        CVE-2026-114456.patch
+Patch28:        CVE-2026-128085.patch
+Patch29:        fix-format-verbs-for-go-1.26.patch
 BuildRequires:  clang
 BuildRequires:  golang
 BuildRequires:  kernel-headers
@@ -193,15 +189,15 @@ go test ./...
 
 %changelog
 * Wed Dec 16 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.7.5-27
- - Patch for CVE-2026-97045, CVE-2026-78661, CVE-2026-116591, CVE-2026-116587, CVE-2026-116586,
-   CVE-2026-116585, CVE-2026-114456, CVE-2026-128085 and CVE-2026-128086
- - Backport upstream fix for format verbs that go vet rejects at go 1.26
+- Patch for CVE-2026-97045, CVE-2026-78661, CVE-2026-116591, CVE-2026-116587, CVE-2026-116586,
+  CVE-2026-116585, CVE-2026-114456, CVE-2026-128085 and CVE-2026-128086
+- Backport upstream fix for format verbs that go vet rejects at go 1.26
 
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.7.5-26
- - Patch for CVE-2026-97047, CVE-2026-97044
+- Patch for CVE-2026-97047, CVE-2026-97044
 
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 2.7.5-25
- - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
+- Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
 
 * Tue Nov 10 2026 Jon Slobodzian <joslobo@microsoft.com> - 2.7.5-24
 - Remove additional emSign G1, C1 and ECC C3 roots from the Snowflake CA bundle.
