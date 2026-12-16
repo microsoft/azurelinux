@@ -3,7 +3,7 @@
 Summary:        The open-source application container engine client.
 Name:           docker-cli
 Version:        25.0.7
-Release:        8%{?dist}
+Release:        9%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -20,7 +20,9 @@ Patch5:         CVE-2026-17106.patch
 Patch6:         CVE-2026-78669.patch
 Patch7:         CVE-2026-92543.patch
 Patch8:         CVE-2026-116591.patch
-Patch9:         CVE-2026-128086.patch
+Patch9:         CVE-2026-97044.patch
+Patch10:        CVE-2026-97047.patch
+Patch11:        CVE-2026-128086.patch
 BuildRequires:  git
 BuildRequires:  go-md2man
 BuildRequires:  golang >= 1.26.0
@@ -91,8 +93,11 @@ install -p -m 644 contrib/completion/fish/docker.fish %{buildroot}%{_datadir}/fi
 %{_datadir}/fish/vendor_completions.d/docker.fish
 
 %changelog
-* Wed Nov 25 2026 Ratiranjan Behera <v-ratbehera@microsoft.com> - 25.0.7-8
+* Mon Dec 14 2026 Ratiranjan Behera <v-ratbehera@microsoft.com> - 25.0.7-9
 - Patch for CVE-2026-128086
+
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 25.0.7-8
+- Patch for CVE-2026-97047, CVE-2026-97044
 
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 25.0.7-7
 - Patch for CVE-2026-116591
