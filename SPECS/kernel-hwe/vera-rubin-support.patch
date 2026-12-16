@@ -1,0 +1,660 @@
+From 951b5e2b164de87b7f11e74ead00bc858345c3bf Mon Sep 17 00:00:00 2001
+From: Nicolin Chen <nicolinc@nvidia.com>
+Date: Thu, 21 May 2026 20:34:20 +0000
+Subject: [PATCH 1/4] PCI: Add pci_ats_required() for CXL.cache capable devices
+
+Controlled by IOMMU drivers, ATS can be enabled "on demand", when a given
+PASID on a device is attached to an I/O page table. This is working, even
+when a device has no translation on its RID (i.e., RID is IOMMU bypassed).
+
+However, certain PCIe devices require non-PASID ATS on their RID even when
+the RID is IOMMU bypassed. Call this "ATS always on" in IOMMU term.
+
+For example, CXL spec r4.0 notes in sec 3.2.5.13 Memory Type on CXL.cache:
+ "To source requests on CXL.cache, devices need to get the Host Physical
+  Address (HPA) from the Host by means of an ATS request on CXL.io."
+
+In other words, the CXL.cache capability requires ATS; otherwise, it can't
+access host physical memory.
+
+Introduce a new pci_ats_required() helper for the IOMMU driver to scan a
+PCI device and shift ATS policies between "on demand" and "always on".
+
+Add the support for CXL.cache devices first. Pre-CXL devices will be added
+in quirks.c file.
+
+Note that pci_ats_required() validates against pci_ats_supported(), so we
+ensure that untrusted devices (e.g. external ports) will not be always on.
+This maintains the existing ATS security policy regarding potential side-
+channel attacks via ATS.
+
+Cc: linux-cxl@vger.kernel.org
+Suggested-by: Vikram Sethi <vsethi@nvidia.com>
+Suggested-by: Jason Gunthorpe <jgg@nvidia.com>
+Reviewed-by: Jonathan Cameron <jonathan.cameron@huawei.com>
+Reviewed-by: Jason Gunthorpe <jgg@nvidia.com>
+Reviewed-by: Kevin Tian <kevin.tian@intel.com>
+Tested-by: Nirmoy Das <nirmoyd@nvidia.com>
+Acked-by: Nirmoy Das <nirmoyd@nvidia.com>
+Reviewed-by: Dave Jiang <dave.jiang@intel.com>
+Acked-by: Bjorn Helgaas <bhelgaas@google.com>
+Signed-off-by: Nicolin Chen <nicolinc@nvidia.com>
+Reviewed-by: Yi Liu <yi.l.liu@intel.com>
+Signed-off-by: Joerg Roedel <joerg.roedel@amd.com>
+
+(cherry picked from commit 91561e1dc94b8a33857370ef3c5b5523c4461d5b)
+Signed-off-by: Mitch Zhu <mitchzhu@microsoft.com>
+---
+ drivers/pci/ats.c             | 46 +++++++++++++++++++++++++++++++++++
+ include/linux/pci-ats.h       |  3 +++
+ include/uapi/linux/pci_regs.h |  5 ++++
+ 3 files changed, 54 insertions(+)
+
+diff --git a/drivers/pci/ats.c b/drivers/pci/ats.c
+index a5fa774..2412bc2 100644
+--- a/drivers/pci/ats.c
++++ b/drivers/pci/ats.c
+@@ -208,6 +208,52 @@ int pci_ats_page_aligned(struct pci_dev *pdev)
+ 	return 0;
+ }
+ 
++/*
++ * CXL r4.0, sec 3.2.5.13 Memory Type on CXL.cache notes: to source requests on
++ * CXL.cache, devices need to get the Host Physical Address (HPA) from the Host
++ * by means of an ATS request on CXL.io.
++ *
++ * In other words, CXL.cache devices cannot access host physical memory without
++ * ATS.
++ *
++ * Check Cache_Capable instead of Cache_Enable because CXL.cache may be enabled
++ * after the caller uses this to make its ATS decision.
++ */
++static bool pci_cxl_ats_required(struct pci_dev *pdev)
++{
++	int offset;
++	u16 cap;
++
++	offset = pci_find_dvsec_capability(pdev, PCI_VENDOR_ID_CXL,
++					   PCI_DVSEC_CXL_DEVICE);
++	if (!offset)
++		return false;
++
++	if (pci_read_config_word(pdev, offset + PCI_DVSEC_CXL_CAP, &cap))
++		return false;
++
++	return cap & PCI_DVSEC_CXL_CACHE_CAPABLE;
++}
++
++/**
++ * pci_ats_required - Whether the PCI device requires ATS
++ * @pdev: the PCI device
++ *
++ * Returns true, if the PCI device requires ATS for basic functional operation.
++ */
++bool pci_ats_required(struct pci_dev *pdev)
++{
++	if (!pci_ats_supported(pdev))
++		return false;
++
++	/* A VF inherits its PF's requirement for ATS function */
++	if (pdev->is_virtfn)
++		pdev = pci_physfn(pdev);
++
++	return pci_cxl_ats_required(pdev);
++}
++EXPORT_SYMBOL_GPL(pci_ats_required);
++
+ #ifdef CONFIG_PCI_PRI
+ void pci_pri_init(struct pci_dev *pdev)
+ {
+diff --git a/include/linux/pci-ats.h b/include/linux/pci-ats.h
+index 75c6c86..f3723b6 100644
+--- a/include/linux/pci-ats.h
++++ b/include/linux/pci-ats.h
+@@ -12,6 +12,7 @@ int pci_prepare_ats(struct pci_dev *dev, int ps);
+ void pci_disable_ats(struct pci_dev *dev);
+ int pci_ats_queue_depth(struct pci_dev *dev);
+ int pci_ats_page_aligned(struct pci_dev *dev);
++bool pci_ats_required(struct pci_dev *dev);
+ #else /* CONFIG_PCI_ATS */
+ static inline bool pci_ats_supported(struct pci_dev *d)
+ { return false; }
+@@ -24,6 +25,8 @@ static inline int pci_ats_queue_depth(struct pci_dev *d)
+ { return -ENODEV; }
+ static inline int pci_ats_page_aligned(struct pci_dev *dev)
+ { return 0; }
++static inline bool pci_ats_required(struct pci_dev *dev)
++{ return false; }
+ #endif /* CONFIG_PCI_ATS */
+ 
+ #ifdef CONFIG_PCI_PRI
+diff --git a/include/uapi/linux/pci_regs.h b/include/uapi/linux/pci_regs.h
+index 803ac28..eeb97e9 100644
+--- a/include/uapi/linux/pci_regs.h
++++ b/include/uapi/linux/pci_regs.h
+@@ -1249,6 +1249,11 @@
+ #define PCI_DVSEC_CXL_PORT_CTL				0x0c
+ #define PCI_DVSEC_CXL_PORT_CTL_UNMASK_SBR		0x00000001
+ 
++/* CXL r4.0, 8.1.3: PCIe DVSEC for CXL Device */
++#define PCI_DVSEC_CXL_DEVICE				0
++#define  PCI_DVSEC_CXL_CAP				0xA
++#define   PCI_DVSEC_CXL_CACHE_CAPABLE			_BITUL(0)
++
+ /*
+  * Compute Express Link (CXL r3.2, sec 8.1)
+  *
+-- 
+2.34.1
+
+
+From dbf4321fbe0cb1e238362f180ddec4f8ffb7216e Mon Sep 17 00:00:00 2001
+From: Nicolin Chen <nicolinc@nvidia.com>
+Date: Thu, 21 May 2026 20:34:21 +0000
+Subject: [PATCH 2/4] PCI: Allow ATS to be always on for pre-CXL devices
+
+Some NVIDIA GPU/NIC devices, though they don't implement CXL config space,
+have many CXL-like properties. Call this kind "pre-CXL".
+
+Similar to CXL.cache capability, these pre-CXL devices also require the ATS
+function even when their RIDs are IOMMU bypassed, i.e. keep ATS "always on"
+v.s. "on demand" when a non-zero PASID line gets enabled in SVA use cases.
+
+Introduce pci_dev_specific_ats_required() quirk function to scan a list of
+IDs for these devices. Then, include it in pci_ats_required().
+
+Suggested-by: Jason Gunthorpe <jgg@nvidia.com>
+Reviewed-by: Nirmoy Das <nirmoyd@nvidia.com>
+Tested-by: Nirmoy Das <nirmoyd@nvidia.com>
+Reviewed-by: Jonathan Cameron <jonathan.cameron@huawei.com>
+Reviewed-by: Jason Gunthorpe <jgg@nvidia.com>
+Reviewed-by: Kevin Tian <kevin.tian@intel.com>
+Reviewed-by: Dave Jiang <dave.jiang@intel.com>
+Acked-by: Bjorn Helgaas <bhelgaas@google.com>
+Signed-off-by: Nicolin Chen <nicolinc@nvidia.com>
+Reviewed-by: Yi Liu <yi.l.liu@intel.com>
+Signed-off-by: Joerg Roedel <joerg.roedel@amd.com>
+
+(cherry picked from commit 073e6381252541fb2e0f3d36e96605b7f945b362)
+Signed-off-by: Mitch Zhu <mitchzhu@microsoft.com>
+---
+ drivers/pci/ats.c    |  3 ++-
+ drivers/pci/pci.h    |  9 +++++++++
+ drivers/pci/quirks.c | 42 ++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 53 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/pci/ats.c b/drivers/pci/ats.c
+index 2412bc2..679a3c3 100644
+--- a/drivers/pci/ats.c
++++ b/drivers/pci/ats.c
+@@ -250,7 +250,8 @@ bool pci_ats_required(struct pci_dev *pdev)
+ 	if (pdev->is_virtfn)
+ 		pdev = pci_physfn(pdev);
+ 
+-	return pci_cxl_ats_required(pdev);
++	return pci_cxl_ats_required(pdev) ||
++	       pci_dev_specific_ats_required(pdev);
+ }
+ EXPORT_SYMBOL_GPL(pci_ats_required);
+ 
+diff --git a/drivers/pci/pci.h b/drivers/pci/pci.h
+index fd30252..1d70b5a 100644
+--- a/drivers/pci/pci.h
++++ b/drivers/pci/pci.h
+@@ -1049,6 +1049,15 @@ static inline int pci_dev_specific_reset(struct pci_dev *dev, bool probe)
+ }
+ #endif
+ 
++#if defined(CONFIG_PCI_QUIRKS) && defined(CONFIG_PCI_ATS)
++bool pci_dev_specific_ats_required(struct pci_dev *dev);
++#else
++static inline bool pci_dev_specific_ats_required(struct pci_dev *dev)
++{
++	return false;
++}
++#endif
++
+ #if defined(CONFIG_PCI_QUIRKS) && defined(CONFIG_ARM64)
+ int acpi_get_rc_resources(struct device *dev, const char *hid, u16 segment,
+ 			  struct resource *res);
+diff --git a/drivers/pci/quirks.c b/drivers/pci/quirks.c
+index 550c4ba..70054f2 100644
+--- a/drivers/pci/quirks.c
++++ b/drivers/pci/quirks.c
+@@ -5714,6 +5714,48 @@ DECLARE_PCI_FIXUP_FINAL(PCI_VENDOR_ID_INTEL, 0x1457, quirk_intel_e2000_no_ats);
+ DECLARE_PCI_FIXUP_FINAL(PCI_VENDOR_ID_INTEL, 0x1459, quirk_intel_e2000_no_ats);
+ DECLARE_PCI_FIXUP_FINAL(PCI_VENDOR_ID_INTEL, 0x145a, quirk_intel_e2000_no_ats);
+ DECLARE_PCI_FIXUP_FINAL(PCI_VENDOR_ID_INTEL, 0x145c, quirk_intel_e2000_no_ats);
++
++static bool quirk_nvidia_gpu_ats_required(struct pci_dev *pdev)
++{
++	switch (pdev->device) {
++	case 0x2e00 ... 0x2e3f: /* GB20B */
++		return true;
++	}
++	return false;
++}
++
++static const struct pci_dev_ats_required {
++	u16 vendor;
++	u16 device;
++	bool (*ats_required)(struct pci_dev *dev);
++} pci_dev_ats_required[] = {
++	/* NVIDIA GPUs */
++	{ PCI_VENDOR_ID_NVIDIA, PCI_ANY_ID, quirk_nvidia_gpu_ats_required },
++	/* NVIDIA CX10 Family NVlink-C2C */
++	{ PCI_VENDOR_ID_MELLANOX, 0x2101, NULL },
++	{ 0 }
++};
++
++/*
++ * Some NVIDIA devices do not implement CXL config space, but present as PCIe
++ * devices that can issue CXL-like cache operations like CXL.cache. Thus, they
++ * require ATS to obtain host physical addresses, like pci_cxl_ats_required().
++ */
++bool pci_dev_specific_ats_required(struct pci_dev *pdev)
++{
++	const struct pci_dev_ats_required *i;
++
++	for (i = pci_dev_ats_required; i->vendor; i++) {
++		if (i->vendor != pdev->vendor)
++			continue;
++		if (i->ats_required && i->ats_required(pdev))
++			return true;
++		if (!i->ats_required && i->device == pdev->device)
++			return true;
++	}
++
++	return false;
++}
+ #endif /* CONFIG_PCI_ATS */
+ 
+ /* Freescale PCIe doesn't support MSI in RC mode */
+-- 
+2.34.1
+
+
+From d7ee1e1a4123469ac1fc57ab492238fa863e251c Mon Sep 17 00:00:00 2001
+From: Nicolin Chen <nicolinc@nvidia.com>
+Date: Thu, 21 May 2026 20:34:22 +0000
+Subject: [PATCH 3/4] iommu/arm-smmu-v3: Allow ATS to be always on
+
+When a device's default substream attaches to an identity domain, the SMMU
+driver currently sets the device's STE between two modes:
+
+  Mode 1: Cfg=Translate, S1DSS=Bypass, EATS=1
+  Mode 2: Cfg=bypass (EATS is ignored by HW)
+
+When there is an active PASID (non-default substream), mode 1 is used. And
+when there is no PASID support or no active PASID, mode 2 is used.
+
+The driver will also downgrade an STE from mode 1 to mode 2, when the last
+active substream becomes inactive.
+
+However, there are PCIe devices that demand ATS to be always on. For these
+devices, their STEs have to use the mode 1 as HW ignores EATS with mode 2.
+
+Change the driver accordingly:
+  - always use the mode 1
+  - never downgrade to mode 2
+  - allocate and retain a CD table (see note below)
+
+Note that these devices might not support PASID, i.e. doing non-PASID ATS.
+In such a case, the ssid_bits is set to 0. However, s1cdmax must be set to
+a !0 value in order to keep the S1DSS field effective. Thus, when a master
+requires ats_always_on, set its s1cdmax to at least 1, meaning that the CD
+table will have a dummy entry (SSID=1) that will never be used.
+
+Now for these devices, arm_smmu_cdtab_allocated() will always return true,
+v.s. false prior to this change. When its default substream is attached to
+an IDENTITY domain, its first CD is NULL in the table, which is a totally
+valid case. Thus, add "!master->ats_always_on" to the condition.
+
+Reviewed-by: Jonathan Cameron <jonathan.cameron@huawei.com>
+Tested-by: Nirmoy Das <nirmoyd@nvidia.com>
+Acked-by: Nirmoy Das <nirmoyd@nvidia.com>
+Reviewed-by: Jason Gunthorpe <jgg@nvidia.com>
+Reviewed-by: Kevin Tian <kevin.tian@intel.com>
+Reviewed-by: Dave Jiang <dave.jiang@intel.com>
+Signed-off-by: Nicolin Chen <nicolinc@nvidia.com>
+Signed-off-by: Joerg Roedel <joerg.roedel@amd.com>
+
+(cherry picked from commit 5ff98a0da6b48d8722eac0080e4185c417925d05)
+Signed-off-by: Mitch Zhu <mitchzhu@microsoft.com>
+---
+ drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c | 81 ++++++++++++++++++---
+ drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.h |  1 +
+ 2 files changed, 73 insertions(+), 9 deletions(-)
+
+diff --git a/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c b/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c
+index 3bc3156..5f83119 100644
+--- a/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c
++++ b/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.c
+@@ -1490,8 +1490,11 @@ void arm_smmu_clear_cd(struct arm_smmu_master *master, ioasid_t ssid)
+ 	if (!arm_smmu_cdtab_allocated(&master->cd_table))
+ 		return;
+ 	cdptr = arm_smmu_get_cd_ptr(master, ssid);
+-	if (WARN_ON(!cdptr))
++	if (!cdptr) {
++		/* Only ats_always_on allows a NULL CD on default substream */
++		WARN_ON(!master->ats_always_on || ssid);
+ 		return;
++	}
+ 	arm_smmu_write_cd_entry(master, ssid, cdptr, &target);
+ }
+ 
+@@ -1504,6 +1507,22 @@ static int arm_smmu_alloc_cd_tables(struct arm_smmu_master *master)
+ 	struct arm_smmu_ctx_desc_cfg *cd_table = &master->cd_table;
+ 
+ 	cd_table->s1cdmax = master->ssid_bits;
++
++	/*
++	 * When a device doesn't support PASID (non default SSID), ssid_bits is
++	 * set to 0. This also sets S1CDMAX to 0, which disables the substreams
++	 * and ignores the S1DSS field.
++	 *
++	 * On the other hand, if a device demands ATS to be always on even when
++	 * its default substream is IOMMU bypassed, it has to use EATS that is
++	 * only effective with an STE (CFG=S1translate, S1DSS=Bypass). For such
++	 * use cases, S1CDMAX has to be !0, in order to make use of S1DSS/EATS.
++	 *
++	 * Set S1CDMAX no lower than 1. This would add a dummy substream in the
++	 * CD table but it should never be used by an actual CD.
++	 */
++	if (master->ats_always_on)
++		cd_table->s1cdmax = max_t(u8, cd_table->s1cdmax, 1);
+ 	max_contexts = 1 << cd_table->s1cdmax;
+ 
+ 	if (!(smmu->features & ARM_SMMU_FEAT_2_LVL_CDTAB) ||
+@@ -3263,9 +3282,12 @@ static int arm_smmu_blocking_set_dev_pasid(struct iommu_domain *new_domain,
+ 	if (!arm_smmu_ssids_in_use(&master->cd_table)) {
+ 		struct iommu_domain *sid_domain =
+ 			iommu_get_domain_for_dev(master->dev);
++		bool ats_always_on = master->ats_always_on &&
++				     sid_domain->type != IOMMU_DOMAIN_BLOCKED;
++		bool downgrade = sid_domain->type == IOMMU_DOMAIN_IDENTITY ||
++				 sid_domain->type == IOMMU_DOMAIN_BLOCKED;
+ 
+-		if (sid_domain->type == IOMMU_DOMAIN_IDENTITY ||
+-		    sid_domain->type == IOMMU_DOMAIN_BLOCKED)
++		if (!ats_always_on && downgrade)
+ 			sid_domain->ops->attach_dev(sid_domain, dev,
+ 						    sid_domain);
+ 	}
+@@ -3284,6 +3306,8 @@ static void arm_smmu_attach_dev_ste(struct iommu_domain *domain,
+ 		.old_domain = old_domain,
+ 		.ssid = IOMMU_NO_PASID,
+ 	};
++	bool ats_always_on = master->ats_always_on &&
++			     s1dss != STRTAB_STE_1_S1DSS_TERMINATE;
+ 
+ 	/*
+ 	 * Do not allow any ASID to be changed while are working on the STE,
+@@ -3295,7 +3319,7 @@ static void arm_smmu_attach_dev_ste(struct iommu_domain *domain,
+ 	 * If the CD table is not in use we can use the provided STE, otherwise
+ 	 * we use a cdtable STE with the provided S1DSS.
+ 	 */
+-	if (arm_smmu_ssids_in_use(&master->cd_table)) {
++	if (ats_always_on || arm_smmu_ssids_in_use(&master->cd_table)) {
+ 		/*
+ 		 * If a CD table has to be present then we need to run with ATS
+ 		 * on because we have to assume a PASID is using ATS. For
+@@ -3592,6 +3616,44 @@ static void arm_smmu_remove_master(struct arm_smmu_master *master)
+ 	kfree(master->streams);
+ }
+ 
++static int arm_smmu_master_prepare_ats(struct arm_smmu_master *master)
++{
++	bool s1p = master->smmu->features & ARM_SMMU_FEAT_TRANS_S1;
++	unsigned int stu = __ffs(master->smmu->pgsize_bitmap);
++	struct pci_dev *pdev;
++	int ret;
++
++	if (!dev_is_pci(master->dev))
++		return 0;
++	pdev = to_pci_dev(master->dev);
++
++	if (!arm_smmu_ats_supported(master)) {
++		if (pci_ats_required(pdev)) {
++			dev_err_once(master->dev, "SMMU doesn't support ATS\n");
++			return -EOPNOTSUPP;
++		}
++		return 0;
++	}
++
++	ret = pci_prepare_ats(pdev, stu);
++	if (ret || !pci_ats_required(pdev))
++		return ret;
++
++	/*
++	 * S1DSS is required for ATS to be always on for identity domain cases.
++	 * However, the S1DSS field is ignored if !IDR0_S1P or !IDR1_SSIDSIZE.
++	 */
++	if (!s1p || !master->smmu->ssid_bits) {
++		dev_err_once(master->dev,
++			     "SMMU doesn't support ATS to be always on\n");
++		return -EOPNOTSUPP;
++	}
++
++	master->ats_always_on = true;
++
++	return arm_smmu_alloc_cd_tables(master);
++}
++
+ static struct iommu_device *arm_smmu_probe_device(struct device *dev)
+ {
+ 	int ret;
+@@ -3640,14 +3702,15 @@ static struct iommu_device *arm_smmu_probe_device(struct device *dev)
+ 	    smmu->features & ARM_SMMU_FEAT_STALL_FORCE)
+ 		master->stall_enabled = true;
+ 
+-	if (dev_is_pci(dev)) {
+-		unsigned int stu = __ffs(smmu->pgsize_bitmap);
+-
+-		pci_prepare_ats(to_pci_dev(dev), stu);
+-	}
++	ret = arm_smmu_master_prepare_ats(master);
++	if (ret)
++		goto err_disable_pasid;
+ 
+ 	return &smmu->iommu;
+ 
++err_disable_pasid:
++	arm_smmu_disable_pasid(master);
++	arm_smmu_remove_master(master);
+ err_free_master:
+ 	kfree(master);
+ 	return ERR_PTR(ret);
+diff --git a/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.h b/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.h
+index d65bbda..5281fbd 100644
+--- a/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.h
++++ b/drivers/iommu/arm/arm-smmu-v3/arm-smmu-v3.h
+@@ -854,6 +854,7 @@ struct arm_smmu_master {
+ 	bool				ats_enabled : 1;
+ 	bool				ste_ats_enabled : 1;
+ 	bool				stall_enabled;
++	bool				ats_always_on;
+ 	unsigned int			ssid_bits;
+ 	unsigned int			iopf_refcount;
+ };
+-- 
+2.34.1
+
+
+From 4c9537717183420d9eb694d9e72f93129f388d8a Mon Sep 17 00:00:00 2001
+From: Shanker Donthineni <sdonthineni@nvidia.com>
+Date: Wed, 15 Jul 2026 20:48:56 +0000
+Subject: [PATCH 4/4] arm64: errata: work around NVIDIA Olympus device
+ store/load ordering
+
+On systems with NVIDIA Olympus cores, a Device-nGnR* load can be
+observed by a peripheral before an older, non-overlapping Device-nGnR*
+store to the same peripheral. This breaks the program-order guarantee
+that software expects for Device-nGnR* accesses and can leave a
+peripheral in an incorrect state.
+
+The erratum can occur only when all of the following apply:
+
+  - A PE executes a Device-nGnR* store followed by a younger
+    Device-nGnR* load.
+  - The store is not a store-release.
+  - The accesses target the same peripheral and do not overlap in bytes.
+  - There is at most one intervening Device-nGnR* store in program
+    order, and there are no intervening Device-nGnR* loads.
+  - There is no DSB or full DMB between the store and the load.
+  - Specific microarchitectural and timing conditions occur.
+
+Insert a DMB OSH immediately before each raw MMIO load on affected CPUs.
+As a full barrier, DMB OSH orders the older Device store before the
+younger Device load and prevents the erroneous observation.
+
+Add the barrier directly to the __raw_read*() helpers, independently of
+the existing device-load-acquire alternative. On affected CPUs this adds
+one DMB OSH per raw MMIO load, including each load used by
+memcpy_fromio(). On unaffected CPUs the alternative remains a NOP.
+
+Co-developed-by: Vikram Sethi <vsethi@nvidia.com>
+Signed-off-by: Vikram Sethi <vsethi@nvidia.com>
+Signed-off-by: Shanker Donthineni <sdonthineni@nvidia.com>
+Link: https://lore.kernel.org/all/akPQ8F3OgER621UP@willie-the-truck/
+Reviewed-by: Vladimir Murzin <vladimir.murzin@arm.com>
+Signed-off-by: Will Deacon <will@kernel.org>
+
+(cherry picked from commit 12aab25ca56ee9ab3051f7832402702d0c1953eb)
+Signed-off-by: Mitch Zhu <mitchzhu@microsoft.com>
+---
+ Documentation/arch/arm64/silicon-errata.rst |  2 ++
+ arch/arm64/Kconfig                          | 22 +++++++++++++++++++++
+ arch/arm64/include/asm/io.h                 | 16 +++++++++++----
+ arch/arm64/kernel/cpu_errata.c              |  8 ++++++++
+ arch/arm64/tools/cpucaps                    |  1 +
+ 5 files changed, 45 insertions(+), 4 deletions(-)
+
+diff --git a/Documentation/arch/arm64/silicon-errata.rst b/Documentation/arch/arm64/silicon-errata.rst
+index 75c6ba5..bbbf1c8 100644
+--- a/Documentation/arch/arm64/silicon-errata.rst
++++ b/Documentation/arch/arm64/silicon-errata.rst
+@@ -290,6 +290,8 @@ stable kernels.
+ +----------------+-----------------+-----------------+-----------------------------+
+ | NVIDIA         | Carmel Core     | N/A             | NVIDIA_CARMEL_CNP_ERRATUM   |
+ +----------------+-----------------+-----------------+-----------------------------+
++| NVIDIA         | Olympus core    | T410-OLY-1027   | NVIDIA_OLYMPUS_1027_ERRATUM |
+++----------------+-----------------+-----------------+-----------------------------+
+ | NVIDIA         | Olympus core    | T410-OLY-1029   | ARM64_ERRATUM_4118414       |
+ +----------------+-----------------+-----------------+-----------------------------+
+ | NVIDIA         | T241 GICv3/4.x  | T241-FABRIC-4   | N/A                         |
+diff --git a/arch/arm64/Kconfig b/arch/arm64/Kconfig
+index 66b7284..3924ff9 100644
+--- a/arch/arm64/Kconfig
++++ b/arch/arm64/Kconfig
+@@ -1406,6 +1406,28 @@ config NVIDIA_CARMEL_CNP_ERRATUM
+ 
+ 	  If unsure, say Y.
+ 
++config NVIDIA_OLYMPUS_1027_ERRATUM
++	bool "NVIDIA Olympus: device store/load ordering erratum"
++	default y
++	help
++	  This option adds an alternative code sequence to work around an
++	  NVIDIA Olympus core erratum where a Device-nGnR* store can be
++	  observed by a peripheral after a younger Device-nGnR* load to the
++	  same peripheral. This breaks the program order that drivers rely
++	  on for MMIO and can leave a device in an incorrect state.
++
++	  The workaround inserts a DMB OSH immediately before raw MMIO loads.
++	  The erratum cannot occur when a DMB that orders loads appears
++	  between the store and load, preventing the younger load from being
++	  observed before the older store.
++
++	  The alternatives framework patches in DMB OSH only when an affected
++	  CPU is detected. Other CPUs execute a NOP in its place. Disabling
++	  this option leaves the original MMIO read instruction stream
++	  unchanged.
++
++	  If unsure, say Y.
++
+ config ROCKCHIP_ERRATUM_3568002
+ 	bool "Rockchip 3568002: GIC600 can not access physical addresses higher than 4GB"
+ 	default y
+diff --git a/arch/arm64/include/asm/io.h b/arch/arm64/include/asm/io.h
+index a8507de..79c7adc 100644
+--- a/arch/arm64/include/asm/io.h
++++ b/arch/arm64/include/asm/io.h
+@@ -54,7 +54,9 @@ static __always_inline void __raw_writeq(u64 val, volatile void __iomem *addr)
+ static __always_inline u8 __raw_readb(const volatile void __iomem *addr)
+ {
+ 	u8 val;
+-	asm volatile(ALTERNATIVE("ldrb %w0, [%1]",
++	asm volatile(ALTERNATIVE("nop", "dmb osh",
++				 ARM64_WORKAROUND_NVIDIA_OLYMPUS_1027)
++		     ALTERNATIVE("ldrb %w0, [%1]",
+ 				 "ldarb %w0, [%1]",
+ 				 ARM64_WORKAROUND_DEVICE_LOAD_ACQUIRE)
+ 		     : "=r" (val) : "r" (addr));
+@@ -66,7 +68,9 @@ static __always_inline u16 __raw_readw(const volatile void __iomem *addr)
+ {
+ 	u16 val;
+ 
+-	asm volatile(ALTERNATIVE("ldrh %w0, [%1]",
++	asm volatile(ALTERNATIVE("nop", "dmb osh",
++				 ARM64_WORKAROUND_NVIDIA_OLYMPUS_1027)
++		     ALTERNATIVE("ldrh %w0, [%1]",
+ 				 "ldarh %w0, [%1]",
+ 				 ARM64_WORKAROUND_DEVICE_LOAD_ACQUIRE)
+ 		     : "=r" (val) : "r" (addr));
+@@ -77,7 +81,9 @@ static __always_inline u16 __raw_readw(const volatile void __iomem *addr)
+ static __always_inline u32 __raw_readl(const volatile void __iomem *addr)
+ {
+ 	u32 val;
+-	asm volatile(ALTERNATIVE("ldr %w0, [%1]",
++	asm volatile(ALTERNATIVE("nop", "dmb osh",
++				 ARM64_WORKAROUND_NVIDIA_OLYMPUS_1027)
++		     ALTERNATIVE("ldr %w0, [%1]",
+ 				 "ldar %w0, [%1]",
+ 				 ARM64_WORKAROUND_DEVICE_LOAD_ACQUIRE)
+ 		     : "=r" (val) : "r" (addr));
+@@ -88,7 +94,9 @@ static __always_inline u32 __raw_readl(const volatile void __iomem *addr)
+ static __always_inline u64 __raw_readq(const volatile void __iomem *addr)
+ {
+ 	u64 val;
+-	asm volatile(ALTERNATIVE("ldr %0, [%1]",
++	asm volatile(ALTERNATIVE("nop", "dmb osh",
++				 ARM64_WORKAROUND_NVIDIA_OLYMPUS_1027)
++		     ALTERNATIVE("ldr %0, [%1]",
+ 				 "ldar %0, [%1]",
+ 				 ARM64_WORKAROUND_DEVICE_LOAD_ACQUIRE)
+ 		     : "=r" (val) : "r" (addr));
+diff --git a/arch/arm64/kernel/cpu_errata.c b/arch/arm64/kernel/cpu_errata.c
+index 516a1e3..b14aa5c 100644
+--- a/arch/arm64/kernel/cpu_errata.c
++++ b/arch/arm64/kernel/cpu_errata.c
+@@ -832,6 +832,14 @@ const struct arm64_cpu_capabilities arm64_errata[] = {
+ 		ERRATA_MIDR_ALL_VERSIONS(MIDR_NVIDIA_CARMEL),
+ 	},
+ #endif
++#ifdef CONFIG_NVIDIA_OLYMPUS_1027_ERRATUM
++	{
++		/* NVIDIA Olympus core */
++		.desc = "NVIDIA Olympus device store/load ordering erratum",
++		.capability = ARM64_WORKAROUND_NVIDIA_OLYMPUS_1027,
++		ERRATA_MIDR_ALL_VERSIONS(MIDR_NVIDIA_OLYMPUS),
++	},
++#endif
+ #ifdef CONFIG_ARM64_WORKAROUND_TRBE_OVERWRITE_FILL_MODE
+ 	{
+ 		/*
+diff --git a/arch/arm64/tools/cpucaps b/arch/arm64/tools/cpucaps
+index 322f507..bf56f78 100644
+--- a/arch/arm64/tools/cpucaps
++++ b/arch/arm64/tools/cpucaps
+@@ -116,6 +116,7 @@ WORKAROUND_CAVIUM_TX2_219_TVM
+ WORKAROUND_CLEAN_CACHE
+ WORKAROUND_DEVICE_LOAD_ACQUIRE
+ WORKAROUND_NVIDIA_CARMEL_CNP
++WORKAROUND_NVIDIA_OLYMPUS_1027
+ WORKAROUND_PMUV3_IMPDEF_TRAPS
+ WORKAROUND_QCOM_FALKOR_E1003
+ WORKAROUND_QCOM_ORYON_CNTVOFF
+-- 
+2.34.1
+
