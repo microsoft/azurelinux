@@ -10,7 +10,7 @@
 
 Name: rabbitmq-server
 Version: 4.0.9
-Release: 9%{?dist}
+Release: 11%{?dist}
 License: MPL-2.0
 Source0: https://github.com/rabbitmq/rabbitmq-server/releases/download/v%{version}/%{name}_%{version}.orig.tar.xz
 Source1: https://github.com/rabbitmq/rabbitmq-server/releases/download/v%{version}/%{name}_%{version}.orig.tar.xz.asc
@@ -33,6 +33,12 @@ Patch10: rabbitmq-server-0010-HTTP-API-refactor-read_complete_body-1.patch
 Patch11: rabbitmq-server-0011-Remove-deprecated-endpoint.patch
 Patch12: rabbitmq-server-0012-Remove-deprecated-endpoint.patch
 Patch13: rabbitmq-server-0013-AMQP-0-9-1-apply-configure-checks-to-passive-queue-e.patch
+Patch14: CVE-2026-8466.patch
+Patch15: CVE-2026-144239.patch
+Patch16: CVE-2026-144247.patch
+Patch17: CVE-2026-144253.patch
+Patch18: CVE-2026-57216.patch
+Patch19: CVE-2026-67231.patch
 
 URL: https://www.rabbitmq.com/
 BuildRequires: elixir
