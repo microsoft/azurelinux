@@ -6,7 +6,7 @@
 Summary:        A high-level scripting language
 Name:           python3
 Version:        3.12.16
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        PSF
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -18,6 +18,11 @@ Source0:        https://www.python.org/ftp/python/%{version}/Python-%{version}.t
 Source1:        https://github.com/python/cpython/blob/3.9/Tools/scripts/pathfix.py
 Patch0:         cgi3.patch
 Patch1:         remove-compromised-wheel-ca-roots.patch
+Patch2:         CVE-2026-103995.patch
+Patch3:         CVE-2026-115791.patch
+Patch4:         CVE-2026-116566.patch
+Patch5:         CVE-2026-124249.patch
+Patch6:         CVE-2026-16052.patch
 
 BuildRequires:  bzip2-devel
 BuildRequires:  expat-devel >= 2.1.0
@@ -246,6 +251,9 @@ LD_LIBRARY_PATH=%{buildroot}%{_libdir} \
 %{_libdir}/python%{majmin}/test/*
 
 %changelog
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.12.16-3
+- Patch for CVE-2026-16052, CVE-2026-124249, CVE-2026-116566, CVE-2026-115791, CVE-2026-103995
+
 * Tue Nov 10 2026 Jon Slobodzian <joslobo@microsoft.com> - 3.12.16-2
 - Extend ensurepip wheel cleanup to the additional emSign certificate fingerprints.
 

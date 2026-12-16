@@ -1,6 +1,6 @@
 Summary:        advanced key-value store
 Name:           valkey
-Version:        8.0.13
+Version:        8.0.14
 Release:        1%{?dist}
 License:        BSD
 Vendor:         Microsoft Corporation
@@ -84,6 +84,9 @@ exit 0
 %config(noreplace) %attr(0640, %{name}, %{name}) %{_sysconfdir}/valkey.conf
 
 %changelog
+* Wed Dec 09 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 8.0.14-1
+- Auto-upgrade to 8.0.14 - for CVE-2026-125939, CVE-2026-125944, CVE-2026-125945
+
 * Thu Nov 19 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 8.0.13-1
 - Auto-upgrade to 8.0.13 - for CVE-2026-130822
 

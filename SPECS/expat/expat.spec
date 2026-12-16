@@ -2,7 +2,7 @@
 Summary:        An XML parser library
 Name:           expat
 Version:        2.10.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -12,6 +12,10 @@ Source0:        https://github.com/libexpat/libexpat/releases/download/R_%{under
 Patch0:         CVE-2026-124317.patch
 Patch1:         CVE-2026-128241.patch
 Patch2:         CVE-2026-137992.patch
+Patch3:         CVE-2026-137951.patch
+Patch4:         CVE-2026-139881.patch
+Patch5:         CVE-2026-141595.patch
+Patch6:         CVE-2026-141596.patch
 Requires:       %{name}-libs = %{version}-%{release}
 
 %description
@@ -69,6 +73,9 @@ rm -rf %{buildroot}/%{_docdir}/%{name}
 %{_libdir}/libexpat.so.1*
 
 %changelog
+* Mon Dec 07 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.10.0-3
+- Patch for CVE-2026-141596, CVE-2026-141595, CVE-2026-139881, CVE-2026-137951
+
 * Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.10.0-2
 - Patch for CVE-2026-137992, CVE-2026-128241, CVE-2026-124317
 
