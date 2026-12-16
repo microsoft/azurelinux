@@ -140,6 +140,52 @@ uv run python -m pytest cases/unit/ -p no:azl_image --confcutdir=cases/unit
 Disabling the image plugin and excluding parent image fixtures isolates these
 unit tests from image validation and native-tool preflight checks.
 
+## Table-driven TLS policy tests
+
+`cases/runtime/container-base/test_tls_groups/` tests the **shipping** AZL4
+DEFAULT and FIPS behavior, not the pending group-policy or ServerPreference
+proposals. Expected behavior is explicit data in `test_tls_groups.py`:
+
+- `Group` names the IANA wire identifiers used in expectations.
+- `GROUPS` maps OpenSSL group names to those identifiers.
+- `POLICIES` specifies each profile's advertised order, initial key shares,
+  default negotiated group and default/resumption retry counts; it also drives
+  single-group acceptance in both roles.
+- `SCENARIOS` specifies peer arguments and per-profile outcomes for retries,
+  share reuse, client ordering, TLS 1.2, negative controls and application overrides.
+
+Once approved product defaults change, update those tables rather than rewriting
+the runner. Expectations are not learned from the image under test: intentional
+changes require matching data changes, and unexpected regressions fail.
+
+```bash
+cd base/images/tests
+uv run python -m pytest cases/runtime/container-base/test_tls_groups/ \
+    --image-ref mcr.microsoft.com/azurelinux/core:4 \
+    --image-name container-base \
+    --capabilities container,runtime-package-management
+```
+
+The Dockerfile installs the OpenSSL CLI, policy-switching tools, Python and Scapy
+using normal DNF dependency resolution, which may upgrade packages in the image.
+The optional local repo below can supply test packages; only that trusted
+opt-in repo accepts unsigned RPMs, and its temporary entry is removed after use.
+
+Every case uses a fresh container and certificate-verified OpenSSL TLS/HTTP over
+loopback. The endpoint under test inherits installed defaults; explicit peer
+settings constrain interoperability. Application-override and no-common-group
+controls deliberately configure both endpoints. No ServerPreference CLI flag or
+product drop-in is added. Authentication, provider preferences and session
+resumption also run against the profile data. Package identities, including Scapy
+and the policy-switching tools, and sanitized handshake observations are retained
+in JUnit. Negative cases assert the specific hostname-verification or server-side
+group-rejection cause, not just a failed connection. Probe errors retain only
+the stage, exception type and exit status when available. Scapy decodes OpenSSL's
+handshake messages; OpenSSL still performs every exchange, with no packet capture needed.
+Private keys, tickets and raw TLS diagnostics never leave the container.
+FIPS here means selected policy, not
+booted OS-FIPS or certification. Native ARM64 requires separate validation.
+
 ## Optional local RPM repository
 
 For unpublished test dependencies, set this environment variable on the same
