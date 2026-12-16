@@ -2,7 +2,6 @@ Summary:        Package to create the cloud-provider-kubevirt binary.
 Name:           cloud-provider-kubevirt
 Version:        0.5.1
 Release:        14%{?dist}
-
 License:        ASL 2.0
 URL:            https://github.com/kubevirt/cloud-provider-kubevirt/
 Group:          System/Management
@@ -45,9 +44,9 @@ Patch10:        CVE-2026-78669.patch
 Patch11:        CVE-2026-97032.patch
 Patch12:        CVE-2026-78661.patch
 Patch13:        CVE-2026-97045.patch
-Patch14:        CVE-2026-97044.patch
-Patch15:        CVE-2026-97047.patch
-Patch16:        CVE-2026-128085.patch
+Patch14:        CVE-2026-128085.patch
+Patch15:        CVE-2026-97044.patch
+Patch16:        CVE-2026-97047.patch
 %global debug_package %{nil}
 BuildRequires:  golang
 
@@ -88,20 +87,14 @@ make test
 %{_bindir}/kubevirt-cloud-controller-manager
 
 %changelog
-* Wed Dec 16 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 0.5.1-14
-- Patch for CVE-2026-128085 and CVE-2026-128086
-
-* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.5.1-13
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.5.1-14
 - Patch for CVE-2026-97047, CVE-2026-97044
+
+* Wed Nov 25 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 0.5.1-13
+- Patch for CVE-2026-128085 and CVE-2026-128086 
 
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 0.5.1-12
 - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
-
-* Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.5.1-11
-- Patch for CVE-2026-97045, CVE-2026-78661
-
-* Tue Oct 13 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.5.1-10
-
 
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.5.1-11
 - Patch for CVE-2026-97045, CVE-2026-78661
