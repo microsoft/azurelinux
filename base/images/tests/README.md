@@ -140,6 +140,33 @@ uv run python -m pytest cases/unit/ -p no:azl_image --confcutdir=cases/unit
 Disabling the image plugin and excluding parent image fixtures isolates these
 unit tests from image validation and native-tool preflight checks.
 
+## Optional local RPM repository
+
+For unpublished test dependencies, set this environment variable on the same
+host as Podman:
+
+```bash
+export AZL_TEST_REPO_PATH=/path/to/local/repo
+```
+
+The directory must contain readable `repodata/repomd.xml` and its RPMs. Relative
+paths resolve from the test runner's working directory. Regenerate metadata with
+`createrepo_c` after changing RPMs: its checksum invalidates the session image
+cache and is supplied as the `AZL_TEST_REPO_REVISION` build argument.
+
+The shared builder mounts the repository read-only at `/run/azl-test-repo` during
+the build. Podman's shared SELinux `z` option relabels the supplied directory for
+container access; contents remain read-only. Use a dedicated build repository
+suitable for relabeling. No HTTP server or repository copy in image layers is
+needed. Unset or empty preserves the normal build invocation.
+
+Consuming Dockerfiles declare `ARG AZL_TEST_REPO_REVISION`, configure a local-file
+DNF repository at the mount path before installing tools, and remove that entry
+afterward. Referencing the revision in the install step ensures build-layer
+cache invalidation. Neither the mount nor the repository needs to persist at
+runtime. The infrastructure itself does not change package choices or the
+image's normal repository configuration.
+
 ## Prerequisites
 
 System packages (not pip-installable):
