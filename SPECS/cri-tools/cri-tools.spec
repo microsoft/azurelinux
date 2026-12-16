@@ -22,9 +22,9 @@ Patch3:         CVE-2026-78660.patch
 Patch4:         CVE-2026-78669.patch
 Patch5:         CVE-2026-78661.patch
 Patch6:         CVE-2026-97045.patch
-Patch7:         CVE-2026-128085.patch
-Patch8:         CVE-2026-97044.patch
-Patch9:         CVE-2026-97047.patch
+Patch7:         CVE-2026-97044.patch
+Patch8:         CVE-2026-97047.patch
+Patch9:         CVE-2026-128085.patch
 
 BuildRequires:  glib-devel
 BuildRequires:  glibc-devel
@@ -59,11 +59,11 @@ install -p -m 755 -t %{buildroot}%{_bindir} "${BUILD_FOLDER}/critest"
 %{_bindir}/critest
 
 %changelog
-* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.32.0-13
-- Patch for CVE-2026-97047, CVE-2026-97044
-
-* Wed Nov 25 2026 Sumit Jena <v-sumitjena@microsoft.com> - 1.32.0-12
+* Tue Dec 15 2026 Sumit Jena <v-sumitjena@microsoft.com> - 1.32.0-13
 - Patch for CVE-2026-128085 and CVE-2026-128086
+
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.32.0-12
+- Patch for CVE-2026-97047, CVE-2026-97044
 
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.32.0-11
 - Patch for CVE-2026-97045, CVE-2026-78661
