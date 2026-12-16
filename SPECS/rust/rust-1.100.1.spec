@@ -45,6 +45,7 @@ Patch6:         CVE-2026-109351_1.100.patch
 Patch7:         CVE-2026-109349_1.100.patch
 Patch8:         CVE-2026-91986_1.100.patch
 Patch9:         CVE-2026-123533_1.100.patch
+Patch10:        CVE-2026-150678_1.100.patch
 
 # Note: the stage0 bootstrap toolchain (cargo/rustc/rust-std tarballs) is packaged
 # separately in rust-bootstrap, to keep this SRPM's size down. See SPECS/rust-bootstrap.
@@ -213,11 +214,11 @@ find %{buildroot}%{_libdir}/rustlib/src -type f -name '*.py' -exec rm -v '{}' '+
 %{_libdir}/rustlib/src
 
 %changelog
-* Thu Dec 03 2026 Kavya Sree Kaitepalli <kkaitepalli@microsoft.com> - 1.100.1-1
+* Fri Dec 18 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 1.100.1-1
 - Upgrade to 1.100.1
 - Remove patches for CVE-2026-66033, CVE-2026-7598, CVE-2026-55200, CVE-2026-55199,
   CVE-2026-66035 as fixed in upstream libssh2-sys 0.3.4 used by cargo
-- Add patch for CVE-2026-123533
+- Add patch for CVE-2026-123533 and CVE-2026-150678
 
 * Mon Oct 26 2026 BinduSri Adabala <v-badabala@microsoft.com> - 1.98.1-2
 - Add patch for CVE-2026-55200, CVE-2026-109349, CVE-2026-109351, CVE-2026-91986,
