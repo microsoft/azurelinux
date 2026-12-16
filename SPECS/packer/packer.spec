@@ -61,7 +61,12 @@ Patch25:        CVE-2026-116585.patch
 Patch26:        CVE-2026-116586.patch
 Patch27:        CVE-2026-116591.patch
 Patch28:        CVE-2026-116587.patch
+<<<<<<< HEAD
 Patch29:        CVE-2026-128085.patch
+=======
+Patch29:        CVE-2026-97044.patch
+Patch30:        CVE-2026-97047.patch
+>>>>>>> 9adaa69cad ([AutoPR- Security] Patch packer for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21015))
 
 BuildRequires:  golang
 BuildRequires:  kernel-headers
@@ -93,8 +98,13 @@ go test -mod=vendor
 %{_bindir}/packer
 
 %changelog
+<<<<<<< HEAD
 * Fri Nov 27 2026 Sushil Sati <v-Sushil.sati@microsoft.com> - 1.9.5-27
 - Patch for CVE-2026-128085 and CVE-2026-128086
+=======
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.9.5-27
+- Patch for CVE-2026-97047, CVE-2026-97044
+>>>>>>> 9adaa69cad ([AutoPR- Security] Patch packer for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21015))
 
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 1.9.5-26
 - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
