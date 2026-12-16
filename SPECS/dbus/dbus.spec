@@ -2,23 +2,22 @@
 Summary:        DBus for systemd
 Name:           dbus
 Version:        1.15.8
-Release:        4%{?dist}
+Release:        5%{?dist}
+
 License:        GPLv2+ OR AFL
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 Group:          Applications/File
 URL:            https://www.freedesktop.org/wiki/Software/dbus
 Source0:        https://%{name}.freedesktop.org/releases/%{name}/%{name}-%{version}.tar.xz
-<<<<<<< HEAD
-Patch0:         CVE-2026-120749.patch
-Patch1:         CVE-2026-128987.patch
-=======
 Patch0:         CVE-2026-143951.patch
 Patch1:         CVE-2026-143952.patch
->>>>>>> 995f8ab2ba ([AutoPR- Security] Patch dbus for CVE-2026-143952, CVE-2026-143951 [HIGH] (#21042))
+Patch2:         CVE-2026-120749.patch
+Patch3:         CVE-2026-128987.patch
 BuildRequires:  autoconf-archive
 BuildRequires:  autoconf
 BuildRequires:  audit-devel
+
 BuildRequires:  expat-devel
 BuildRequires:  libselinux-devel
 BuildRequires:  systemd-bootstrap-devel
@@ -101,16 +100,15 @@ make %{?_smp_mflags} check
 %dir %{_libdir}/dbus-1.0
 
 %changelog
-<<<<<<< HEAD
-* Fri Nov 13 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.15.8-4
-- Patch for CVE-2026-120749, CVE-2026-128987
-=======
+* Wed Dec 16 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.15.8-5
+ - Patch for CVE-2026-120749, CVE-2026-128987
+
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.15.8-4
-- Patch for CVE-2026-143952, CVE-2026-143951
->>>>>>> 995f8ab2ba ([AutoPR- Security] Patch dbus for CVE-2026-143952, CVE-2026-143951 [HIGH] (#21042))
+ - Patch for CVE-2026-143952, CVE-2026-143951
 
 * Tue Mar 20 2024 Sam Meluch <sammeluch@microsfot.com> - 1.15.8-3
-- fix attributes on dbus-daemon-launch-helper
+ - fix attributes on dbus-daemon-launch-helper
+
 - sort files list
 
 * Wed Mar 20 2024 Dan Streetman <ddstreet@microsoft.com> - 1.15.8-2
