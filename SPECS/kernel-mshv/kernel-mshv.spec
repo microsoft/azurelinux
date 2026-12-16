@@ -17,8 +17,8 @@
 
 Summary:        Mariner kernel that has MSHV Host support
 Name:           kernel-mshv
-Version:        6.18.58.mshv2
-Release:        3%{?dist}
+Version:        6.18.58.mshv5
+Release:        1%{?dist}
 License:        GPLv2
 Group:          Development/Tools
 Vendor:         Microsoft Corporation
@@ -29,7 +29,6 @@ Source2:        cbl-mariner-ca-20211013.pem
 Source3:        50_mariner_mshv.cfg
 Source4:        50_mariner_mshv_menuentry
 Source5:        config_aarch64
-Patch0:         0001-KVM-x86-Unconditionally-reset-MMU-context-when-emulating-INIT.patch
 BuildRequires:  audit-devel
 BuildRequires:  bash
 BuildRequires:  bc
@@ -266,6 +265,10 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %{_includedir}/perf/perf_dlfilter.h
 
 %changelog
+* Tue Dec 15 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.58.mshv5-1
+- Auto-upgrade to 6.18.58.mshv5
+- Remove the obsolete KVM MMU context reset patch.
+
 * Tue Nov 24 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.58.mshv2-3
 - Unconditionally reset the KVM MMU context when emulating INIT
 
