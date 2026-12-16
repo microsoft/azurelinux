@@ -10,8 +10,12 @@ Podman CLI directly.
 from __future__ import annotations
 
 import logging
+import os
+import subprocess
 import time
 import uuid
+from hashlib import sha256
+from pathlib import Path
 from typing import TYPE_CHECKING, NamedTuple, Protocol, cast
 
 from python_on_whales import DockerClient
@@ -21,7 +25,6 @@ from .tools import NativeTool
 
 if TYPE_CHECKING:
     from collections.abc import Iterator, Sequence
-    from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
@@ -34,7 +37,7 @@ PODMAN = NativeTool(
 )
 
 _loaded_image_refs: set[str] = set()
-_built_image_cache: dict[tuple[Path, str], str] = {}
+_built_image_cache: dict[tuple[Path, str, Path | None, str], str] = {}
 
 _SLEEP_INFINITY = ("sleep", "infinity")
 
@@ -199,8 +202,20 @@ def resolve_image_reference(
     return image_ref
 
 
-def _build_cache_key(dockerfile_path: Path, base_image_ref: str) -> tuple[Path, str]:
-    return (dockerfile_path.resolve(), base_image_ref)
+def _local_test_repo() -> tuple[Path | None, str]:
+    repo_path = os.environ.get("AZL_TEST_REPO_PATH", "")
+    if not repo_path:
+        return None, ""
+    try:
+        repo = Path(repo_path).expanduser().resolve(strict=True)
+        revision = sha256((repo / "repodata/repomd.xml").read_bytes()).hexdigest()
+    except (OSError, RuntimeError) as exc:
+        raise ContainerRuntimeError(
+            f"AZL_TEST_REPO_PATH must contain readable repodata/repomd.xml: {repo_path}"
+        ) from exc
+    if ":" in str(repo):
+        raise ContainerRuntimeError("AZL_TEST_REPO_PATH cannot contain ':' in a Podman volume source")
+    return repo, revision
 
 
 def build_image(
@@ -210,10 +225,14 @@ def build_image(
 ) -> str:
     """Build a container image from a Dockerfile.
 
-    Injects the image-under-test as the ``BASE_IMAGE`` build arg.
-    Results are cached per session by Dockerfile path and base image.
+    Injects the image-under-test as ``BASE_IMAGE``. If ``AZL_TEST_REPO_PATH``
+    is set, mounts that repository read-only at ``/run/azl-test-repo``, with
+    shared SELinux labelling, and supplies ``AZL_TEST_REPO_REVISION``.
+    Dockerfiles opt in to configuring DNF for this build-only mount.
+    Cache identity includes the repository path and repomd.xml checksum.
     """
-    cache_key = _build_cache_key(dockerfile_path, base_image_ref)
+    repo, revision = _local_test_repo()
+    cache_key = (dockerfile_path.resolve(), base_image_ref, repo, revision)
     if cache_key in _built_image_cache:
         cached = _built_image_cache[cache_key]
         logger.info("Using cached build for %s: %s", dockerfile_path.name, cached)
@@ -226,13 +245,28 @@ def build_image(
         dockerfile_path, base_image_ref, context_dir,
     )
 
-    client.legacy_build(
-        context_path=context_dir,
-        file=dockerfile_path,
-        build_args={"BASE_IMAGE": base_image_ref},
-        tags=image_tag,
-        quiet=True,
-    )
+    if repo is None:
+        client.legacy_build(
+            context_path=context_dir,
+            file=dockerfile_path,
+            build_args={"BASE_IMAGE": base_image_ref},
+            tags=image_tag,
+            quiet=True,
+        )
+    else:
+        # python-on-whales legacy_build does not expose Podman's build volumes.
+        command = [
+            *client.client_config.client_call, "build",
+            "--file", str(dockerfile_path), "--tag", image_tag, "--quiet",
+            "--volume", f"{repo}:/run/azl-test-repo:ro,z",
+            "--build-arg", f"BASE_IMAGE={base_image_ref}",
+            "--build-arg", f"AZL_TEST_REPO_REVISION={revision}",
+            str(context_dir),
+        ]
+        try:
+            subprocess.run(command, check=True, capture_output=True, text=True)
+        except subprocess.CalledProcessError as exc:
+            raise ContainerRuntimeError(f"Test image build failed: {exc.stdout}{exc.stderr}") from exc
 
     logger.info("Built image: %s", image_tag)
     _built_image_cache[cache_key] = image_tag
