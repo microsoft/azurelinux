@@ -1,6 +1,6 @@
 Summary:        A highly-available key value store for shared configuration
 Name:           etcd
-Version:        3.5.36
+Version:        3.5.37
 Release:        1%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
@@ -143,6 +143,9 @@ install -vdm755 %{buildroot}%{_sharedstatedir}/etcd
 /%{_docdir}/%{name}-%{version}-tools/*
 
 %changelog
+* Wed Dec 16 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 3.5.37-1
+- Auto-upgrade to 3.5.37 - for CVE-2026-128086, CVE-2026-128085, CVE-2026-97044, CVE-2026-97047 and compile Compile binaries using go 1.26.12.
+
 * Sat Nov 21 2026 Kanishk Bansal <kanbansal@microsoft.com> - 3.5.36-1
 - Upgrade to 3.5.36 for go CVEs
 - Bundeled go updated to 1.26.11
