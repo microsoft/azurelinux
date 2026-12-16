@@ -1,7 +1,11 @@
 Summary:        agent for collecting, processing, aggregating, and writing metrics.
 Name:           telegraf
 Version:        1.31.0
+<<<<<<< HEAD
 Release:        40%{?dist}
+=======
+Release:        39%{?dist}
+>>>>>>> eae85d04b3 ([HIGH] Patch telegraf for CVE-2026-135388, CVE-2026-135392, CVE-2026-135391, CVE-2026-135393, CVE-2026-135844 (#20663))
 License:        MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -64,9 +68,17 @@ Patch46:        CVE-2026-116587.patch
 Patch47:        CVE-2026-116591.patch
 Patch48:        CVE-2026-78661.patch
 Patch49:        CVE-2026-97045.patch
+<<<<<<< HEAD
 Patch50:        CVE-2026-128085.patch
 Patch51:        CVE-2026-114456.patch
 Patch52:        CVE-2026-119299.patch
+=======
+Patch50:        CVE-2026-135388.patch
+Patch51:        CVE-2026-135392.patch
+Patch52:        CVE-2026-135391.patch
+Patch53:        CVE-2026-135393.patch
+Patch54:        CVE-2026-135844.patch
+>>>>>>> eae85d04b3 ([HIGH] Patch telegraf for CVE-2026-135388, CVE-2026-135392, CVE-2026-135391, CVE-2026-135393, CVE-2026-135844 (#20663))
 
 BuildRequires:  golang >= 1.26
 BuildRequires:  systemd-devel
@@ -131,12 +143,17 @@ fi
 %dir %{_sysconfdir}/%{name}/telegraf.d
 
 %changelog
+<<<<<<< HEAD
 * Thu Nov 26 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.31.0-40
 - Patch for CVE-2026-114456, CVE-2026-119299
 
 * Wed Nov 25 2026 vijayender Putta <v-vijputta@microsoft.com> - 1.31.0-39
 - Fix CVE-2026-128085 and CVE-2026-128086 with OpenTelemetry v1.47.0
 - Regenerate vendor-v4 with matching dependency pins and require Go 1.26
+=======
+* Thu Dec 03 2026 Akhila Guruju <v-guakhila@microsoft.com> - 1.31.0-39
+- Patch for CVE-2026-135388, CVE-2026-135392, CVE-2026-135391, CVE-2026-135393, CVE-2026-135844
+>>>>>>> eae85d04b3 ([HIGH] Patch telegraf for CVE-2026-135388, CVE-2026-135392, CVE-2026-135391, CVE-2026-135393, CVE-2026-135844 (#20663))
 
 * Tue Nov 10 2026 Jon Slobodzian <joslobo@microsoft.com> - 1.31.0-38
 - Remove additional emSign G1, C1 and ECC C3 roots from the vendored CA bundle.
