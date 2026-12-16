@@ -75,6 +75,7 @@ pip3 install packaging==23.2 pytest==7.4.0 pytest-virtualenv pytest-timeout pyte
 %changelog
 * Sat Dec 05 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.20.3-6
 - Patch for CVE-2026-144383
+- Make async release cancellation-safe while preserving the hold on failed executor submission.
 
 * Mon Oct 26 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.20.3-5
 - Patch for CVE-2026-112909
