@@ -1,0 +1,1196 @@
+From ca93b4ecafe3d744e1e5bfe858b93f8f64d14bf3 Mon Sep 17 00:00:00 2001
+From: Aviv Neta <avneta@redhat.com>
+Date: Mon, 14 Dec 2026 09:42:41 -0800
+Subject: [PATCH] refactor: switch node-pull to image volume (backport #4237 to
+ v1.66.1)
+
+Backport kubevirt/containerized-data-importer#4237.
+Upstream-commit: d333d8aa1553154204e746ac1940a949233a3f5e
+Base-tag: v1.66.1
+Base-commit: c8129be0728afa1a2c49b69b1c0847a42730a732
+
+Mount registry node-pull images directly through an ImageVolume instead
+of serving the disk over HTTP. Preserve PVC label decoration with the
+new static cdi-env-extractor tool, allow image volumes in the CDI SCC,
+report init-container image pull failures, and update the DataImportCron
+digest pod to use the replacement tool.
+
+Adapt the registry datasource constructor and its callers to v1.66.1:
+keep its single return value and omit the newer layer-selector argument.
+Do not introduce the unrelated OCI artifact implementation or its tests.
+Keep the node-pull bootc detection added by this PR, using a local error
+because v1.66.1 does not define the newer ErrBootcImageDetected sentinel.
+Leave existing pod-pull behavior unchanged.
+
+Node-pull imports require Kubernetes ImageVolume support enabled on the
+cluster and support in its container runtime. Rebuild and deploy the
+affected CDI images; this is a source patch, not a manifest-only change.
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+Copilot-Session: 1ba5adb7-f93f-46d4-b690-930007ff1118
+---
+ cmd/cdi-importer/BUILD.bazel                  |   2 +-
+ cmd/cdi-importer/importer.go                  |  63 ++---------
+ doc/datavolumes.md                            |   3 -
+ hack/build/build-go.sh                        |   2 +-
+ pkg/common/common.go                          |  13 +--
+ pkg/controller/dataimportcron-controller.go   |   4 +-
+ pkg/controller/import-controller.go           | 101 ++++++++++--------
+ pkg/controller/import-controller_test.go      |  18 ++--
+ pkg/controller/util.go                        |  21 ++--
+ pkg/importer/http-datasource.go               |  55 +---------
+ pkg/importer/http-datasource_test.go          |  55 +---------
+ pkg/importer/imageio-datasource_test.go       |   8 +-
+ pkg/importer/registry-datasource.go           |  61 ++++++++++-
+ pkg/importer/registry-datasource_test.go      |  75 ++++++++++---
+ pkg/operator/controller/controller_test.go    |   1 +
+ pkg/operator/controller/scc.go                |   1 +
+ tools/cdi-containerimage-server/main.go       |  99 -----------------
+ .../BUILD.bazel                               |  13 +--
+ tools/cdi-env-extractor/main.go               |  30 ++++++
+ 19 files changed, 260 insertions(+), 365 deletions(-)
+ delete mode 100644 tools/cdi-containerimage-server/main.go
+ rename tools/{cdi-containerimage-server => cdi-env-extractor}/BUILD.bazel (64%)
+ create mode 100644 tools/cdi-env-extractor/main.go
+
+diff --git a/cmd/cdi-importer/BUILD.bazel b/cmd/cdi-importer/BUILD.bazel
+index a80d0b8f..ebf45b50 100644
+--- a/cmd/cdi-importer/BUILD.bazel
++++ b/cmd/cdi-importer/BUILD.bazel
+@@ -47,7 +47,7 @@ oci_image(
+         ":cdi-importer-bin",
+         "//cmd/openstack-populator:openstack-populator-bin",
+         "//cmd/ovirt-populator:ovirt-populator-bin",
+-        "//tools/cdi-containerimage-server:cdi-containerimage-server-bin",
++        "//tools/cdi-env-extractor:cdi-env-extractor-bin",
+         "//tools/cdi-image-size-detection:cdi-image-size-detection-bin",
+         "//tools/cdi-source-update-poller:cdi-source-update-poller-bin",
+     ],
+diff --git a/cmd/cdi-importer/importer.go b/cmd/cdi-importer/importer.go
+index c2bdccf5..86b77d78 100644
+--- a/cmd/cdi-importer/importer.go
++++ b/cmd/cdi-importer/importer.go
+@@ -19,8 +19,6 @@ import (
+ 	"os"
+ 	"path/filepath"
+ 	"strconv"
+-	"strings"
+-	"time"
+ 
+ 	v1 "k8s.io/api/core/v1"
+ 	"k8s.io/apimachinery/pkg/api/resource"
+@@ -45,57 +43,6 @@ func init() {
+ 	flag.Parse()
+ }
+ 
+-func waitForReadyFile() {
+-	const readyFileTimeoutSeconds = 60
+-	readyFile, _ := util.ParseEnvVar(common.ImporterReadyFile, false)
+-	if readyFile == "" {
+-		return
+-	}
+-	for i := 0; i < readyFileTimeoutSeconds; i++ {
+-		if _, err := os.Stat(readyFile); err == nil {
+-			return
+-		}
+-		time.Sleep(time.Second)
+-	}
+-	err := util.WriteTerminationMessage(fmt.Sprintf("Timeout waiting for file %s", readyFile))
+-	if err != nil {
+-		klog.Errorf("%+v", err)
+-	}
+-	os.Exit(1)
+-}
+-
+-func getHTTPEp(ep string) string {
+-	readyFile, err := util.ParseEnvVar(common.ImporterReadyFile, false)
+-	if err != nil {
+-		klog.Errorf("Failed parsing env var %s: %+v", common.ImporterReadyFile, err)
+-		os.Exit(1)
+-	}
+-	if len(readyFile) == 0 {
+-		return ep
+-	}
+-	imageName, err := os.ReadFile(readyFile)
+-	if err != nil {
+-		klog.Errorf("Failed reading file %s: %+v", readyFile, err)
+-		os.Exit(1)
+-	}
+-	if len(imageName) == 0 {
+-		return ep
+-	}
+-	return strings.TrimSuffix(ep, common.DiskImageName) + string(imageName)
+-}
+-
+-func touchDoneFile() {
+-	doneFile, _ := util.ParseEnvVar(common.ImporterDoneFile, false)
+-	if doneFile == "" {
+-		return
+-	}
+-	f, err := os.OpenFile(doneFile, os.O_CREATE|os.O_EXCL, 0666)
+-	if err != nil {
+-		klog.Errorf("Failed creating file %s: %+v", doneFile, err)
+-	}
+-	f.Close()
+-}
+-
+ func main() {
+ 	defer klog.Flush()
+ 
+@@ -145,7 +92,6 @@ func main() {
+ 			os.Exit(1)
+ 		}
+ 	} else {
+-		waitForReadyFile()
+ 		exitCode := handleImport(source, contentType, volumeMode, imageSize, filesystemOverhead, preallocation)
+ 		if exitCode != 0 {
+ 			os.Exit(exitCode)
+@@ -224,7 +170,6 @@ func handleImport(
+ 	termMsg.PreallocationApplied = ptr.To(processor.PreallocationApplied())
+ 	termMsg.Message = ptr.To(completeMessage)
+ 
+-	touchDoneFile()
+ 	if err := writeTerminationMessage(termMsg); err != nil {
+ 		klog.Errorf("%+v", err)
+ 		return 1
+@@ -289,9 +234,13 @@ func newDataSource(source string, contentType string, volumeMode v1.PersistentVo
+ 	finalCheckpoint, _ := util.ParseEnvVar(common.ImporterFinalCheckpoint, false)
+ 	checksum, _ := util.ParseEnvVar(common.ImporterChecksum, false)
+ 
++	pullMethod, _ := util.ParseEnvVar(common.ImporterPullMethod, false)
++	imageRootDir, _ := util.ParseEnvVar(common.ImporterImageRootDir, false)
++	envFile, _ := util.ParseEnvVar(common.ImporterEnvFile, false)
++
+ 	switch source {
+ 	case cc.SourceHTTP:
+-		ds, err := importer.NewHTTPDataSource(getHTTPEp(ep), acc, sec, certDir, cdiv1.DataVolumeContentType(contentType), checksum, insecureTLS)
++		ds, err := importer.NewHTTPDataSource(ep, acc, sec, certDir, cdiv1.DataVolumeContentType(contentType), checksum, insecureTLS)
+ 		if err != nil {
+ 			errorCannotConnectDataSource(err, "http")
+ 		}
+@@ -303,7 +252,7 @@ func newDataSource(source string, contentType string, volumeMode v1.PersistentVo
+ 		}
+ 		return ds
+ 	case cc.SourceRegistry:
+-		ds := importer.NewRegistryDataSource(ep, acc, sec, registryImageArchitecture, certDir, insecureTLS)
++		ds := importer.NewRegistryDataSource(ep, acc, sec, registryImageArchitecture, certDir, pullMethod, imageRootDir, envFile, insecureTLS)
+ 		return ds
+ 	case cc.SourceS3:
+ 		ds, err := importer.NewS3DataSource(ep, acc, sec, certDir)
+diff --git a/doc/datavolumes.md b/doc/datavolumes.md
+index 658a125d..b0170d0a 100644
+--- a/doc/datavolumes.md
++++ b/doc/datavolumes.md
+@@ -151,9 +151,6 @@ For HTTP/HTTPS sources, you can specify a checksum to verify the integrity of th
+ > [!NOTE]
+ > Checksum validation is currently supported only for HTTP/HTTPS sources. S3 and GCS sources have built-in integrity verification mechanisms (ETag for S3, MD5Hash for GCS) and do not require explicit checksum specification.
+ 
+-> [!WARNING]
+-> HTTP checksum validation is **not** supported when using the registry **node pull** mode (`ImporterPullMethod=RegistryPullNode`). In that path, data is converted via nbdkit/qemu-img without going through the streaming transfer, so checksum is not verified. To validate HTTP import integrity, use the default pod pull method or avoid node pull for HTTP sources.
+-
+ Supported hash algorithms: `md5`, `sha1`, `sha256`, `sha512`
+ 
+ The checksum format is: `algorithm:hash_value`
+diff --git a/hack/build/build-go.sh b/hack/build/build-go.sh
+index 9d549d24..02f65539 100755
+--- a/hack/build/build-go.sh
++++ b/hack/build/build-go.sh
+@@ -55,7 +55,7 @@ elif [ "${go_opt}" == "build" ]; then
+         rm -f ${outFile}
+         rm -f ${outLink}
+         static_flag=""
+-        if [ "$tgt" == "tools/cdi-containerimage-server" ]; then
++        if [ "$tgt" == "tools/cdi-env-extractor" ]; then
+             static_flag="static"
+         fi
+         (
+diff --git a/pkg/common/common.go b/pkg/common/common.go
+index 25edd626..085da9e7 100644
+--- a/pkg/common/common.go
++++ b/pkg/common/common.go
+@@ -133,10 +133,10 @@ const (
+ 	ImporterUUID = "IMPORTER_UUID"
+ 	// ImporterPullMethod provides a constant to capture our env variable "IMPORTER_PULL_METHOD"
+ 	ImporterPullMethod = "IMPORTER_PULL_METHOD"
+-	// ImporterReadyFile provides a constant to capture our env variable "IMPORTER_READY_FILE"
+-	ImporterReadyFile = "IMPORTER_READY_FILE"
+-	// ImporterDoneFile provides a constant to capture our env variable "IMPORTER_DONE_FILE"
+-	ImporterDoneFile = "IMPORTER_DONE_FILE"
++	// ImporterImageRootDir provides a constant to capture our env variable "IMPORTER_IMAGE_ROOT_DIR"
++	ImporterImageRootDir = "IMPORTER_IMAGE_ROOT_DIR"
++	// ImporterEnvFile provides a constant to capture our env variable "IMPORTER_ENV_FILE"
++	ImporterEnvFile = "IMPORTER_ENV_FILE"
+ 	// ImporterBackingFile provides a constant to capture our env variable "IMPORTER_BACKING_FILE"
+ 	ImporterBackingFile = "IMPORTER_BACKING_FILE"
+ 	// ImporterThumbprint provides a constant to capture our env variable "IMPORTER_THUMBPRINT"
+@@ -404,8 +404,3 @@ func (it *TerminationMessage) String() (string, error) {
+ 
+ 	return string(msg), nil
+ }
+-
+-// ServerInfo contains data to be serialized and used as the body of responses to the info endpoint of the containerimage-server.
+-type ServerInfo struct {
+-	Env []string `json:"env,omitempty"`
+-}
+diff --git a/pkg/controller/dataimportcron-controller.go b/pkg/controller/dataimportcron-controller.go
+index 40e15308..041a0ceb 100644
+--- a/pkg/controller/dataimportcron-controller.go
++++ b/pkg/controller/dataimportcron-controller.go
+@@ -718,7 +718,7 @@ func (r *DataImportCronReconciler) updateContainerImageDesiredDigest(ctx context
+ 					Name:                     "init",
+ 					Image:                    r.image,
+ 					ImagePullPolicy:          corev1.PullPolicy(r.pullPolicy),
+-					Command:                  []string{"sh", "-c", "cp /usr/bin/cdi-containerimage-server /shared/server"},
++					Command:                  []string{"sh", "-c", "cp /usr/bin/cdi-env-extractor /shared/env-extractor"},
+ 					VolumeMounts:             []corev1.VolumeMount{{Name: "shared-volume", MountPath: "/shared"}},
+ 					TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
+ 				},
+@@ -728,7 +728,7 @@ func (r *DataImportCronReconciler) updateContainerImageDesiredDigest(ctx context
+ 					Name:                     "image-container",
+ 					Image:                    containerImage,
+ 					ImagePullPolicy:          corev1.PullAlways,
+-					Command:                  []string{"/shared/server", "-h"},
++					Command:                  []string{"/shared/env-extractor", "-h"},
+ 					VolumeMounts:             []corev1.VolumeMount{{Name: "shared-volume", MountPath: "/shared"}},
+ 					TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
+ 				},
+diff --git a/pkg/controller/import-controller.go b/pkg/controller/import-controller.go
+index 5ae0684d..21e8cdae 100644
+--- a/pkg/controller/import-controller.go
++++ b/pkg/controller/import-controller.go
+@@ -81,13 +81,13 @@ type importPodEnvVar struct {
+ 	secretName                string
+ 	source                    string
+ 	contentType               string
++	imageRootDir              string
++	envFile                   string
+ 	imageSize                 string
+ 	certConfigMap             string
+ 	diskID                    string
+ 	uuid                      string
+ 	pullMethod                string
+-	readyFile                 string
+-	doneFile                  string
+ 	backingFile               string
+ 	thumbprint                string
+ 	filesystemOverhead        string
+@@ -1103,23 +1103,16 @@ func makeImporterContainerSpec(args *importerPodArgs) []corev1.Container {
+ 		containers[0].VolumeMounts = cc.AddImportVolumeMounts()
+ 	}
+ 	if isRegistryNodeImport(args) {
+-		containers = append(containers, corev1.Container{
+-			Name:            "server",
+-			Image:           args.importImage,
+-			ImagePullPolicy: corev1.PullPolicy(args.pullPolicy),
+-			Command:         []string{"/shared/server", "-p", "8100", "-image-dir", "/disk", "-ready-file", "/shared/ready", "-done-file", "/shared/done"},
+-			VolumeMounts: []corev1.VolumeMount{
+-				{
+-					MountPath: "/shared",
+-					Name:      "shared-volume",
+-				},
++		containers[0].VolumeMounts = append(containers[0].VolumeMounts,
++			corev1.VolumeMount{
++				MountPath: "/image",
++				Name:      "image-volume",
+ 			},
+-			TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
+-		})
+-		containers[0].VolumeMounts = append(containers[0].VolumeMounts, corev1.VolumeMount{
+-			MountPath: "/shared",
+-			Name:      "shared-volume",
+-		})
++			corev1.VolumeMount{
++				MountPath: "/shared",
++				Name:      "shared-volume",
++			},
++		)
+ 	}
+ 	if args.scratchPvcName != nil {
+ 		containers[0].VolumeMounts = append(containers[0].VolumeMounts, corev1.VolumeMount{
+@@ -1184,12 +1177,23 @@ func makeImporterVolumeSpec(args *importerPodArgs) []corev1.Volume {
+ 		},
+ 	}
+ 	if isRegistryNodeImport(args) {
+-		volumes = append(volumes, corev1.Volume{
+-			Name: "shared-volume",
+-			VolumeSource: corev1.VolumeSource{
+-				EmptyDir: &corev1.EmptyDirVolumeSource{},
++		volumes = append(volumes,
++			corev1.Volume{
++				Name: "image-volume",
++				VolumeSource: corev1.VolumeSource{
++					Image: &corev1.ImageVolumeSource{
++						Reference:  args.importImage,
++						PullPolicy: corev1.PullPolicy(args.pullPolicy),
++					},
++				},
+ 			},
+-		})
++			corev1.Volume{
++				Name: "shared-volume",
++				VolumeSource: corev1.VolumeSource{
++					EmptyDir: &corev1.EmptyDirVolumeSource{},
++				},
++			},
++		)
+ 	}
+ 	if args.scratchPvcName != nil {
+ 		volumes = append(volumes, corev1.Volume{
+@@ -1247,19 +1251,34 @@ func makeImporterVolumeSpec(args *importerPodArgs) []corev1.Volume {
+ func makeImporterInitContainersSpec(args *importerPodArgs) []corev1.Container {
+ 	var initContainers []corev1.Container
+ 	if isRegistryNodeImport(args) {
+-		initContainers = append(initContainers, corev1.Container{
+-			Name:            "init",
+-			Image:           args.image,
+-			ImagePullPolicy: corev1.PullPolicy(args.pullPolicy),
+-			Command:         []string{"sh", "-c", "cp /usr/bin/cdi-containerimage-server /shared/server"},
+-			VolumeMounts: []corev1.VolumeMount{
+-				{
+-					MountPath: "/shared",
+-					Name:      "shared-volume",
++		initContainers = append(initContainers,
++			corev1.Container{
++				Name:            "init",
++				Image:           args.image,
++				ImagePullPolicy: corev1.PullPolicy(args.pullPolicy),
++				Command:         []string{"sh", "-c", "cp /usr/bin/cdi-env-extractor /shared/env-extractor"},
++				VolumeMounts: []corev1.VolumeMount{
++					{
++						MountPath: "/shared",
++						Name:      "shared-volume",
++					},
+ 				},
++				TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
+ 			},
+-			TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
+-		})
++			corev1.Container{
++				Name:            "env-extractor",
++				Image:           args.importImage,
++				ImagePullPolicy: corev1.PullPolicy(args.pullPolicy),
++				Command:         []string{"/shared/env-extractor", "-env-file", "/shared/env"},
++				VolumeMounts: []corev1.VolumeMount{
++					{
++						MountPath: "/shared",
++						Name:      "shared-volume",
++					},
++				},
++				TerminationMessagePolicy: corev1.TerminationMessageFallbackToLogsOnError,
++			},
++		)
+ 	}
+ 	if args.vddkImageName != nil && *args.vddkImageName != args.image {
+ 		initContainers = append(initContainers, corev1.Container{
+@@ -1295,11 +1314,9 @@ func getOwnerUID(args *importerPodArgs) types.UID {
+ }
+ 
+ func setRegistryNodeImportEnvVars(args *importerPodArgs) {
+-	args.podEnvVar.source = cc.SourceHTTP
+-	args.podEnvVar.ep = "http://localhost:8100/disk.img"
+ 	args.podEnvVar.pullMethod = string(cdiv1.RegistryPullNode)
+-	args.podEnvVar.readyFile = "/shared/ready"
+-	args.podEnvVar.doneFile = "/shared/done"
++	args.podEnvVar.imageRootDir = "/image"
++	args.podEnvVar.envFile = "/shared/env"
+ }
+ 
+ func setRegistryNodeImportNodeSelector(args *importerPodArgs) {
+@@ -1377,12 +1394,12 @@ func makeImportEnv(podEnvVar *importPodEnvVar, uid types.UID) []corev1.EnvVar {
+ 			Value: podEnvVar.pullMethod,
+ 		},
+ 		{
+-			Name:  common.ImporterReadyFile,
+-			Value: podEnvVar.readyFile,
++			Name:  common.ImporterImageRootDir,
++			Value: podEnvVar.imageRootDir,
+ 		},
+ 		{
+-			Name:  common.ImporterDoneFile,
+-			Value: podEnvVar.doneFile,
++			Name:  common.ImporterEnvFile,
++			Value: podEnvVar.envFile,
+ 		},
+ 		{
+ 			Name:  common.ImporterBackingFile,
+diff --git a/pkg/controller/import-controller_test.go b/pkg/controller/import-controller_test.go
+index d6cdba99..1a2a193f 100644
+--- a/pkg/controller/import-controller_test.go
++++ b/pkg/controller/import-controller_test.go
+@@ -1253,9 +1253,11 @@ var _ = Describe("Create Importer Pod", func() {
+ 		pod := &corev1.Pod{}
+ 		err = reconciler.client.Get(context.TODO(), types.NamespacedName{Name: podName, Namespace: "default"}, pod)
+ 		Expect(err).ToNot(HaveOccurred())
+-		Expect(pod.Spec.Containers).To(HaveLen(2))
+-		Expect(pod.Spec.Containers[1].TerminationMessagePolicy).To(Equal(corev1.TerminationMessageFallbackToLogsOnError))
++		Expect(pod.Spec.InitContainers).To(HaveLen(2))
++		Expect(pod.Spec.Containers).To(HaveLen(1))
++		Expect(pod.Spec.Containers[0].TerminationMessagePolicy).To(Equal(corev1.TerminationMessageFallbackToLogsOnError))
+ 		Expect(pod.Spec.InitContainers[0].TerminationMessagePolicy).To(Equal(corev1.TerminationMessageFallbackToLogsOnError))
++		Expect(pod.Spec.InitContainers[1].TerminationMessagePolicy).To(Equal(corev1.TerminationMessageFallbackToLogsOnError))
+ 	})
+ })
+ 
+@@ -1275,8 +1277,8 @@ var _ = Describe("Import test env", func() {
+ 			certConfigMap:             "",
+ 			diskID:                    "",
+ 			uuid:                      "",
+-			readyFile:                 "",
+-			doneFile:                  "",
++			imageRootDir:              "",
++			envFile:                   "",
+ 			backingFile:               "",
+ 			thumbprint:                "",
+ 			filesystemOverhead:        "0.06",
+@@ -1551,12 +1553,12 @@ func createImportTestEnv(podEnvVar *importPodEnvVar, uid string) []corev1.EnvVar
+ 			Value: podEnvVar.pullMethod,
+ 		},
+ 		{
+-			Name:  common.ImporterReadyFile,
+-			Value: podEnvVar.readyFile,
++			Name:  common.ImporterImageRootDir,
++			Value: podEnvVar.imageRootDir,
+ 		},
+ 		{
+-			Name:  common.ImporterDoneFile,
+-			Value: podEnvVar.doneFile,
++			Name:  common.ImporterEnvFile,
++			Value: podEnvVar.envFile,
+ 		},
+ 		{
+ 			Name:  common.ImporterBackingFile,
+diff --git a/pkg/controller/util.go b/pkg/controller/util.go
+index d9a5a6ba..6c5407fe 100644
+--- a/pkg/controller/util.go
++++ b/pkg/controller/util.go
+@@ -21,6 +21,7 @@ import (
+ 	"crypto/rsa"
+ 	"encoding/json"
+ 	"fmt"
++	"slices"
+ 	"strconv"
+ 	"strings"
+ 
+@@ -44,6 +45,9 @@ import (
+ 	"kubevirt.io/containerized-data-importer/pkg/util/cert"
+ )
+ 
++// imagePullFailureReasons is a slice that contains all of the waiting reasons that indicate that the importer pod has failed to import an image
++var imagePullFailureReasons = []string{"ImagePullBackOff", "ErrImagePull", "InvalidImageName"}
++
+ const (
+ 	// CertVolName is the name of the volume containing certs
+ 	CertVolName = "cdi-cert-vol"
+@@ -331,15 +335,16 @@ func setAnnotationsFromPodWithPrefix(anno map[string]string, pod *corev1.Pod, te
+ 
+ 	anno[cc.AnnRunningCondition] = "false"
+ 
+-	for _, status := range pod.Status.ContainerStatuses {
+-		if status.Started != nil && !(*status.Started) && status.State.Waiting != nil {
+-			switch status.State.Waiting.Reason {
+-			case "ImagePullBackOff", "ErrImagePull", "InvalidImageName":
+-				anno[prefix+".message"] = fmt.Sprintf("%s: %s", common.ImagePullFailureText, status.Image)
+-				anno[prefix+".reason"] = ImagePullFailedReason
+-				return
+-			}
++	for _, status := range slices.Concat(pod.Status.ContainerStatuses, pod.Status.InitContainerStatuses) {
++		if status.Started == nil || *status.Started || status.State.Waiting == nil {
++			continue
++		}
++		if !slices.Contains(imagePullFailureReasons, status.State.Waiting.Reason) {
++			continue
+ 		}
++		anno[prefix+".message"] = fmt.Sprintf("%s: %s", common.ImagePullFailureText, status.Image)
++		anno[prefix+".reason"] = ImagePullFailedReason
++		return
+ 	}
+ 
+ 	containerState := pod.Status.ContainerStatuses[0].State
+diff --git a/pkg/importer/http-datasource.go b/pkg/importer/http-datasource.go
+index dc4c2b99..b0720a8e 100644
+--- a/pkg/importer/http-datasource.go
++++ b/pkg/importer/http-datasource.go
+@@ -20,7 +20,6 @@ import (
+ 	"context"
+ 	"crypto/tls"
+ 	"crypto/x509"
+-	"encoding/json"
+ 	"fmt"
+ 	"io"
+ 	"io/fs"
+@@ -59,7 +58,6 @@ const (
+ // 1b. Info -> TransferArchive if the content type is archive.
+ // 1c. Info -> ValidatePreScratch if image size validation using nbdkit prior to Transfer is possible.
+ // 1d. Info -> Transfer in all other cases.
+-// 1e. Info -> Convert when ImporterPullMethod is RegistryPullNode (node pull): data is fetched via nbdkit/qemu-img only; Transfer/TransferFile are never called, so HTTP checksum validation is not supported in this path.
+ // 2.  ValidatePreScratch -> TransferScratch.
+ // 3a. Transfer -> Convert if content type is kubevirt
+ // 3b. Transfer -> Complete if content type is archive (Transfer is called with the target instead of the scratch space). Non block PVCs only.
+@@ -152,15 +150,6 @@ func (hs *HTTPDataSource) Info() (ProcessingPhase, error) {
+ 	if hs.contentType == cdiv1.DataVolumeArchive {
+ 		return ProcessingPhaseTransferDataDir, nil
+ 	}
+-	// RegistryPullNode (node pull) fast-path: data is streamed via nbdkit to qemu-img for conversion
+-	// without going through Transfer/TransferFile. Checksum validation is not performed in this path;
+-	// when checksum is specified, it is ignored for node-pull imports. See documentation for limitations.
+-	if pullMethod, _ := util.ParseEnvVar(common.ImporterPullMethod, false); pullMethod == string(cdiv1.RegistryPullNode) {
+-		if err := hs.startNbdKit(); err != nil {
+-			return ProcessingPhaseError, err
+-		}
+-		return ProcessingPhaseConvert, nil
+-	}
+ 	if err := hs.startNbdKit(); err == nil && !hs.brokenForQemuImg {
+ 		// Validate that target volume size is sufficient early.
+ 		return ProcessingPhaseValidatePreScratch, nil
+@@ -241,19 +230,7 @@ func (hs *HTTPDataSource) GetURL() *url.URL {
+ 
+ // GetTerminationMessage returns data to be serialized and used as the termination message of the importer.
+ func (hs *HTTPDataSource) GetTerminationMessage() *common.TerminationMessage {
+-	if pullMethod, _ := util.ParseEnvVar(common.ImporterPullMethod, false); pullMethod != string(cdiv1.RegistryPullNode) {
+-		return nil
+-	}
+-
+-	info, err := getServerInfo(hs.ctx, fmt.Sprintf("%s://%s/info", hs.endpoint.Scheme, hs.endpoint.Host))
+-	if err != nil {
+-		klog.Errorf("%+v", err)
+-		return nil
+-	}
+-
+-	return &common.TerminationMessage{
+-		Labels: envsToLabels(info.Env),
+-	}
++	return nil
+ }
+ 
+ // Close all readers.
+@@ -574,36 +551,6 @@ func getExtraHeadersFromSecrets() ([]string, error) {
+ 	return secretExtraHeaders, err
+ }
+ 
+-func getServerInfo(ctx context.Context, infoURL string) (*common.ServerInfo, error) {
+-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, infoURL, nil)
+-	if err != nil {
+-		return nil, errors.Wrap(err, "failed to construct request for containerimage-server info")
+-	}
+-
+-	client := &http.Client{}
+-	resp, err := client.Do(req)
+-	if err != nil {
+-		return nil, errors.Wrap(err, "failed request containerimage-server info")
+-	}
+-	defer resp.Body.Close()
+-
+-	if resp.StatusCode != http.StatusOK {
+-		return nil, fmt.Errorf("failed request containerimage-server info: expected status code 200, got %d", resp.StatusCode)
+-	}
+-
+-	body, err := io.ReadAll(resp.Body)
+-	if err != nil {
+-		return nil, errors.Wrap(err, "failed to read body of containerimage-server info request")
+-	}
+-
+-	info := &common.ServerInfo{}
+-	if err := json.Unmarshal(body, info); err != nil {
+-		return nil, errors.Wrap(err, "failed to unmarshal body of containerimage-server info request")
+-	}
+-
+-	return info, nil
+-}
+-
+ func (hs *HTTPDataSource) startNbdKit() error {
+ 	hs.url, _ = url.Parse(fmt.Sprintf("nbd+unix:///?socket=%s", nbdkitSocket))
+ 	if err := hs.n.StartNbdkit(hs.endpoint.String()); err != nil {
+diff --git a/pkg/importer/http-datasource_test.go b/pkg/importer/http-datasource_test.go
+index ac183d61..50c9825f 100644
+--- a/pkg/importer/http-datasource_test.go
++++ b/pkg/importer/http-datasource_test.go
+@@ -5,7 +5,6 @@ import (
+ 	"crypto/sha256"
+ 	"crypto/x509"
+ 	"encoding/hex"
+-	"encoding/json"
+ 	"fmt"
+ 	"io"
+ 	"net/http"
+@@ -51,7 +50,7 @@ var _ = Describe("Http data source", func() {
+ 	BeforeEach(func() {
+ 		createNbdkitCurl = image.NewMockNbdkitCurl
+ 		By("[BeforeEach] Creating test server")
+-		ts = createTestServer(imageDir, nil)
++		ts = createTestServer(imageDir)
+ 		dp = nil
+ 		tmpDir, err = os.MkdirTemp("", "scratch")
+ 		Expect(err).NotTo(HaveOccurred())
+@@ -347,7 +346,7 @@ var _ = Describe("Http data source", func() {
+ 		})
+ 	})
+ 
+-	It("GetTerminationMessage should return nil when pullMethod is not node", func() {
++	It("GetTerminationMessage should return nil", func() {
+ 		Expect(os.Setenv(common.ImporterPullMethod, string(cdiv1.RegistryPullPod))).To(Succeed())
+ 		DeferCleanup(func() {
+ 			Expect(os.Unsetenv(common.ImporterPullMethod)).To(Succeed())
+@@ -360,45 +359,6 @@ var _ = Describe("Http data source", func() {
+ 		Expect(termMsg).To(BeNil())
+ 	})
+ 
+-	DescribeTable("GetTerminationMessage should handle empty Env returned by http server", func(emptyEnv []string) {
+-		Expect(os.Setenv(common.ImporterPullMethod, string(cdiv1.RegistryPullNode))).To(Succeed())
+-		DeferCleanup(func() {
+-			Expect(os.Unsetenv(common.ImporterPullMethod)).To(Succeed())
+-		})
+-
+-		ts2 := createTestServer(imageDir, emptyEnv)
+-
+-		dp, err = NewHTTPDataSource(ts2.URL+"/"+tinyCoreGz, "", "", "", cdiv1.DataVolumeKubeVirt, "", false)
+-		Expect(err).NotTo(HaveOccurred())
+-
+-		termMsg := dp.GetTerminationMessage()
+-		Expect(termMsg.Labels).To(BeEmpty())
+-		Expect(termMsg.String()).To(Equal("{}"))
+-	},
+-		Entry("empty slice", []string{}),
+-		Entry("nil slice", nil),
+-	)
+-
+-	It("GetTerminationMessage should contain labels collected from the containerimage-server when pullMethod is node", func() {
+-		Expect(os.Setenv(common.ImporterPullMethod, string(cdiv1.RegistryPullNode))).To(Succeed())
+-		DeferCleanup(func() {
+-			Expect(os.Unsetenv(common.ImporterPullMethod)).To(Succeed())
+-		})
+-
+-		ts2 := createTestServer(imageDir, []string{
+-			"INSTANCETYPE_KUBEVIRT_IO_DEFAULT_INSTANCETYPE=u1.small",
+-			"INSTANCETYPE_KUBEVIRT_IO_DEFAULT_PREFERENCE=fedora",
+-		})
+-
+-		dp, err = NewHTTPDataSource(ts2.URL+"/"+tinyCoreGz, "", "", "", cdiv1.DataVolumeKubeVirt, "", false)
+-		Expect(err).NotTo(HaveOccurred())
+-
+-		termMsg := dp.GetTerminationMessage()
+-		Expect(termMsg).ToNot(BeNil())
+-		Expect(termMsg.Labels).To(HaveLen(2))
+-		Expect(termMsg.Labels).To(HaveKeyWithValue("instancetype.kubevirt.io/default-instancetype", "u1.small"))
+-		Expect(termMsg.Labels).To(HaveKeyWithValue("instancetype.kubevirt.io/default-preference", "fedora"))
+-	})
+ })
+ 
+ var _ = Describe("Http client", func() {
+@@ -688,17 +648,8 @@ var _ = Describe("http pollprogress", func() {
+ 	})
+ })
+ 
+-func createTestServer(imageDir string, env []string) *httptest.Server {
++func createTestServer(imageDir string) *httptest.Server {
+ 	mux := http.NewServeMux()
+-	mux.HandleFunc("/info", func(w http.ResponseWriter, _ *http.Request) {
+-		defer GinkgoRecover()
+-		info := common.ServerInfo{
+-			Env: env,
+-		}
+-		w.Header().Set("Content-Type", "application/json")
+-		err := json.NewEncoder(w).Encode(info)
+-		Expect(err).NotTo(HaveOccurred())
+-	})
+ 	mux.Handle("/", http.FileServer(http.Dir(imageDir)))
+ 	return httptest.NewServer(mux)
+ }
+diff --git a/pkg/importer/imageio-datasource_test.go b/pkg/importer/imageio-datasource_test.go
+index 1b0bc22b..135e47bf 100644
+--- a/pkg/importer/imageio-datasource_test.go
++++ b/pkg/importer/imageio-datasource_test.go
+@@ -48,7 +48,7 @@ var _ = Describe("Imageio reader", func() {
+ 		newOvirtClientFunc = createMockOvirtClient
+ 		newTerminationChannel = createMockTerminationChannel
+ 		tempDir = createCert()
+-		ts = createTestServer(imageDir, nil)
++		ts = createTestServer(imageDir)
+ 		disk.SetTotalSize(1024)
+ 		disk.SetId(diskID)
+ 		it.SetPhase(ovirtsdk4.IMAGETRANSFERPHASE_TRANSFERRING)
+@@ -93,7 +93,7 @@ var _ = Describe("Imageio data source", func() {
+ 		newOvirtClientFunc = createMockOvirtClient
+ 		newTerminationChannel = createMockTerminationChannel
+ 		tempDir = createCert()
+-		ts = createTestServer(imageDir, nil)
++		ts = createTestServer(imageDir)
+ 		disk.SetTotalSize(1024)
+ 		disk.SetId(diskID)
+ 		it.SetPhase(ovirtsdk4.IMAGETRANSFERPHASE_TRANSFERRING)
+@@ -294,7 +294,7 @@ var _ = Describe("Imageio cancel", func() {
+ 		newOvirtClientFunc = createMockOvirtClient
+ 		newTerminationChannel = createMockTerminationChannel
+ 		tempDir = createCert()
+-		ts = createTestServer(imageDir, nil)
++		ts = createTestServer(imageDir)
+ 		disk.SetTotalSize(1024)
+ 		disk.SetId(diskID)
+ 		it.SetPhase(ovirtsdk4.IMAGETRANSFERPHASE_TRANSFERRING)
+@@ -434,7 +434,7 @@ var _ = Describe("imageio snapshots", func() {
+ 		newOvirtClientFunc = createMockOvirtClient
+ 		newTerminationChannel = createMockTerminationChannel
+ 		tempDir = createCert()
+-		ts = createTestServer(imageDir, nil)
++		ts = createTestServer(imageDir)
+ 		disk.SetTotalSize(diskSize)
+ 		disk.SetId(diskID)
+ 		it.SetPhase(ovirtsdk4.IMAGETRANSFERPHASE_TRANSFERRING)
+diff --git a/pkg/importer/registry-datasource.go b/pkg/importer/registry-datasource.go
+index efa65472..63b79fa9 100644
+--- a/pkg/importer/registry-datasource.go
++++ b/pkg/importer/registry-datasource.go
+@@ -27,6 +27,7 @@ import (
+ 
+ 	"k8s.io/klog/v2"
+ 
++	cdiv1 "kubevirt.io/containerized-data-importer-api/pkg/apis/core/v1beta1"
+ 	"kubevirt.io/containerized-data-importer/pkg/common"
+ )
+ 
+@@ -48,6 +49,9 @@ type RegistryDataSource struct {
+ 	certDir           string
+ 	insecureTLS       bool
+ 	imageDir          string
++	pullMethod        string
++	imageRootDir      string
++	envFile           string
+ 	//The discovered image file in scratch space.
+ 	url *url.URL
+ 	//The discovered image info from the registry.
+@@ -55,7 +59,7 @@ type RegistryDataSource struct {
+ }
+ 
+ // NewRegistryDataSource creates a new instance of the Registry Data Source.
+-func NewRegistryDataSource(endpoint, accessKey, secKey, imageArchitecture, certDir string, insecureTLS bool) *RegistryDataSource {
++func NewRegistryDataSource(endpoint, accessKey, secKey, imageArchitecture, certDir, pullMethod, imageRootDir, envFile string, insecureTLS bool) *RegistryDataSource {
+ 	allCertDir, err := CreateCertificateDir(certDir)
+ 	if err != nil {
+ 		klog.Infof("Error creating allCertDir %v", err)
+@@ -73,6 +77,9 @@ func NewRegistryDataSource(endpoint, accessKey, secKey, imageArchitecture, certD
+ 		secKey:            secKey,
+ 		imageArchitecture: imageArchitecture,
+ 		certDir:           allCertDir,
++		pullMethod:        pullMethod,
++		imageRootDir:      imageRootDir,
++		envFile:           envFile,
+ 		insecureTLS:       insecureTLS,
+ 	}
+ }
+@@ -84,37 +91,65 @@ func (rd *RegistryDataSource) Info() (ProcessingPhase, error) {
+ 
+ // Transfer is called to transfer the data from the source registry to a temporary location.
+ func (rd *RegistryDataSource) Transfer(path string, preallocation bool) (ProcessingPhase, error) {
++	if rd.pullMethod == string(cdiv1.RegistryPullNode) {
++		return rd.useNodePulledImage()
++	}
++	return rd.copyImageToScratch(path, preallocation)
++}
++
++func (rd *RegistryDataSource) useNodePulledImage() (ProcessingPhase, error) {
++	if rd.imageRootDir == "" {
++		return ProcessingPhaseError, errors.New("ImporterImageRootDir environment variable is empty")
++	}
++	if isBootcImage(rd.imageRootDir) {
++		klog.Errorf("bootc image detected: this image contains an ostree-based bootable OS and cannot be imported as a regular container disk; bootc-to-disk conversion is not yet implemented")
++		return ProcessingPhaseError, errors.New("bootc image detected: bootc-to-disk conversion is not yet implemented")
++	}
++	rd.imageDir = filepath.Join(rd.imageRootDir, containerDiskImageDir)
++	return rd.locateImage()
++}
++
++func (rd *RegistryDataSource) copyImageToScratch(path string, preallocation bool) (ProcessingPhase, error) {
+ 	rd.imageDir = filepath.Join(path, containerDiskImageDir)
+ 	if err := CleanAll(rd.imageDir); err != nil {
+ 		return ProcessingPhaseError, err
+ 	}
+-
+ 	size, err := GetAvailableSpace(path)
+ 	if err != nil {
+ 		return ProcessingPhaseError, err
+ 	}
+ 	if size <= int64(0) {
+-		//Path provided is invalid.
++		// Path provided is invalid.
+ 		return ProcessingPhaseError, ErrInvalidPath
+ 	}
+-
+ 	klog.V(1).Infof("Copying registry image to scratch space.")
+ 	rd.info, err = CopyRegistryImage(rd.endpoint, path, containerDiskImageDir, rd.accessKey, rd.secKey, rd.imageArchitecture, rd.certDir, rd.insecureTLS, preallocation)
+ 	if err != nil {
+ 		return ProcessingPhaseError, errors.Wrapf(err, "Failed to read registry image")
+ 	}
++	return rd.locateImage()
++}
+ 
++func (rd *RegistryDataSource) locateImage() (ProcessingPhase, error) {
+ 	imageFile, err := getImageFileName(rd.imageDir)
+ 	if err != nil {
+ 		return ProcessingPhaseError, errors.Wrapf(err, "Cannot locate image file")
+ 	}
+-
+ 	// imageFile and rd.imageDir are both valid, thus the Join will be valid, and the parse will work, no need to check for parse errors
+ 	rd.url, _ = url.Parse(filepath.Join(rd.imageDir, imageFile))
+ 	klog.V(3).Infof("Successfully found file. VM disk image filename is %s", rd.url.String())
+ 	return ProcessingPhaseConvert, nil
+ }
+ 
++func isBootcImage(basePath string) bool {
++	for _, dir := range []string{"/sysroot", "/ostree"} {
++		if fi, err := os.Stat(filepath.Join(basePath, dir)); err == nil && fi.IsDir() {
++			return true
++		}
++	}
++	return false
++}
++
+ // TransferFile is called to transfer the data from the source to the passed in file.
+ func (rd *RegistryDataSource) TransferFile(fileName string, preallocation bool) (ProcessingPhase, error) {
+ 	return ProcessingPhaseError, errors.New("Transferfile should not be called")
+@@ -127,6 +162,22 @@ func (rd *RegistryDataSource) GetURL() *url.URL {
+ 
+ // GetTerminationMessage returns data to be serialized and used as the termination message of the importer.
+ func (rd *RegistryDataSource) GetTerminationMessage() *common.TerminationMessage {
++	if rd.pullMethod == string(cdiv1.RegistryPullNode) {
++		if rd.envFile == "" {
++			klog.Errorf("ImporterEnvFile environment variable is empty")
++			return nil
++		}
++		data, err := os.ReadFile(rd.envFile)
++		if err != nil {
++			klog.Errorf("Failed to read env file: %v", err)
++			return nil
++		}
++		klog.V(1).Infof("Found env file: %s", rd.envFile)
++		envString := strings.Split(strings.TrimSpace(string(data)), "\n")
++		return &common.TerminationMessage{
++			Labels: envsToLabels(envString),
++		}
++	}
+ 	if rd.info == nil {
+ 		return nil
+ 	}
+diff --git a/pkg/importer/registry-datasource_test.go b/pkg/importer/registry-datasource_test.go
+index b97bedf7..fa99dab2 100644
+--- a/pkg/importer/registry-datasource_test.go
++++ b/pkg/importer/registry-datasource_test.go
+@@ -9,6 +9,8 @@ import (
+ 	. "github.com/onsi/gomega"
+ 
+ 	"github.com/containers/image/v5/types"
++
++	cdiv1 "kubevirt.io/containerized-data-importer-api/pkg/apis/core/v1beta1"
+ )
+ 
+ var (
+@@ -36,17 +38,17 @@ var _ = Describe("Registry data source", func() {
+ 	})
+ 
+ 	It("should return transfer after info is called", func() {
+-		ds = NewRegistryDataSource("", "", "", "", "", true)
++		ds = NewRegistryDataSource("", "", "", "", "", "", "", "", true)
+ 		result, err := ds.Info()
+ 		Expect(err).NotTo(HaveOccurred())
+ 		Expect(ProcessingPhaseTransferScratch).To(Equal(result))
+ 	})
+ 
+-	DescribeTable("Transfer should ", func(ep, accKey, secKey, certDir, scratchPath string, insecureRegistry bool, wantErr bool) {
++	DescribeTable("pod pull Transfer should", func(ep, accKey, secKey, certDir, scratchPath string, insecureRegistry bool, wantErr bool) {
+ 		if scratchPath == "" {
+ 			scratchPath = tmpDir
+ 		}
+-		ds = NewRegistryDataSource(ep, accKey, secKey, "", certDir, insecureRegistry)
++		ds = NewRegistryDataSource(ep, accKey, secKey, "", certDir, "", "", "", insecureRegistry)
+ 
+ 		// Need to pass in a real path if we don't want scratch space needed error.
+ 		result, err := ds.Transfer(scratchPath, false)
+@@ -65,27 +67,76 @@ var _ = Describe("Registry data source", func() {
+ 		Entry("return Error on valid scratch space, but CopyImage failed", "invalid", "", "", "", "", true, true),
+ 	)
+ 
++	It("node pull Transfer should successfully return Convert when given valid args", func() {
++		diskDir := filepath.Join(tmpDir, containerDiskImageDir)
++		Expect(os.Mkdir(diskDir, 0755)).To(Succeed())
++		Expect(os.WriteFile(filepath.Join(diskDir, "disk.img"), []byte("image"), 0600)).To(Succeed())
++		ds = NewRegistryDataSource("", "", "", "", "", string(cdiv1.RegistryPullNode), tmpDir, "", true)
++		result, err := ds.Transfer(tmpDir, false)
++		Expect(err).NotTo(HaveOccurred())
++		Expect(ProcessingPhaseConvert).To(Equal(result))
++		Expect(filepath.Join(tmpDir, containerDiskImageDir)).To(Equal(ds.imageDir))
++	})
++
+ 	It("TransferFile should not be called", func() {
+-		ds = NewRegistryDataSource("", "", "", "", "", true)
++		ds = NewRegistryDataSource("", "", "", "", "", "", "", "", true)
+ 		result, err := ds.TransferFile("file", false)
+ 		Expect(err).To(HaveOccurred())
+ 		Expect(ProcessingPhaseError).To(Equal(result))
+ 	})
+ 
+-	It("GetTerminationMessage should contain labels collected from the image", func() {
+-		ds = NewRegistryDataSource("", "", "", "", "", true)
+-		ds.info = &types.ImageInspectInfo{
+-			Env: []string{
+-				"INSTANCETYPE_KUBEVIRT_IO_DEFAULT_INSTANCETYPE=u1.small",
+-				"INSTANCETYPE_KUBEVIRT_IO_DEFAULT_PREFERENCE=fedora",
+-			},
++	DescribeTable("GetTerminationMessage should contain labels collected from the image", func(pullMethod string) {
++		ds = NewRegistryDataSource("", "", "", "", "", pullMethod, "", "", true)
++		envVariables := []string{
++			"INSTANCETYPE_KUBEVIRT_IO_DEFAULT_INSTANCETYPE=u1.small",
++			"INSTANCETYPE_KUBEVIRT_IO_DEFAULT_PREFERENCE=fedora",
++		}
++		if pullMethod == string(cdiv1.RegistryPullNode) {
++			envFile := filepath.Join(tmpDir, "env-file")
++			envString := strings.Join(envVariables, "\n")
++			err := os.WriteFile(envFile, []byte(envString), 0600)
++			Expect(err).NotTo(HaveOccurred())
++			ds.envFile = envFile
++		} else {
++			ds.info = &types.ImageInspectInfo{
++				Env: envVariables,
++			}
+ 		}
+-
+ 		termMesg := ds.GetTerminationMessage()
+ 		Expect(termMesg).ToNot(BeNil())
+ 		Expect(termMesg.Labels).To(HaveLen(2))
+ 		Expect(termMesg.Labels).To(HaveKeyWithValue("instancetype.kubevirt.io/default-instancetype", "u1.small"))
+ 		Expect(termMesg.Labels).To(HaveKeyWithValue("instancetype.kubevirt.io/default-preference", "fedora"))
++	},
++		Entry("when pull method = pod", string(cdiv1.RegistryPullPod)),
++		Entry("when pull method = node", string(cdiv1.RegistryPullNode)),
++	)
++
++	DescribeTable("Transfer should return error for bootc image when pull method = node and", func(dirName string) {
++		err := os.Mkdir(filepath.Join(tmpDir, dirName), 0755)
++		Expect(err).NotTo(HaveOccurred())
++		ds = NewRegistryDataSource("", "", "", "", "", string(cdiv1.RegistryPullNode), tmpDir, "", true)
++		result, err := ds.Transfer(tmpDir, false)
++		Expect(err).To(HaveOccurred())
++		Expect(err.Error()).To(ContainSubstring("bootc image detected"))
++		Expect(ProcessingPhaseError).To(Equal(result))
++	},
++		Entry("and ostree folder exists in ImageRootDir", "ostree"),
++		Entry("and sysroot folder exists in ImageRootDir", "sysroot"),
++	)
++
++	It("Transfer should return error when imageRootDir is empty", func() {
++		ds = NewRegistryDataSource("", "", "", "", "", string(cdiv1.RegistryPullNode), "", "", true)
++		result, err := ds.Transfer(tmpDir, false)
++		Expect(err).To(HaveOccurred())
++		Expect(err.Error()).To(ContainSubstring("ImporterImageRootDir environment variable is empty"))
++		Expect(ProcessingPhaseError).To(Equal(result))
++	})
++
++	It("GetTerminationMessage should return nil when ImporterEnvFile is empty", func() {
++		ds = NewRegistryDataSource("", "", "", "", "", string(cdiv1.RegistryPullNode), "", "", true)
++		termMesg := ds.GetTerminationMessage()
++		Expect(termMesg).To(BeNil())
+ 	})
+ 
+ 	It("getImageFileName should return an error with non-existing image directory", func() {
+diff --git a/pkg/operator/controller/controller_test.go b/pkg/operator/controller/controller_test.go
+index e4a0e3ad..c894b2ca 100644
+--- a/pkg/operator/controller/controller_test.go
++++ b/pkg/operator/controller/controller_test.go
+@@ -279,6 +279,7 @@ var _ = Describe("Controller", func() {
+ 					secv1.FSTypeSecret,
+ 					secv1.FSTypeCSI,
+ 					secv1.FSTypeEphemeral,
++					secv1.FSTypeImage,
+ 				))
+ 				Expect(scc.AllowPrivilegeEscalation).To(HaveValue(BeFalse()))
+ 				validateEvents(args.reconciler, createReadyEventValidationMap())
+diff --git a/pkg/operator/controller/scc.go b/pkg/operator/controller/scc.go
+index 965a9cb5..8adf2ce5 100644
+--- a/pkg/operator/controller/scc.go
++++ b/pkg/operator/controller/scc.go
+@@ -69,6 +69,7 @@ func setSCC(scc *secv1.SecurityContextConstraints) {
+ 		secv1.FSTypeSecret,
+ 		secv1.FSTypeCSI,
+ 		secv1.FSTypeEphemeral,
++		secv1.FSTypeImage,
+ 	}
+ 	allowPrivilegeEscalation := false
+ 	scc.AllowPrivilegeEscalation = &allowPrivilegeEscalation
+diff --git a/tools/cdi-containerimage-server/main.go b/tools/cdi-containerimage-server/main.go
+deleted file mode 100644
+index 8dee0d2a..00000000
+--- a/tools/cdi-containerimage-server/main.go
++++ /dev/null
+@@ -1,99 +0,0 @@
+-package main
+-
+-import (
+-	"context"
+-	"encoding/json"
+-	"flag"
+-	"fmt"
+-	"log"
+-	"net"
+-	"net/http"
+-	"os"
+-	"path/filepath"
+-	"time"
+-
+-	"github.com/pkg/errors"
+-
+-	"kubevirt.io/containerized-data-importer/pkg/common"
+-)
+-
+-func printFiles(dir string) error {
+-	return filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
+-		fmt.Println(path)
+-		return nil
+-	})
+-}
+-
+-func getImageFilename(dir string) (string, error) {
+-	entries, err := os.ReadDir(dir)
+-	if err != nil {
+-		return "", err
+-	}
+-	if len(entries) != 1 || entries[0].IsDir() {
+-		return "", errors.Errorf("Invalid container image")
+-	}
+-	return entries[0].Name(), nil
+-}
+-
+-func main() {
+-	port := flag.Int("p", 8100, "server port")
+-	directory := flag.String("image-dir", ".", "directory to serve")
+-	readyFile := flag.String("ready-file", "/shared/ready", "file to create when ready for connections")
+-	doneFile := flag.String("done-file", "/shared/done", "file created when the client is done")
+-	flag.Parse()
+-
+-	if err := printFiles(*directory); err != nil {
+-		log.Fatalf("Failed walking the directory %s: %v", *directory, err)
+-	}
+-	imageFilename, err := getImageFilename(*directory)
+-	if err != nil {
+-		log.Fatalf("Failed get image filename in %s: %v", *directory, err)
+-	}
+-
+-	mux := http.NewServeMux()
+-	mux.HandleFunc("/info", func(w http.ResponseWriter, _ *http.Request) {
+-		info := common.ServerInfo{
+-			Env: os.Environ(),
+-		}
+-		w.Header().Set("Content-Type", "application/json")
+-		err := json.NewEncoder(w).Encode(info)
+-		if err != nil {
+-			http.Error(w, err.Error(), http.StatusInternalServerError)
+-		}
+-	})
+-	mux.Handle("/", http.FileServer(http.Dir(*directory)))
+-	server := &http.Server{
+-		Handler:           mux,
+-		ReadHeaderTimeout: 10 * time.Second,
+-	}
+-	addr := fmt.Sprintf("localhost:%d", *port)
+-	listener, err := net.Listen("tcp", addr)
+-	if err != nil {
+-		log.Fatalf("Failed listening on %s err: %v", addr, err)
+-	}
+-
+-	if err := os.WriteFile(*readyFile, []byte(imageFilename), 0600); err != nil {
+-		log.Fatalf("Failed creating \"ready\" file: %v", err)
+-	}
+-	defer os.Remove(*readyFile)
+-
+-	go func() {
+-		log.Printf("Serving %s on HTTP port: %d\n", *directory, *port)
+-		if err := server.Serve(listener); err != nil && err != http.ErrServerClosed {
+-			log.Fatalf("Serve failed: %v", err)
+-		}
+-	}()
+-
+-	for {
+-		if _, err := os.Stat(*doneFile); err == nil {
+-			break
+-		}
+-		time.Sleep(time.Second)
+-	}
+-
+-	os.Remove(*doneFile)
+-	if err := server.Shutdown(context.TODO()); err != nil {
+-		log.Printf("Shutdown failed: %v\n", err)
+-	}
+-	log.Println("Importer has completed")
+-}
+diff --git a/tools/cdi-containerimage-server/BUILD.bazel b/tools/cdi-env-extractor/BUILD.bazel
+similarity index 64%
+rename from tools/cdi-containerimage-server/BUILD.bazel
+rename to tools/cdi-env-extractor/BUILD.bazel
+index 5afec38a..b7265d46 100644
+--- a/tools/cdi-containerimage-server/BUILD.bazel
++++ b/tools/cdi-env-extractor/BUILD.bazel
+@@ -4,24 +4,21 @@ load("@rules_pkg//:pkg.bzl", "pkg_tar")
+ go_library(
+     name = "go_default_library",
+     srcs = ["main.go"],
+-    importpath = "kubevirt.io/containerized-data-importer/tools/cdi-containerimage-server",
++    importpath = "kubevirt.io/containerized-data-importer/tools/cdi-env-extractor",
+     visibility = ["//visibility:private"],
+-    deps = [
+-        "//pkg/common:go_default_library",
+-        "//vendor/github.com/pkg/errors:go_default_library",
+-    ],
+ )
+ 
+ go_binary(
+-    name = "cdi-containerimage-server",
++    name = "cdi-env-extractor",
+     embed = [":go_default_library"],
++    # static binary required for this to be able to run in a minimal container without glibc
+     pure = "on",
+     visibility = ["//visibility:public"],
+ )
+ 
+ pkg_tar(
+-    name = "cdi-containerimage-server-bin",
+-    srcs = [":cdi-containerimage-server"],
++    name = "cdi-env-extractor-bin",
++    srcs = [":cdi-env-extractor"],
+     extension = "tar.gz",
+     package_dir = "/usr/bin/",
+     visibility = ["//visibility:public"],
+diff --git a/tools/cdi-env-extractor/main.go b/tools/cdi-env-extractor/main.go
+new file mode 100644
+index 00000000..b054a888
+--- /dev/null
++++ b/tools/cdi-env-extractor/main.go
+@@ -0,0 +1,30 @@
++package main
++
++import (
++	"flag"
++	"log"
++	"os"
++	"strings"
++)
++
++func main() {
++	envFile := flag.String("env-file", "/shared/env", "file to create for saving the image environment variables")
++	flag.Parse()
++
++	envString := strings.Join(os.Environ(), "\n") + "\n"
++
++	f, err := os.OpenFile(*envFile, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
++	if err != nil {
++		log.Fatalf("Failed creating %s: %v", *envFile, err)
++	}
++	if _, err := f.WriteString(envString); err != nil {
++		log.Fatalf("Failed writing %s: %v", *envFile, err)
++	}
++	if err := f.Sync(); err != nil {
++		log.Fatalf("Failed syncing %s: %v", *envFile, err)
++	}
++	if err := f.Close(); err != nil {
++		log.Fatalf("Failed closing %s: %v", *envFile, err)
++	}
++	log.Printf("Extracted environment variables to %s", *envFile)
++}
+-- 
+2.50.1 (Apple Git-155)
+

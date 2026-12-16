@@ -44,20 +44,20 @@ Distribution:   Azure Linux
 
 
 # If there are patches which touch autotools files, set this to 1.
-%global patches_touch_autotools %{nil}
+%global patches_touch_autotools 1
 
 # The source directory.
-%global source_directory 1.35-development
+%global source_directory 1.38-stable
 
 Name:           nbdkit
-Version:        1.35.3
-Release:        8%{?dist}
+Version:        1.38.5
+Release:        1%{?dist}
 Summary:        NBD server
 
 License:        BSD
 URL:            https://gitlab.com/nbdkit/nbdkit
 
-Source0:        http://libguestfs.org/download/nbdkit/%{source_directory}/%{name}-%{version}.tar.gz
+Source0:        https://libguestfs.org/download/nbdkit/%{source_directory}/%{name}-%{version}.tar.gz
 
 Patch0:  CVE-2025-47711.patch 
 Patch1:  CVE-2025-47712.patch
@@ -90,6 +90,7 @@ BuildRequires:  rb_libtorrent-devel
 BuildRequires:  libblkio-devel
 %endif
 BuildRequires:  bash-completion
+BuildRequires:  bash-completion-devel
 BuildRequires:  perl-devel
 BuildRequires:  perl(ExtUtils::Embed)
 BuildRequires:  python3-devel
@@ -704,6 +705,7 @@ export PYTHON=%{__python3}
     --with-selinux \
     --with-ssh \
     --with-zlib \
+    --without-zlib-ng \
     --enable-linuxdisk \
     --enable-python \
     --disable-golang \
@@ -780,6 +782,14 @@ rm -f $RPM_BUILD_ROOT%{_libdir}/%{name}/plugins/nbdkit-S3-plugin
 rm -f $RPM_BUILD_ROOT%{_mandir}/man1/nbdkit-S3-plugin.1*
 %endif
 
+# Keep new optional components outside the existing Azure Linux feature set.
+rm -f $RPM_BUILD_ROOT%{_libdir}/%{name}/plugins/nbdkit-gcs-plugin
+rm -f $RPM_BUILD_ROOT%{_mandir}/man1/nbdkit-gcs-plugin.1*
+rm -f $RPM_BUILD_ROOT%{_libdir}/%{name}/filters/nbdkit-qcow2dec-filter.so
+rm -f $RPM_BUILD_ROOT%{_mandir}/man1/nbdkit-qcow2dec-filter.1*
+rm -f $RPM_BUILD_ROOT%{_libdir}/%{name}/filters/nbdkit-readonly-filter.so
+rm -f $RPM_BUILD_ROOT%{_mandir}/man1/nbdkit-readonly-filter.1*
+
 
 %check
 %ifnarch %{broken_test_arches}
@@ -819,26 +829,11 @@ skip_test \
     tests/test-disconnect-tls.sh \
     tests/test-client-death-tls.sh
 
-# Skip OCaml plugin tests: nbdkit 1.35.3 ocaml plugin is incompatible with
-# ocaml >= 5 (multicore runtime aborts with
-# "Fatal error during lock: Resource deadlock avoided").
-# Script tests can be no-op'd via skip_test; test-ocaml-errorcodes is a
-# check_PROGRAMS binary so we must mark it XFAIL instead (skip_test would
-# be overwritten when make check rebuilds the binary).
-skip_test \
-    tests/test-cc-ocaml.sh \
-    tests/test-shebang-cc-ocaml.sh
-
-# Skip file plugin dir-mode tests: upstream bug triggers
-# "free(): invalid pointer" when glibc malloc_check is enabled
-# (the spec exports MALLOC_CHECK_=1 below).
-skip_test tests/test-file-dir.sh tests/test-file-dirfd.sh
-
 # Make sure we can see the debug messages (RHBZ#1230160).
 export LIBGUESTFS_DEBUG=1
 export LIBGUESTFS_TRACE=1
 
-%make_build check XFAIL_TESTS='test-ocaml-errorcodes'
+%make_build check
 %endif
 
 
@@ -1203,7 +1198,7 @@ export LIBGUESTFS_TRACE=1
 %doc plugins/perl/example.pl
 %doc plugins/python/examples/*.py
 %doc plugins/ruby/example.rb
-%doc plugins/sh/example.sh
+%doc plugins/sh/examples/*.sh
 %doc plugins/tcl/example.tcl
 %{_includedir}/nbdkit-common.h
 %{_includedir}/nbdkit-filter.h
@@ -1223,6 +1218,15 @@ export LIBGUESTFS_TRACE=1
 
 
 %changelog
+* Fri Dec 04 2026 Harshit Gupta <guptaharshit@microsoft.com> - 1.38.5-1
+- Upgrade to 1.38.5 and retain both downstream security fixes.
+- Regenerate autotools files so the security regression test is included.
+- Complete the CVE-2025-47711 backport with its upstream regression test.
+- Require bash-completion development metadata and disable optional zlib-ng.
+- Exclude new GCS, qcow2dec and readonly components to preserve package policy.
+- Restore OCaml and file directory tests fixed by upstream.
+- Package shell examples from their new upstream directory.
+
 * Wed Jun 17 2026 Kshitiz Godara <kgodara@microsoft.com> - 1.35.3-8
 - Complete CVE-2025-47712 backport by adding the missing
   tests/test-blocksize-extents-overflow.sh referenced by the patch

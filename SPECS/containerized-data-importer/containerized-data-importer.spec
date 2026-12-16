@@ -17,8 +17,8 @@
 
 Summary:        Container native virtualization
 Name:           containerized-data-importer
-Version:        1.62.0
-Release:        14%{?dist}
+Version:        1.66.1
+Release:        1%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -31,13 +31,14 @@ Source0:        https://github.com/kubevirt/containerized-data-importer/archive/
 #   1. wget https://github.com/kubevirt/%%{name}/archive/refs/tags/v%%{version}.tar.gz -O %%{name}-%%{version}.tar.gz
 #   2. tar -xf %%{name}-%%{version}.tar.gz
 #   3. cd %%{name}-%%{version}
-#   4. go mod edit -modfile=go.mod -require=google.golang.org/grpc@v1.83.2 \
+#   4. export GOWORK=off
+#   5. go mod edit -modfile=go.mod -require=google.golang.org/grpc@v1.83.2 \
 #                                  -require=go.opentelemetry.io/otel@v1.47.0 \
 #                                  -require=go.opentelemetry.io/otel/sdk@v1.47.0 \
 #                                  -require=go.opentelemetry.io/otel/sdk/metric@v1.47.0
-#   5. go mod tidy
-#   6. go mod vendor
-#   7. tar  --sort=name \
+#   6. go mod tidy
+#   7. go mod vendor
+#   8. tar  --sort=name \
 #           --mtime="2021-04-26 00:00Z" \
 #           --owner=0 --group=0 --numeric-owner \
 #           --pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime \
@@ -75,6 +76,7 @@ Patch15:        CVE-2026-97045.patch
 Patch16:        CVE-2026-116587.patch
 Patch17:        CVE-2026-133879.patch
 Patch18:        CVE-2026-128085.patch
+Patch19:        cdi-v1.66.1-pr4237.patch
 BuildRequires:  golang
 BuildRequires:  golang-packaging
 BuildRequires:  libnbd-devel
@@ -166,6 +168,7 @@ tar -xf %{SOURCE1}
 
 export GOPATH=%{_builddir}/go
 export GOFLAGS="-mod=vendor"
+export GOWORK=off
 export CDI_SOURCE_DATE_EPOCH="$(date -r LICENSE +%s)"
 export CDI_GIT_COMMIT='v%{version}'
 export CDI_GIT_VERSION='v%{version}'
@@ -186,7 +189,7 @@ GOFLAGS="-buildmode=pie ${GOFLAGS}" ./hack/build/build-go.sh build \
 
 # Disable cgo to build static binaries, so they can run on scratch images
 CGO_ENABLED=0 ./hack/build/build-go.sh build \
-    tools/cdi-containerimage-server \
+    tools/cdi-env-extractor \
     %{nil}
  
 ./hack/build/build-manifests.sh
@@ -209,7 +212,7 @@ install -p -m 0755 _out/cmd/cdi-uploadproxy/cdi-uploadproxy %{buildroot}%{_bindi
 
 install -p -m 0755 _out/cmd/cdi-uploadserver/cdi-uploadserver %{buildroot}%{_bindir}/cdi-uploadserver
 
-install -p -m 0755 _out/tools/cdi-containerimage-server/cdi-containerimage-server %{buildroot}%{_bindir}/cdi-containerimage-server
+install -p -m 0755 _out/tools/cdi-env-extractor/cdi-env-extractor %{buildroot}%{_bindir}/cdi-env-extractor
 
 install -p -m 0755 _out/tools/cdi-image-size-detection/cdi-image-size-detection %{buildroot}%{_bindir}/cdi-image-size-detection
 
@@ -242,7 +245,7 @@ install -m 0644 _out/manifests/release/cdi-cr.yaml %{buildroot}%{_datadir}/cdi/m
 %license LICENSE
 %doc README.md
 %{_bindir}/cdi-importer
-%{_bindir}/cdi-containerimage-server
+%{_bindir}/cdi-env-extractor
 %{_bindir}/cdi-image-size-detection
 %{_bindir}/cdi-source-update-poller
 
@@ -271,6 +274,14 @@ install -m 0644 _out/manifests/release/cdi-cr.yaml %{buildroot}%{_datadir}/cdi/m
 %{_datadir}/cdi/manifests
 
 %changelog
+* Mon Dec 14 2026 Harshit Gupta <guptaharshit@microsoft.com> - 1.66.1-1
+- Upgrade to 1.66.1 and regenerate vendored sources with existing security module pins
+- Refresh grpc and OpenTelemetry dependency patches; retain all security patches
+- Disable Go workspace mode for offline module vendoring and builds
+- Apply PR4237 backport after the existing security patches
+- Replace cdi-containerimage-server with cdi-env-extractor for registry node pulls
+- Registry node pulls now require Kubernetes and runtime ImageVolume support
+
 * Mon Dec 14 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 1.62.0-14
 - Patch for CVE-2026-128085, CVE-2026-128086
 - Upgrade vendored OpenTelemetry core and SDK modules to v1.47.0

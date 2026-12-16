@@ -5,10 +5,10 @@
 %global patches_touch_autotools %{nil}
 
 # The source directory.
-%global source_directory 1.18-stable
+%global source_directory 1.20-stable
 Name:           libnbd
-Version:        1.18.3
-Release:        3%{?dist}
+Version:        1.20.3
+Release:        1%{?dist}
 Summary:        NBD client library in userspace
 License:        LGPL-2.0-or-later AND BSD-3-Clause
 URL:            https://gitlab.com/nbdkit/libnbd
@@ -27,8 +27,6 @@ Source2:       libguestfs.keyring
 Source3:        copy-patches.sh
 %endif
 
-Patch001:       CVE-2024-7383.patch
-
 %if 0%{patches_touch_autotools}
 BuildRequires: autoconf, automake, libtool
 %endif
@@ -41,7 +39,7 @@ BuildRequires:  gnupg2
 BuildRequires:  gcc
 BuildRequires:  make
 BuildRequires:  /usr/bin/pod2man
-BuildRequires:  gnutls-devel
+BuildRequires:  gnutls-devel >= 3.5.18
 BuildRequires:  libxml2-devel
 
 # For nbdfuse.
@@ -194,7 +192,8 @@ autoreconf -i
     --enable-fuse \
     --disable-golang \
     --disable-rust \
-    %{!?azl:--enable-ublk}
+    %{!?azl:--enable-ublk} \
+    %{?azl:--disable-ublk}
 
 %make_build
 
@@ -333,6 +332,11 @@ skip_test tests/connect-tcp6
 
 
 %changelog
+* Fri Dec 04 2026 Harshit Gupta <guptaharshit@microsoft.com> - 1.20.3-1
+- Upgrade to 1.20.3.
+- Remove the upstreamed CVE-2024-7383 patch and require GnuTLS 3.5.18.
+- Explicitly disable the unsupported ublk client on Azure Linux.
+
 * Tue Sep 03 2024 Neha Agarwal <nehaagarwal@microsoft.com> - 1.18.3-3
 - Add missing Vendor and Distribution tags.
 

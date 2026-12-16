@@ -5,6 +5,8 @@
 # Quit on failure
 set -e
 
+export GOWORK=off
+
 PKG_VERSION=""
 VENDOR_VERSION=""
 SRC_TARBALL=""
