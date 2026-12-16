@@ -20,9 +20,9 @@ if TYPE_CHECKING:
 
 _WORKLOAD_USERS = {
     "container-busybox": "65534:65534",
-    "container-nginx": "nginx",
-    "container-postgres": "postgres",
-    "container-telegraf": "telegraf",
+    "container-nginx": "998:998",
+    "container-postgres": "26:26",
+    "container-telegraf": "997:997",
     "container-python": "65534:65534",
     "container-nodejs": "65534:65534",
     "container-pytorch": "65534:65534",

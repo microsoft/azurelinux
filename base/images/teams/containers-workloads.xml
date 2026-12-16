@@ -98,7 +98,7 @@
     <preferences profiles="nginx-workload">
         <packagemanager>dnf5</packagemanager>
         <type image="oci">
-            <containerconfig name="microsoft/azurelinux/workload/nginx" tag="4.0" additionalnames=":latest" user="nginx" workingdir="/">
+            <containerconfig name="microsoft/azurelinux/workload/nginx" tag="4.0" additionalnames=":latest" user="998:998" workingdir="/">
                 <stopsignal>SIGQUIT</stopsignal>
                 <subcommand execute="/usr/sbin/nginx">
                     <argument name="-c" />
@@ -127,7 +127,7 @@
     <preferences profiles="postgres-workload">
         <packagemanager>dnf5</packagemanager>
         <type image="oci">
-            <containerconfig name="microsoft/azurelinux/workload/postgres" tag="4.0" additionalnames=":latest" user="postgres" workingdir="/">
+            <containerconfig name="microsoft/azurelinux/workload/postgres" tag="4.0" additionalnames=":latest" user="26:26" workingdir="/">
                 <subcommand execute="/usr/local/bin/postgres-entrypoint.sh" />
                 <expose>
                     <port number="5432" />
@@ -156,7 +156,7 @@
     <preferences profiles="telegraf-workload">
         <packagemanager>dnf5</packagemanager>
         <type image="oci">
-            <containerconfig name="microsoft/azurelinux/workload/telegraf" tag="4.0" additionalnames=":latest" user="telegraf" workingdir="/">
+            <containerconfig name="microsoft/azurelinux/workload/telegraf" tag="4.0" additionalnames=":latest" user="997:997" workingdir="/">
                 <subcommand execute="/usr/bin/telegraf" />
             </containerconfig>
         </type>
