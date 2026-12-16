@@ -2,7 +2,7 @@
 Summary:        Mustache is a framework-agnostic way to render logic-free views
 Name:           rubygem-%{gem_name}
 Version:        1.1.1
-Release:        4%{?dist}
+Release:        5%{?dist}
 License:        MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -11,6 +11,7 @@ Source0:        https://github.com/mustache/mustache/archive/refs/tags/v%{versio
 # Fix test race condition.
 # https://github.com/mustache/mustache/pull/258
 Patch0:         rubygem-mustache-1.1.1-Fix-test-race-condition.patch
+Patch1:         CVE-2026-130001.patch
 BuildRequires:  ruby(release)
 BuildRequires:  rubygems-devel
 BuildRequires:  ruby
@@ -99,6 +100,9 @@ popd
 %{gem_instdir}/test
 
 %changelog
+* Wed Dec 09 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.1.1-5
+- Patch for CVE-2026-130001
+
 * Wed Sep 28 2022 Suresh Babu Chalamalasetty <schalam@microsoft.com> - 1.1.1-4
 - Cleanup SPEC file and move to SPECS directory from Extended.
 
