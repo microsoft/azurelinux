@@ -37,6 +37,17 @@ RUN mkdir /staging \
 	ln -vL /staging/usr/sbin/busybox /staging/bin/; \
 	chroot /staging /bin/busybox --install -s /bin
 
+# Match imagegen's scanner inventory using the builder's full RPM tool.
+RUN mkdir -p /staging/var/lib/rpmmanifest \
+    && rpm --dbpath /staging/var/lib/rpm -qa \
+        > /staging/var/lib/rpmmanifest/container-manifest-1 \
+    && rpm --dbpath /staging/var/lib/rpm -qa \
+        --qf '%{NAME}\t%{VERSION}-%{RELEASE}\t%{INSTALLTIME}\t%{BUILDTIME}\t%{VENDOR}\t(none)\t%{SIZE}\t%{ARCH}\t%{EPOCHNUM}\t%{SOURCERPM}\n' \
+        > /staging/var/lib/rpmmanifest/container-manifest-2 \
+    && test -s /staging/var/lib/rpmmanifest/container-manifest-1 \
+    && test -s /staging/var/lib/rpmmanifest/container-manifest-2 \
+    && chmod 0644 /staging/var/lib/rpmmanifest/container-manifest-*
+
 # Smoke Tests
 # Test and make sure it works
 RUN chroot /staging /usr/bin/env sh -xec 'true'
