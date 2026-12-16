@@ -31,7 +31,7 @@
 Summary:        Linux Kernel
 Name:           kernel-hwe
 Version:        6.18.66.2
-Release:        1%{?dist}
+Release:        2%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -44,6 +44,7 @@ Source3:        azurelinux-ca-20230216.pem
 Source4:        cpupower
 Source5:        cpupower.service
 Source6:        sha512hmac-openssl.sh
+Patch0:         vera-rubin-support.patch
 BuildRequires:  audit-devel
 BuildRequires:  bash
 BuildRequires:  bc
@@ -430,6 +431,9 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %{_sysconfdir}/bash_completion.d/bpftool
 
 %changelog
+* Tue Dec 15 2026 Mitch Zhu <mitchzhu@microsoft.com> - 6.18.66.2-2
+- Backport CXL.cache PCIe ATS bypass fix and NVIDIA Olympus erratum 1027 for Vera Rubin.
+
 * Thu Dec 10 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.66.2-1
 - Auto-upgrade to 6.18.66.2
 
