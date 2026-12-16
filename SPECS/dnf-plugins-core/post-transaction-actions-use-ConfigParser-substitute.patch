@@ -1,0 +1,23 @@
+From 8790cb373405acb56ce29da848f874fec50c91ed Mon Sep 17 00:00:00 2001
+From: Freddy <freddy@freddywillemsen.nl>
+Date: Thu, 20 Apr 2023 20:58:39 +0200
+Subject: [PATCH] ConfigParser.substitute
+
+Prevent " AttributeError: module 'libdnf.conf' has no attribute 'ConfigParser_substitute'"
+---
+ plugins/post-transaction-actions.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/plugins/post-transaction-actions.py b/plugins/post-transaction-actions.py
+index 1520c262..a293fe2f 100644
+--- a/plugins/post-transaction-actions.py
++++ b/plugins/post-transaction-actions.py
+@@ -101,7 +101,7 @@ def _replace_vars(self, ts_item, command):
+                    "repoid": ts_item.from_repo,
+                    "state": action}
+ 
+-        result = libdnf.conf.ConfigParser_substitute(command, vardict)
++        result = libdnf.conf.ConfigParser.substitute(command, vardict)
+         return result
+ 
+     def transaction(self):
