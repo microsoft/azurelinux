@@ -6,6 +6,7 @@ dependencies = [
     "pefile>=2024.8.26",
     "pytest>=8.0",
     "python-on-whales>=0.81.0",
+    "scapy>=2.7.0",
 ]
 
 [build-system]

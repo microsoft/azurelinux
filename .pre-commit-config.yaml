@@ -22,6 +22,7 @@ repos:
           - python-dotenv==1.2.4
           - python-on-whales==0.81.0
           - requests==2.34.2
+          - scapy==2.7.0
   - repo: https://github.com/editorconfig-checker/editorconfig-checker.python
     rev: e8b4e28241a9ae8296ba6e4a491b5da4eda73283 # 3.11.1
     hooks:
