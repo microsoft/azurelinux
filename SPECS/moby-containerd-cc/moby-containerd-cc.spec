@@ -6,7 +6,7 @@
 Summary: Industry-standard container runtime for confidential containers
 Name: moby-%{upstream_name}
 Version: 1.7.7
-Release: 20%{?dist}
+Release: 21%{?dist}
 License: ASL 2.0
 Group: Tools/Container
 URL: https://www.containerd.io
@@ -43,6 +43,8 @@ Patch22:CVE-2026-116585.patch
 Patch23:CVE-2026-116586.patch
 Patch24:CVE-2026-116587.patch
 Patch25:CVE-2026-116591.patch
+Patch26:CVE-2026-97044.patch
+Patch27:CVE-2026-97047.patch
 
 %{?systemd_requires}
 
@@ -103,6 +105,9 @@ fi
 %config(noreplace) %{_sysconfdir}/containerd/config.toml
 
 %changelog
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.7.7-21
+- Patch for CVE-2026-97047, CVE-2026-97044
+
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.7.7-20
 - Patch for CVE-2026-116591, CVE-2026-116587, CVE-2026-116586, CVE-2026-116585
 
