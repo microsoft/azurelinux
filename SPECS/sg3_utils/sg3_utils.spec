@@ -1,13 +1,14 @@
 Summary:        Tools and Utilities for interaction with SCSI devices.
 Name:           sg3_utils
 Version:        1.48
-Release:        1%{?dist}
+Release:        2%{?dist}
 License:        BSD
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 Group:          System/Tools.
 URL:            http://sg.danny.cz/sg/sg3_utils.html
 Source0:        https://github.com/hreinecke/sg3_utils/archive/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
+Patch0:         CVE-2026-16313.patch
 Provides:       sg_utils.
 Provides:       %{name}-libs
 
@@ -24,6 +25,7 @@ Package containing static library object for development.
 
 %prep
 %setup -q
+%patch 0 -p1
 
 %build
 ./autogen.sh
@@ -58,6 +60,9 @@ make install \
 
 
 %changelog
+* Thu Dec 17 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.48-2
+- Patch for CVE-2026-16313
+
 * Thu Jan 25 2024 Dallas Delaney <dadelan@microsoft.com> - 1.48-1
 - Upgrade to version 1.48
 
