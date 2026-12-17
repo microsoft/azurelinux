@@ -3,7 +3,7 @@
 
 Name:           libxml2
 Version:        2.12.10
-Release: 8%{?dist}
+Release: 9%{?dist}
 Summary:        Library providing XML and HTML support
 
 # list.c, dict.c and few others use ISC-Veillard
@@ -21,6 +21,17 @@ Patch0:         libxml2-multilib.patch
 # Patch from openSUSE.
 # See:  https://bugzilla.gnome.org/show_bug.cgi?id=789714
 Patch1:         libxml2-2.12.0-python3-unicode-errors.patch
+Patch2: CVE-2025-49795.patch
+Patch3: CVE-2025-49794.patch
+Patch4: CVE-2025-32415.patch
+Patch5: CVE-2026-11979.patch
+Patch6: CVE-2025-6021.patch
+Patch7: CVE-2026-74860.patch
+Patch8: CVE-2026-86138.patch
+Patch9: CVE-2026-86143.patch
+Patch10: CVE-2026-86140.patch
+Patch11: CVE-2026-86144.patch
+Patch12: CVE-2026-86142.patch
 
 BuildRequires:  cmake-rpm-macros
 BuildRequires:  gcc
