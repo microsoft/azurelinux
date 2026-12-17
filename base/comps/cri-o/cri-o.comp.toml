@@ -1,0 +1,9 @@
+[components.cri-o]
+
+# Sources for the 1.32.13 update overlay; drop together with it once Fedora ships 1.32.13 or newer.
+# GitHub tag archive: downloaded from github.com/.../archive and codeload.github.com, same SHA512 both times.
+[[components.cri-o.source-files]]
+filename = "cri-o-1.32.13.tar.gz"
+hash = "458e66fe09c5419fd5cc8bb5e162bb2aaaf0bbb4cbd0253786fb4e1b15d88c34153b6662419b8e7df5fedb4135e578a9142791a0caa2980b76b1877f6f3cf3e6"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/cri-o/cri-o/archive/v1.32.13/cri-o-1.32.13.tar.gz" }

@@ -10,7 +10,7 @@
 %global git_tree_state  clean
 %global criocli_path    ""
 
-Version:        1.32.0
+Version: 1.32.13
 
 %if 0%{?rhel} && 0%{?rhel} <= 9
 %define gobuild(o:) %{expand:
@@ -29,11 +29,11 @@ Version:        1.32.0
 %endif
 
 # Commit for the builds
-%global commit0 b7f3c240bcbda6fae8d43561694d18317e09e167
+%global commit0 a941e5fc3c7b6536797d2bd42a9f924145e95c2c
 
 Name:           cri-o
 Epoch:          0
-Release: 7%{?dist}
+Release: 8%{?dist}
 Summary:        Open Container Initiative-based implementation of Kubernetes Container Runtime Interface
 
 # Upstream license specification: Apache-2.0
