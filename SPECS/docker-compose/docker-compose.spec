@@ -1,7 +1,7 @@
 Summary:        Define and run multi-container applications with Docker
 Name:           docker-compose
 Version:        2.27.0
-Release:        19%{?dist}
+Release:        20%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -31,7 +31,9 @@ Patch15:        CVE-2026-116591.patch
 Patch16:        CVE-2026-78661.patch
 Patch17:        CVE-2026-97045.patch
 Patch18:        CVE-2026-121520.patch
-Patch19:        CVE-2026-128085.patch
+Patch19:        CVE-2026-97044.patch
+Patch20:        CVE-2026-97047.patch
+Patch21:        CVE-2026-128085.patch
 
 BuildRequires:  golang >= 1.26
 Requires:       docker-cli
@@ -65,10 +67,13 @@ install -D -m0755 bin/build/docker-compose %{buildroot}/%{_libexecdir}/docker/cl
 %{_libexecdir}/docker/cli-plugins/docker-compose
 
 %changelog
-* Tue Nov 24 2026 Durga Jagadeesh Palli <v-dpalli@microsoft.com> - 2.27.0-19
+* Mon Dec 14 2026 Durga Jagadeesh Palli <v-dpalli@microsoft.com> - 2.27.0-20
 - Upgrade OpenTelemetry modules to 1.47.0 for CVE-2026-128085 and CVE-2026-128086
 - Regenerate vendored sources and require Go 1.26
 - Preserve exporter backports and remove superseded SDK hunks from CVE-2026-81870
+
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.27.0-19
+- Patch for CVE-2026-97047, CVE-2026-97044
 
 * Wed Nov 11 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.27.0-18
 - Patch for CVE-2026-121520

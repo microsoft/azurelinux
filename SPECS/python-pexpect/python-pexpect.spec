@@ -3,7 +3,7 @@
 Summary:        Unicode-aware Pure Python Expect-like module
 Name:           python-%{modname}
 Version:        4.8.0
-Release:        14%{?dist}
+Release:        15%{?dist}
 License:        ISC
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -75,7 +75,7 @@ export PYTHONIOENCODING=UTF-8
 python3 ./tools/display-sighandlers.py
 python3 ./tools/display-terminalinfo.py
 
-pip3 install pytest-timeout
+pip3 install packaging==23.2 pytest-timeout==2.4.0
 
 # Disabling broken "spawn_uses_env" test.
 # See: https://github.com/pexpect/pexpect/issues/669
@@ -105,6 +105,9 @@ run_tests || run_tests
 %{python3_sitelib}/%{modname}-*.egg-info
 
 %changelog
+* Mon Nov 30 2026 Kshitiz Godara <kgodara@microsoft.com> - 4.8.0-15
+- Pin pytest-timeout and preserve the RPM-installed packaging version.
+
 * Sun Nov 01 2026 Kshitiz Godara <kgodara@microsoft.com> - 4.8.0-14
 - Use python3-pytest from check dependencies and keep pytest-timeout installed with pip
 
