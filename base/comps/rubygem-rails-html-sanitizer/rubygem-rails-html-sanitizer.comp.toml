@@ -1,0 +1,17 @@
+[components.rubygem-rails-html-sanitizer]
+
+# Sources for the 1.7.2 update overlay; drop together with it once Fedora ships 1.7.2 or newer.
+[[components.rubygem-rails-html-sanitizer.source-files]]
+filename = "rails-html-sanitizer-1.7.2.gem"
+hash = "7ba518daf07bde5c0ee82e5d876cfd2160355511cdd546ec33ef190789ee45ad7290fbd33a26df66585b11fa4457341171d68a6a6ce72314e29e49b63865a676"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://rubygems.org/gems/rails-html-sanitizer-1.7.2.gem" }
+
+# Generated: the test/ directory of the upstream v1.7.2 tag; 1.7.x stopped shipping it in the gem.
+[[components.rubygem-rails-html-sanitizer.source-files]]
+filename = "rails-html-sanitizer-1.7.2-tests.tar.gz"
+hash = "6dff7a9cafca3a2b314008075d29997f1ae7c4f64cc8917c35c8212ca641e8c095b8b4c96d8eaec9b98ca9a2004d04059209b107ee9abab68302c0dbc3616241"
+hash-type = "SHA512"
+origin.type = "custom"
+origin.script = "gen-test-tarball.sh"
+origin.mock-packages = ["git"]
