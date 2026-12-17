@@ -2,7 +2,7 @@ Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 Name:           openvmm
 Version:        0.6.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        Modular, cross-platform virtual machine monitor
 Group:          Applications/System
 License:        MIT
@@ -17,6 +17,8 @@ Source1:        https://github.com/microsoft/openvmm/releases/download/openvmm-v
 Patch0:         0001-vmservice-use-low-ECAM-for-isolated-guests.patch
 # Drop once the source release includes https://github.com/microsoft/openvmm/pull/5399.
 Patch1:         0002-virt_mshv-reject-isolated-vp-state-access.patch
+# Drop once the source release includes https://github.com/microsoft/openvmm/pull/5537.
+Patch2:         0003-virt_mshv-handle-snp-extended-guest-requests.patch
 
 ExclusiveArch:  x86_64 aarch64
 
@@ -80,6 +82,9 @@ cargo test --release --locked --offline --lib --target %{rust_target} %{test_cra
 %{_bindir}/openvmm
 
 %changelog
+* Wed Dec 16 2026 Nikola Bojanic <nbojanic@microsoft.com> - 0.6.0-3
+- Backport extended SNP guest requests (OpenVMM #5537)
+
 * Tue Dec 15 2026 Ben Hillis <benhill@microsoft.com> - 0.6.0-2
 - Backport OpenVMM #5399 to reject encrypted VP state access on isolated partitions
 
