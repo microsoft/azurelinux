@@ -1,0 +1,38 @@
+# This component is a second build of Fedora's rust-afterburn. Give the source package its own name so it can live in
+# the same repository as the stock one, and remove the two binary subpackages of the stock spec: "afterburn" is
+# replaced by the afterburn-flatcar subpackage that 0003 adds (overlays cannot rename a subpackage header), and
+# "afterburn-dracut" drives the stock afterburn units, while Azure Container Linux uses the initrd units of bootengine.
+# Renaming is safe here: the spec never uses %{name}; its source, %autosetup and %files lines all go through %{crate}.
+[metadata]
+category = "azl-compatibility"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Name the source package so it can coexist with the stock rust-afterburn"
+type = "spec-set-tag"
+tag = "Name"
+value = "rust-afterburn-flatcar"
+
+[[overlays]]
+description = "Remove the stock binary subpackage; 0003 adds afterburn-flatcar in its place"
+type = "spec-remove-subpackage"
+package = "%{crate}"
+
+[[overlays]]
+description = "Remove the dracut subpackage (its 30afterburn module belongs to the stock afterburn units)"
+type = "spec-remove-subpackage"
+package = "%{crate}-dracut"
+
+[[overlays]]
+description = "Do not install the dracut module that the removed subpackage carried"
+type = "spec-search-replace"
+section = "%install"
+regex = '^mkdir -p %\{buildroot\}%\{dracutmodulesdir\}$'
+replacement = ""
+
+[[overlays]]
+description = "Do not install the dracut module that the removed subpackage carried"
+type = "spec-search-replace"
+section = "%install"
+regex = '^cp -a dracut/\* %\{buildroot\}%\{dracutmodulesdir\}$'
+replacement = ""

@@ -1,0 +1,7 @@
+[components.rust-afterburn-flatcar]
+# Azure Container Linux keeps Flatcar's kernel command line contract (flatcar.oem.id=<platform>) and Flatcar's initrd
+# units, which run the agent as "coreos-metadata --cmdline". The stock afterburn reads only ignition.platform.id.
+# Build the same Fedora sources as rust-afterburn with Flatcar's "cl-legacy" patches, as Flatcar Container Linux and
+# Azure Linux 3.0 do, and ship the result as afterburn-flatcar (/usr/bin/coreos-metadata and the coreos-metadata
+# units) next to the unchanged stock package. Pinned so that a Fedora update cannot break the patches unnoticed.
+spec = { type = "upstream", upstream-name = "rust-afterburn", upstream-distro = { name = "fedora", version = "43" }, upstream-commit = "bac10e870670c738c90c8231e5bdaa77988a57c5" }

@@ -1,0 +1,66 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Mathieu Tortuyaux <mtortuyaux@microsoft.com>
+Date: Thu, 19 Sep 2024 09:53:18 +0200
+Subject: [PATCH] Revert "*: remove cl-legacy feature"
+
+This reverts commit 3e4b623b390ab756a6be963eec7198b3e7f44e20.
+
+(Azure Linux: taken from Flatcar Container Linux,
+https://github.com/flatcar/scripts/blob/dba3381b5d46d3dbb61ab4f2c5a6313c41aa0fa3/sdk_container/src/third_party/coreos-overlay/coreos-base/afterburn/files/0001-Revert-remove-cl-legacy-feature.patch
+Only the Cargo.toml hunk is remade, against the manifest of the
+published crate, which cargo normalizes; the source hunks are
+Flatcar's, unchanged.)
+
+Signed-off-by: Mathieu Tortuyaux <mtortuyaux@microsoft.com>
+Signed-off-by: Dongsu Park <dpark@linux.microsoft.com>
+---
+ Cargo.toml          | 3 +++
+ src/metadata.rs     | 4 ++++
+ src/util/cmdline.rs | 4 ++++
+ 3 files changed, 11 insertions(+)
+
+diff --git a/Cargo.toml b/Cargo.toml
+index be75e90..ced998a 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -48,6 +48,9 @@ platforms = ["*-unknown-linux-gnu"]
+ tier = "2"
+ all-features = true
+ 
++[features]
++cl-legacy = []
++
+ [[bin]]
+ name = "afterburn"
+ path = "src/main.rs"
+diff --git a/src/metadata.rs b/src/metadata.rs
+index f43f942..b8e96ba 100644
+--- a/src/metadata.rs
++++ b/src/metadata.rs
+@@ -62,6 +62,10 @@ pub fn fetch_metadata(provider: &str) -> Result<Box<dyn providers::MetadataProvi
+         "cloudstack-configdrive" => box_result!(ConfigDrive::try_new()?),
+         "digitalocean" => box_result!(DigitalOceanProvider::try_new()?),
+         "exoscale" => box_result!(ExoscaleProvider::try_new()?),
++        #[cfg(feature = "cl-legacy")]
++        "ec2" => box_result!(AwsProvider::try_new()?),
++        #[cfg(feature = "cl-legacy")]
++        "gce" => box_result!(GcpProvider::try_new()?),
+         "gcp" => box_result!(GcpProvider::try_new()?),
+         "hetzner" => box_result!(HetznerProvider::try_new()?),
+         // IBM Cloud - VPC Generation 2.
+diff --git a/src/util/cmdline.rs b/src/util/cmdline.rs
+index d07cfeb..2e96ce4 100644
+--- a/src/util/cmdline.rs
++++ b/src/util/cmdline.rs
+@@ -23,7 +23,11 @@ use anyhow::{bail, Context, Result};
+ use slog_scope::trace;
+ 
+ /// Platform key.
++#[cfg(not(feature = "cl-legacy"))]
+ const CMDLINE_PLATFORM_FLAG: &str = "ignition.platform.id";
++/// Platform key (CL and RHCOS legacy name: "OEM").
++#[cfg(feature = "cl-legacy")]
++const CMDLINE_PLATFORM_FLAG: &str = "coreos.oem.id";
+ 
+ /// Get platform value from cmdline file.
+ pub fn get_platform(fpath: &str) -> Result<String> {

@@ -1,0 +1,95 @@
+# Ship the agent the way Flatcar Container Linux and Azure Linux 3.0 do: the binary is /usr/bin/coreos-metadata (the
+# name the bootengine initrd units and coreos-init call), and instead of the afterburn*.service units the package carries
+# coreos-metadata.service and coreos-metadata-sshkeys@.service. Both unit files are the ones of the Azure Linux 3.0
+# rust-afterburn package without their "Alias=afterburn.service" / "Alias=afterburn-sshkeys@.service" lines: this
+# package can be installed next to the stock afterburn, and enabling a unit here must not shadow the stock unit of
+# that name. The SSH key unit runs update-ssh-keys, hence the Requires. The License tag is the one of the stock
+# afterburn subpackage at this upstream commit (the same crates are linked in); re-check it whenever the pinned
+# commit moves.
+[metadata]
+category = "azl-compatibility"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Add the Flatcar metadata unit"
+type = "file-add"
+file = "coreos-metadata.service"
+source = "../coreos-metadata.service"
+
+[[overlays]]
+description = "Add the Flatcar SSH key unit"
+type = "file-add"
+file = "coreos-metadata-sshkeys@.service"
+source = "../coreos-metadata-sshkeys@.service"
+
+[[overlays]]
+description = "Register the Flatcar metadata unit as a source"
+type = "spec-insert-tag"
+tag = "Source10"
+value = "coreos-metadata.service"
+
+[[overlays]]
+description = "Register the Flatcar SSH key unit as a source"
+type = "spec-insert-tag"
+tag = "Source11"
+value = "coreos-metadata-sshkeys@.service"
+
+[[overlays]]
+description = "Install the binary as coreos-metadata and replace the afterburn units with the coreos-metadata ones"
+type = "spec-append-lines"
+section = "%install"
+lines = [
+    "# Flatcar flavor: the agent is called coreos-metadata and has its own units.",
+    "mv %{buildroot}%{_bindir}/afterburn %{buildroot}%{_bindir}/coreos-metadata",
+    "rm -f %{buildroot}%{_unitdir}/afterburn*",
+    "install -Dpm0644 %{SOURCE10} %{buildroot}%{_unitdir}/coreos-metadata.service",
+    "install -Dpm0644 %{SOURCE11} %{buildroot}%{_unitdir}/coreos-metadata-sshkeys@.service",
+    "",
+]
+
+# The block goes where the stock subpackages were: after the source package's description and before %prep. That
+# section's header in the Fedora spec is "%description %{_description}", and azldev takes the first word after a
+# section name as the package it belongs to, so the section is addressed with package = "%{_description}".
+[[overlays]]
+description = "Add the afterburn-flatcar binary subpackage (coreos-metadata and its units)"
+type = "spec-append-lines"
+section = "%description"
+package = "%{_description}"
+lines = [
+    "%package     -n %{crate}-flatcar",
+    "Summary:        Simple cloud provider agent, Flatcar flavor (coreos-metadata)",
+    "# Same crates as the stock afterburn binary; LICENSE.dependencies contains a full license breakdown",
+    "License:        Apache-2.0 AND 0BSD AND BSD-3-Clause AND MIT AND (Apache-2.0 OR BSL-1.0) AND (Apache-2.0 OR MIT) AND (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT) AND (MIT OR Apache-2.0 OR Zlib) AND (MPL-2.0 OR MIT OR Apache-2.0) AND (Unlicense OR MIT) AND Zlib",
+    "%{?systemd_requires}",
+    "# coreos-metadata-sshkeys@.service runs update-ssh-keys",
+    "Requires:       update-ssh-keys",
+    "",
+    "%description -n %{crate}-flatcar",
+    "A simple cloud provider agent, built with the cl-legacy feature as shipped by",
+    "Flatcar Container Linux: the platform is taken from the flatcar.oem.id kernel",
+    "argument and the binary is installed as coreos-metadata.",
+    "",
+    "%files       -n %{crate}-flatcar",
+    "%license COPYRIGHT",
+    "%license LICENSE",
+    "%license NOTICE",
+    "%license LICENSE.dependencies",
+    "%doc README.md",
+    "%doc code-of-conduct.md",
+    "%{_bindir}/coreos-metadata",
+    "%{_unitdir}/coreos-metadata.service",
+    "%{_unitdir}/coreos-metadata-sshkeys@.service",
+    "",
+    "%post        -n %{crate}-flatcar",
+    "%systemd_post coreos-metadata.service",
+    "%systemd_post coreos-metadata-sshkeys@.service",
+    "",
+    "%preun       -n %{crate}-flatcar",
+    "%systemd_preun coreos-metadata.service",
+    "%systemd_preun coreos-metadata-sshkeys@.service",
+    "",
+    "%postun      -n %{crate}-flatcar",
+    "%systemd_postun coreos-metadata.service",
+    "%systemd_postun coreos-metadata-sshkeys@.service",
+    "",
+]

@@ -1,0 +1,67 @@
+# Flatcar's "cl-legacy" build of afterburn: with the feature enabled, --cmdline takes the platform from
+# flatcar.oem.id (then coreos.oem.id) instead of ignition.platform.id, and the provider names ec2 and gce are accepted.
+# Both patches are the ones Flatcar Container Linux carries (coreos-overlay, coreos-base/afterburn) and Azure Linux 3.0
+# ships in rust-afterburn 5.8.2. 0002 is the same file as in Flatcar and in 3.0. 0001 keeps Flatcar's source changes;
+# only its Cargo.toml hunk is remade, because this spec builds the published crate, whose manifest cargo normalizes.
+# Upstream removed the feature on purpose (coreos/afterburn commit 3e4b623b), so there is nothing to send upstream.
+# The feature is passed to every cargo macro of the spec, the license ones included, as rust2rpm does for a crate
+# built with non-default features.
+[metadata]
+category = "azl-compatibility"
+upstream-status = "inapplicable"
+commits = [
+    { url = "https://github.com/flatcar/scripts/blob/dba3381b5d46d3dbb61ab4f2c5a6313c41aa0fa3/sdk_container/src/third_party/coreos-overlay/coreos-base/afterburn/files/0001-Revert-remove-cl-legacy-feature.patch" },
+    { url = "https://github.com/flatcar/scripts/blob/dba3381b5d46d3dbb61ab4f2c5a6313c41aa0fa3/sdk_container/src/third_party/coreos-overlay/coreos-base/afterburn/files/0002-util-cmdline-Handle-the-cmdline-flags-as-list-of-sup.patch" },
+]
+
+[[overlays]]
+description = "Re-add the cl-legacy feature that upstream removed (Flatcar patch 0001)"
+type = "patch-add"
+source = "../0001-Revert-remove-cl-legacy-feature.patch"
+
+[[overlays]]
+description = "Read the platform from flatcar.oem.id, then coreos.oem.id, when cl-legacy is enabled (Flatcar patch 0002)"
+type = "patch-add"
+source = "../0002-util-cmdline-Handle-the-cmdline-flags-as-list-of-sup.patch"
+
+[[overlays]]
+description = "Resolve build dependencies for the cl-legacy feature"
+type = "spec-search-replace"
+section = "%generate_buildrequires"
+regex = '^%cargo_generate_buildrequires$'
+replacement = "%cargo_generate_buildrequires -f cl-legacy"
+
+[[overlays]]
+description = "Build with the cl-legacy feature"
+type = "spec-search-replace"
+section = "%build"
+regex = '^%cargo_build$'
+replacement = "%cargo_build -f cl-legacy"
+
+[[overlays]]
+description = "Print the license summary of the cl-legacy build"
+type = "spec-search-replace"
+section = "%build"
+regex = '^%\{\?cargo_license_summary\}$'
+replacement = "%{cargo_license_summary -f cl-legacy}"
+
+[[overlays]]
+description = "Write LICENSE.dependencies for the cl-legacy build"
+type = "spec-search-replace"
+section = "%build"
+regex = '^%\{\?cargo_license\} > LICENSE\.dependencies$'
+replacement = "%{cargo_license -f cl-legacy} > LICENSE.dependencies"
+
+[[overlays]]
+description = "Install the binary built with the cl-legacy feature"
+type = "spec-search-replace"
+section = "%install"
+regex = '^%cargo_install$'
+replacement = "%cargo_install -f cl-legacy"
+
+[[overlays]]
+description = "Run the test suite with the cl-legacy feature, as shipped"
+type = "spec-search-replace"
+section = "%check"
+regex = '^%cargo_test$'
+replacement = "%cargo_test -f cl-legacy"

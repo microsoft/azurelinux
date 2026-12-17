@@ -2341,6 +2341,7 @@ components = [
     "rust",
     "rust-add-determinism",
     "rust-afterburn",
+    "rust-afterburn-flatcar",
     "rust-bindgen-cli",
     "rust-bootupd",
     "rust-cbindgen",
