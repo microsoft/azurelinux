@@ -466,6 +466,26 @@ Patch16:  CVE-2026-125683.patch
 Patch17:  CVE-2026-126657.patch
 Patch18:  CVE-2026-101291.patch
 Patch19:  CVE-2026-135813.patch
+Patch20:  CVE-2026-12080.patch
+Patch21:  CVE-2026-3886.patch
+Patch22:  CVE-2026-41435.patch
+Patch23:  CVE-2026-41436.patch
+Patch24:  CVE-2026-41437.patch
+Patch25:  CVE-2026-41438.patch
+Patch26:  CVE-2026-41439.patch
+Patch27:  CVE-2026-41440.patch
+Patch28:  CVE-2026-48002.patch
+Patch29:  CVE-2026-48003.patch
+Patch30:  CVE-2026-48004.patch
+Patch31:  CVE-2026-48915.patch
+Patch32:  CVE-2026-50624.patch
+Patch33:  CVE-2026-50625.patch
+Patch34:  CVE-2026-50626.patch
+Patch35:  CVE-2026-5744.patch
+Patch36:  CVE-2026-5761.patch
+Patch37:  CVE-2026-5763.patch
+Patch38:  CVE-2026-6425.patch
+Patch39:  CVE-2026-8343.patch
 
 Source10: qemu-guest-agent.service
 Source11: 99-qemu-guest-agent.rules
@@ -3609,7 +3629,7 @@ fi
 %endif
 %changelog
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 10.1.0-4
-- Patch for CVE-2026-101291, CVE-2026-135813
+- Patch for CVE-2026-101291, CVE-2026-135813, CVE-2026-8343, CVE-2026-6425, CVE-2026-5763, CVE-2026-5761, CVE-2026-5744, CVE-2026-50626, CVE-2026-50625, CVE-2026-50624, CVE-2026-48915, CVE-2026-48004, CVE-2026-48003, CVE-2026-48002, CVE-2026-41440, CVE-2026-41439, CVE-2026-41438, CVE-2026-41437, CVE-2026-41436, CVE-2026-41435, CVE-2026-3886, CVE-2026-12080
 
 * Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 10.1.0-3
 - Patch for CVE-2026-126657, CVE-2026-125683, CVE-2026-124559
