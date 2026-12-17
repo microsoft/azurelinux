@@ -120,6 +120,8 @@ echo "Generate vendored modules tarball"
 go get go.opentelemetry.io/otel@v1.47.0
 go get go.opentelemetry.io/otel/sdk@v1.47.0
 go get go.opentelemetry.io/otel/sdk/log@v1.47.0
+go get golang.org/x/net@v0.65.0
+go get golang.org/x/text@v0.45.0
 go mod tidy
 go mod vendor
 
