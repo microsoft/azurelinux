@@ -1,0 +1,29 @@
+# Fedora f43 still packages php 8.4.28 (f44 moved to the 8.5 series). Update the f43 spec
+# to the upstream 8.4.29 security release (same 8.4 branch, bug and security fixes only)
+# for these CVE fixes:
+# CVE-2024-8928, CVE-2026-128988, CVE-2026-150185, CVE-2026-150387, CVE-2026-150630,
+# CVE-2026-150690, CVE-2026-150691, CVE-2026-150728, CVE-2026-150739, CVE-2026-151055,
+# CVE-2026-151056, CVE-2026-151070, CVE-2026-151083, CVE-2026-151112, CVE-2026-151113
+# Remove this overlay once the imported Fedora spec packages 8.4.29 or newer.
+
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update to upstream 8.4.29 (Version is derived from upver)"
+type = "spec-search-replace"
+regex = '^%global upver        8\.4\.28$'
+replacement = '%global upver        8.4.29'
+
+[[overlays]]
+description = "Remove the obsolete php-8.4.28.tar.xz source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(php-8\.4\.28\.tar\.xz\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Remove the obsolete php-8.4.28.tar.xz.asc source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(php-8\.4\.28\.tar\.xz\.asc\) = [0-9a-f]+(?:\r?\n|$)'
