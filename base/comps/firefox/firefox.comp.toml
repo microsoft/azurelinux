@@ -2,3 +2,20 @@
 # Pin Fedora 43 firefox-161.0-1.fc43 for the Firefox 161 security fixes (MFSA 2026-131).
 # https://src.fedoraproject.org/rpms/firefox/c/0f14f59c4aaca6ab770c37f8b4ed6d38fffb1a8c
 spec = { type = "upstream", upstream-distro = { name = "fedora", version = "43" }, upstream-commit = "0f14f59c4aaca6ab770c37f8b4ed6d38fffb1a8c" }
+
+# Sources for the 161.0.1 update overlay; drop together with it once Fedora f43 ships 161.0.1 or newer.
+# SHA512 matches the release SHA512SUMS, verified against SHA512SUMS.asc (Mozilla release key
+# 14F2 6682 D091 6CDD 81E3 7B6D 61B7 B526 D98F 0353).
+[[components.firefox.source-files]]
+filename = "firefox-161.0.1.source.tar.xz"
+hash = "c0bef1c2784d2b735dd699146410db0a236a0ce8d7ae3da67bbed23b513454fd08c4354ce9c679101416461b3fc387fc5da3f2d7f9b7a485995025c391e508e7"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://archive.mozilla.org/pub/firefox/releases/161.0.1/source/firefox-161.0.1.source.tar.xz" }
+
+# Fedora generates the langpacks tarball with moz-grab-langpacks; this script does the same
+# from the release xpi directory and checks every xpi against the signed SHA512SUMS.
+[[components.firefox.source-files]]
+filename = "firefox-langpacks-161.0.1-20261207.tar.xz"
+hash = "7b05af26f2f2805576514cf91f6fba9d431b82b2babb1f463733332868a7942e1141d04b0fff57f69ae11de388c6ad19692d63f7e9f659426570cd2df51656f2"
+hash-type = "SHA512"
+origin = { type = "custom", script = "generate-langpacks.sh", mock-packages = ["curl", "coreutils", "grep", "findutils"] }
