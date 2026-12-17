@@ -1,0 +1,8 @@
+[components.jaxb-fi]
+
+# Remove this source together with the version overlay once Fedora packages 2.1.2 or newer.
+[[components.jaxb-fi.source-files]]
+filename = "jaxb-fi-2.1.2.tar.gz"
+hash = "684fa4da1aea97bdc0a5cca6ce77d1fcb96eac8b4e99b0f1bcdf6c45d166cfc2c7f192b133f2f12ad8b4df97934936c4c8c793105f6e15765d37add23b2d8718"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/eclipse-ee4j/jaxb-fi/archive/2.1.2/jaxb-fi-2.1.2.tar.gz" }
