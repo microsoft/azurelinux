@@ -2543,6 +2543,7 @@ components = [
     "univocity-parsers",
     "unixODBC",
     "unzip",
+    "update-ssh-keys",
     "uriparser",
     "urlview",
     "urw-base35-fonts",
