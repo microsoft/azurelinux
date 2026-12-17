@@ -1,0 +1,11 @@
+[components.update-ssh-keys]
+# Flatcar's tool for a user's OpenSSH authorized keys. The Flatcar init units that Azure Container Linux uses
+# (coreos-init) run it after provisioning. It is not in Fedora, so the spec is local; Azure Linux 3.0 ships the same
+# program, built from an earlier upstream commit.
+spec = { type = "local", path = "update-ssh-keys.spec" }
+
+[[components.update-ssh-keys.source-files]]
+filename = "update-ssh-keys-0.7.0.tar.gz"
+hash = "6612ad67e76451c72c0fe3aadf3dbc3fb8075f88e30d7ca37472bc01cf770b8fa9a968eb43870b681dd1a801fe81a8c0352ccf3c62faaee060cf8930413c60c4"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/flatcar/update-ssh-keys/archive/v0.7.0/update-ssh-keys-0.7.0.tar.gz" }
