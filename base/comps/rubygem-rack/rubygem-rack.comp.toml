@@ -1,16 +1,19 @@
 [components.rubygem-rack]
 
-# Sources for the 3.1.23 update overlay; drop together with it once Fedora ships 3.1.23 or newer.
+# Sources for the 3.1.24 update overlay; drop together with it once Fedora ships 3.1.24 or newer.
+# The gem's SHA256 matches the rubygems.org API (a9eaa14d...bac1cbc), the same SHA512 was
+# downloaded from rubygems.org/gems and rubygems.org/downloads, and its lib/ matches the v3.1.24 tag.
 [[components.rubygem-rack.source-files]]
-filename = "rack-3.1.23.gem"
-hash = "e759bd83aa003c042193bb0cc48719660aa12c66a491059a5a4b0767156c0d94af1659d16a7fd54774bce93d42d1a6292b58cfa94763af4f275d29f09f12991f"
+filename = "rack-3.1.24.gem"
+hash = "086b59ab534601ecb63f3f9c610de1d55e4a8ea558e60c6f3ad52a1994255d15fe154b0976e2b7f09578bf3cd97105ba093b869c58cc5173ef50cdc5552b1360"
 hash-type = "SHA512"
-origin = { type = "download", uri = "https://rubygems.org/gems/rack-3.1.23.gem" }
+origin = { type = "download", uri = "https://rubygems.org/gems/rack-3.1.24.gem" }
 
 # Generated: upstream ships the test suite only in git (see the Source1 comment in the spec).
+# The test/ tree matches the v3.1.24 tag; the hash was reproduced by two prep-sources runs.
 [[components.rubygem-rack.source-files]]
-filename = "rack-3.1.23-tests.tar.gz"
-hash = "ce416d34f370f111b8566179ca64f80de6d2f5fe0a4327e29fcbda9358a3ef3da4a49f40200562fe92b897318cb8b174f575f7f338953a24840597caa021a591"
+filename = "rack-3.1.24-tests.tar.gz"
+hash = "154f554a019605b0ec7dbc3466ecc5cfa18ffa2400059ac5cc68a7e8aa86d21ff534cf3db2a21469bc5b5b8864a630dc70493db08959fc2c67b9b9f7c6a0cb3f"
 hash-type = "SHA512"
 origin.type = "custom"
 origin.script = "gen-test-tarball.sh"
