@@ -2,7 +2,7 @@
 Summary:        A platform independent file lock
 Name:           python-filelock
 Version:        3.20.3
-Release:        5%{?dist}
+Release:        6%{?dist}
 License:        Unlicense
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -62,9 +62,13 @@ the same lock object twice, it will not block.
 sed -i '/asyncio_default_fixture_loop_scope/d' pyproject.toml
 sed -i '/verbosity_assertions/d' pyproject.toml
 pip3 install iniconfig
-# Resolve all plugins together against the RPM-installed pytest and packaging.
-# Separate installs can upgrade packaging, whose RPM has no RECORD file.
-pip3 install packaging==23.2 pytest==7.4.0 pytest-virtualenv pytest-timeout pytest-asyncio
+# Pin packaging to the RPM-installed version so pip does not try to
+# upgrade it for virtualenv >= 21.14.6 (requires packaging >= 26.3); the
+# rpm-installed copy has no RECORD file, so pip aborts with
+# uninstall-no-record-file and the test tooling is never installed.
+pip3 install packaging==23.2 pytest-virtualenv
+pip3 install pytest-timeout==2.4.0
+pip3 install pytest-asyncio
 %pytest -k "not test_mtime_zero_exit_branch" -v
 
 %files -n python%{python3_pkgversion}-%{srcname} -f %{pyproject_files}
@@ -72,6 +76,9 @@ pip3 install packaging==23.2 pytest==7.4.0 pytest-virtualenv pytest-timeout pyte
 %license %{python3_sitelib}/%{srcname}-%{version}.dist-info/licenses/LICENSE
 
 %changelog
+* Mon Nov 30 2026 Kshitiz Godara <kgodara@microsoft.com> - 3.20.3-6
+- Pin packaging and pytest-timeout so pip does not replace RPM pytest tooling.
+
 * Mon Oct 26 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.20.3-5
 - Patch for CVE-2026-112909
 - Resolve test plugins together with the RPM pytest and packaging versions to

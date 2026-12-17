@@ -14,7 +14,7 @@
 Summary:        Container native virtualization
 Name:           kubevirt-openvmm
 Version:        1.9.0
-Release:        3%{?dist}
+Release:        4%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -34,6 +34,8 @@ Patch9:         CVE-2026-83530.patch
 Patch10:        CVE-2026-123876.patch
 Patch11:        CVE-2026-13318.patch
 Patch12:        CVE-2026-84304.patch
+Patch13:        CVE-2026-97044.patch
+Patch14:        CVE-2026-97047.patch
 %ifarch x86_64
 Source1:        https://github.com/microsoft/mu_msvm/releases/download/v%{msvm_version}/firmware-RELEASE-X64-VS2022.tar.gz
 Source2:        x64.json
@@ -310,6 +312,9 @@ install -D -p -m 0644 %{SOURCE3} %{buildroot}/openvmm/uefi-templates/x64-confide
 %{_bindir}/virt-tests
 
 %changelog
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.9.0-4
+- Patch for CVE-2026-97047, CVE-2026-97044
+
 * Fri Nov 20 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.9.0-3
 - Patch for CVE-2026-84304, CVE-2026-13318, CVE-2026-123876
 
