@@ -1,4 +1,4 @@
-# Pin to Fedora f43 tomcat-10.1.62-1.fc43 to pick up CVE fixes.
-# https://src.fedoraproject.org/rpms/tomcat/c/818e75cbee88add1e5584fc5fa3608ef594ce3c8
+# Pin to Fedora f44 tomcat-10.1.63-1.fc44 to pick up CVE fixes.
+# https://src.fedoraproject.org/rpms/tomcat/c/60d02fc2ea6d7af28b6c8b805c6fa1a8c4439b83
 [components.tomcat]
-spec = { type = "upstream", upstream-commit = "818e75cbee88add1e5584fc5fa3608ef594ce3c8" }
+spec = { type = "upstream", upstream-distro = { name = "fedora", version = "44" }, upstream-commit = "60d02fc2ea6d7af28b6c8b805c6fa1a8c4439b83" }
