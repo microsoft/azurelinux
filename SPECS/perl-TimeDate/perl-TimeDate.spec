@@ -1,12 +1,14 @@
 Name:           perl-TimeDate
 Version:        2.33
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        A Perl module for time and date manipulation
 License:        GPL+ or Artistic
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 URL:            https://metacpan.org/release/TimeDate
 Source0:        https://cpan.metacpan.org/authors/id/A/AT/ATOOMIC/TimeDate-%{version}.tar.gz#/perl-TimeDate-%{version}.tar.gz
+Patch0:         CVE-2026-124547.patch
+Patch1:         CVE-2026-124548.patch
 BuildArch:      noarch
 BuildRequires:  coreutils
 # glibc-common for iconv tool
@@ -38,6 +40,8 @@ textual representations of points in time.
 
 %prep
 %setup -q -n TimeDate-%{version}
+%patch 0 -p1
+%patch 1 -p1
 # ChangeLog is ISO-8859-1 encoded
 iconv -f iso-8859-1 -t utf8 < ChangeLog > ChangeLog.utf8
 mv ChangeLog.utf8 ChangeLog
@@ -63,6 +67,9 @@ make test
 %{_mandir}/man3/*.3*
 
 %changelog
+* Thu Dec 17 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.33-2
+- Patch for CVE-2026-124548, CVE-2026-124547
+
 * Mon Dec 18 2023 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 2.33-1
 - Auto-upgrade to 2.33 - Azure Linux 3.0 - package upgrades
 
