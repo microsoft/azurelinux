@@ -1,0 +1,25 @@
+From: Devin Wong <13621569+Devinwong@users.noreply.github.com>
+Subject: [PATCH] systemd: require v259 for scope OOMPolicy mapping
+
+Scopes gained OOMPolicy support in systemd 253, but hierarchical OOM
+accounting can terminate a delegated scope after a nested cgroup OOM.
+Require systemd 259, which includes the local oom_group_kill accounting
+fix. Keep direct cgroupfs writes unchanged; on systemd 253-258,
+daemon-reload may reset memory.oom.group to 0.
+
+Upstream: https://github.com/opencontainers/cgroups/pull/113
+Upstream-commit: 2326a47aaac8bc6c322ecf2cc307f77ed0cfaf83
+Backported to runc's vendored cgroups layout and older constant block.
+
+diff --git a/vendor/github.com/opencontainers/cgroups/systemd/v2.go b/vendor/github.com/opencontainers/cgroups/systemd/v2.go
+--- a/vendor/github.com/opencontainers/cgroups/systemd/v2.go
++++ b/vendor/github.com/opencontainers/cgroups/systemd/v2.go
+@@ -21,7 +21,7 @@ import (
+ 
+ const (
+ 	cpuIdleSupportedVersion   = 252
+-	oomPolicySupportedVersion = 253
++	oomPolicySupportedVersion = 259 // OOMPolicy= for scopes; delegated OOM accounting fixed in v259.
+ )
+ 
+ type UnifiedManager struct {
