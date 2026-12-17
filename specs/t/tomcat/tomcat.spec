@@ -44,7 +44,7 @@
 %global jspspec 3.1
 %global major_version 10
 %global minor_version 1
-%global micro_version 62
+%global micro_version 63
 %global packdname apache-tomcat-%{version}-src
 %global servletspec 6.0
 %global elspec 5.0
@@ -536,6 +536,10 @@ install -m0644 -D tomcat.sysusers.conf %{buildroot}%{_sysusersdir}/tomcat.conf
 %{appdir}/ROOT
 
 %changelog
+* Wed Dec 09 2026 Packit <hello@packit.dev> - 1:10.1.63-1
+- Update to version 10.1.63
+- Resolves: rhbz#2595753
+
 * Thu Nov 19 2026 Packit <hello@packit.dev> - 1:10.1.62-1
 - Update to version 10.1.62
 - Resolves: rhbz#2573703
@@ -574,6 +578,10 @@ install -m0644 -D tomcat.sysusers.conf %{buildroot}%{_sysusersdir}/tomcat.conf
 
 * Mon Mar 16 2026 Dimitris Soumis <dsoumis@redhat.com> - 1:10.1.52-1
 - Update to version 10.1.52
+
+* Thu Sep 25 2025 Adam Williamson <awilliam@redhat.com> - 1:10.1.46-2
+- Drop now-unnecessary version bounds in java requirements
+- Specify java-25-headless, not java-headless (#2398212)
 
 * Fri Sep 12 2025 Dimitris Soumis <dsoumis@redhat.com> - 1:10.1.46-1
 - Update to version 10.1.46
