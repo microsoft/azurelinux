@@ -7,8 +7,8 @@ Name:           perl-XML-LibXML
 # https://bugzilla.redhat.com/show_bug.cgi?id=469480
 # it might not be needed anymore
 # this module is maintained, the other is not
-Version:        2.0209
-Release:        3%{?dist}
+Version:        2.0213
+Release:        1%{?dist}
 Summary:        Perl interface to the libxml2 library
 License:        (GPL+ or Artistic) and MIT
 URL:            https://metacpan.org/release/XML-LibXML
@@ -184,6 +184,9 @@ fi
 %{_libexecdir}/%{name}
 
 %changelog
+* Thu Dec 17 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 2.0213-1
+- Auto-upgrade to 2.0213 - for CVE-2026-8246
+
 * Fri May 22 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.0209-3
 - Patch for CVE-2026-8177
 
