@@ -1,4 +1,4 @@
-# Pin to Fedora f43 samba-4.23.13 to pick up upstream CVE fixes.
+# Pin to Fedora f43 samba-4.23.13; the 4.23.14 security release is overlaid.
 # https://src.fedoraproject.org/rpms/samba/c/d8e2491ad27f840702dbdc545c284e30f75dae40
 [components.samba]
 spec = { type = "upstream", upstream-commit = "d8e2491ad27f840702dbdc545c284e30f75dae40" }
@@ -12,3 +12,17 @@ release = { calculation = "autorelease" }
 # irrespective of source provenance.
 [components.samba.build]
 without = ["winexe"]
+
+# Use the signed upstream gzip release instead of Fedora's recompressed xz source.
+# Drop these sources with the version overlay when Fedora ships 4.23.14 or newer.
+[[components.samba.source-files]]
+filename = "samba-4.23.14.tar.gz"
+hash = "00c0c4e953881f1514cefdaef0fe60b901c3c91f37620935ecbe24cb60622b751cee1a306e17cabdbc9ecc33746d796ccdf6b98a14f9848b938c85fe02f8ede9"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://download.samba.org/pub/samba/stable/samba-4.23.14.tar.gz" }
+
+[[components.samba.source-files]]
+filename = "samba-4.23.14.tar.asc"
+hash = "7ad70c80bdb0071190fcf98558f3aab5f4ebbbe697bc5fdf5c8d2586cdbb4ab1f4602d74675b8c60c1102e83757da045b800f9c09f0e3170920ec3f5ce663d49"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://download.samba.org/pub/samba/stable/samba-4.23.14.tar.asc" }
