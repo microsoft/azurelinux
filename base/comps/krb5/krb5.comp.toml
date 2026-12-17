@@ -1,6 +1,23 @@
 # Pin to Fedora f43 krb5-1.22.3-1.fc43 to pick up CVE fixes.
 # https://src.fedoraproject.org/rpms/krb5/c/971711a13a6f73534a67632738677f02f4e08804
+# overlays/0001-update-to-1.22.4.overlay.toml moves this spec to upstream 1.22.4.
 [components.krb5]
 spec = { type = "upstream", upstream-commit = "971711a13a6f73534a67632738677f02f4e08804" }
 # Release: %{krb5_release}
 release = { calculation = "manual" }
+
+# Sources for the 1.22.4 update overlay; drop together with it once Fedora ships 1.22.4 or newer.
+# Verified with the detached PGP signature from web.mit.edu: good signature from
+# Greg Hudson <ghudson@mit.edu>, key C4493CB739F4A89F9852CBC20CBA08575F8372DF,
+# the same key that signed the 1.22.3 tarball Fedora ships.
+[[components.krb5.source-files]]
+filename = "krb5-1.22.4.tar.gz"
+hash = "969021454c4bf0c0498dfe39741df95162df00245bffb60e48686f3ff49df63456639071b61e87fa8880aff706d63f21826cd71e51070b885152e985afce00e5"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://web.mit.edu/kerberos/dist/krb5/1.22/krb5-1.22.4.tar.gz" }
+
+[[components.krb5.source-files]]
+filename = "krb5-1.22.4.tar.gz.asc"
+hash = "16a78b1ee6fcc4200826863d34b6024a831c69cfead056ad7595d18a0df42c6c96a1afe1009dc7e36b8dd29af59796d94e60340863896dec137eb85db97167cb"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://web.mit.edu/kerberos/dist/krb5/1.22/krb5-1.22.4.tar.gz.asc" }
