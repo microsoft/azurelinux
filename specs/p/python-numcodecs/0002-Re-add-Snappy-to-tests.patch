@@ -1,4 +1,4 @@
-From 8fc87a3a9ce304398b8191644eab66c8079faee5 Mon Sep 17 00:00:00 2001
+From 28da42b6a519c9b9ff6f12f759e33bfea7cd2e0e Mon Sep 17 00:00:00 2001
 From: Elliott Sales de Andrade <quantum.analyst@gmail.com>
 Date: Fri, 20 Aug 2021 04:22:34 -0400
 Subject: [PATCH 2/3] Re-add Snappy to tests
@@ -32,5 +32,5 @@ index b920f03..d0011c1 100644
          'zstd': 'Zstd',
      }
 -- 
-2.54.0
+2.56.0
 

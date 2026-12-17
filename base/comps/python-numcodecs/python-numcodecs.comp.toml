@@ -1,0 +1,5 @@
+# Pin to Fedora f43 python-numcodecs-0.17.1-1.fc43 for CVE-2026-149205 (GHSA-jqc8-qjfv-5m6r).
+# https://src.fedoraproject.org/rpms/python-numcodecs/c/e8e9060899124e5e1e86054fe472c92fd14b62d6?branch=f43
+# Remove this pin once the default Fedora snapshot includes 0.17.1 or newer.
+[components.python-numcodecs]
+spec = { type = "upstream", upstream-commit = "e8e9060899124e5e1e86054fe472c92fd14b62d6" }
