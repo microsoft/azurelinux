@@ -1,5 +1,5 @@
-# Pin to Fedora f43 commit that ships dkms 3.4.1 (newer than the global
-# Fedora snapshot, which still resolves to 3.3.0).
-# Source: https://src.fedoraproject.org/rpms/dkms/c/28b729e0aa8b5f3aad436d3a66b2fe8b309b7624
+# Pin to Fedora f44 commit that ships dkms 3.5.1 (newer than the global
+# Fedora snapshot).
+# Source: https://src.fedoraproject.org/rpms/dkms/c/543d617d4a2abfefb6ce9e6ef258bf0d6b2d192e
 [components.dkms]
-spec = { type = "upstream", upstream-distro = { name = "fedora", version = "43" }, upstream-commit = "28b729e0aa8b5f3aad436d3a66b2fe8b309b7624" }
+spec = { type = "upstream", upstream-distro = { name = "fedora", version = "44" }, upstream-commit = "543d617d4a2abfefb6ce9e6ef258bf0d6b2d192e" }
