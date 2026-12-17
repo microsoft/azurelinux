@@ -24,8 +24,7 @@ Provides:       %{name}-devel
 Package containing static library object for development.
 
 %prep
-%setup -q
-%patch 0 -p1
+%autosetup -p1
 
 %build
 ./autogen.sh
@@ -45,7 +44,8 @@ make install \
 
 %files
 %defattr(-,root,root)
-%doc AUTHORS ChangeLog COPYING COVERAGE CREDITS INSTALL NEWS README README.sg_start
+%license COPYING
+%doc AUTHORS ChangeLog COVERAGE CREDITS INSTALL NEWS README README.sg_start
 %attr(755,root,root) %{_bindir}/*
 %{_mandir}/man8/*
 
