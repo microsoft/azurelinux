@@ -1,4 +1,17 @@
-# Pin to Fedora f44 dbus-1.16.4 to pick up the upstream CVE fixes.
+# Keep the Fedora f44 dbus-1.16.4 spec while updating to upstream 1.16.6.
 # https://src.fedoraproject.org/rpms/dbus/c/5a7e51280a6c6d11193bc4a3cf6ed0d6b93ec533
 [components.dbus]
 spec = { type = "upstream", upstream-distro = { name = "fedora", version = "44" }, upstream-commit = "5a7e51280a6c6d11193bc4a3cf6ed0d6b93ec533" }
+
+# Remove these sources together with the update overlay once Fedora packages 1.16.6 or newer.
+[[components.dbus.source-files]]
+filename = "dbus-1.16.6.tar.xz"
+hash = "9cba4fa22f58736e2c783b1a7b67f0515ebc2d63fab10ce11a324d5843553a9e6a19022de91e4714754377abb12be7d2c101e35a1564f964fa0e23f51e18e48c"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://dbus.freedesktop.org/releases/dbus/dbus-1.16.6.tar.xz" }
+
+[[components.dbus.source-files]]
+filename = "dbus-1.16.6.tar.xz.asc"
+hash = "8e8449d90f9487402cf7248c9cd417c2329d2ea2c8b9f89a93f8ddbc3f53ae8421c5520c1dddb4f98d22d6b6c86a59d0fcb3dc557242ff3d9e7fbfe7836904c7"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://dbus.freedesktop.org/releases/dbus/dbus-1.16.6.tar.xz.asc" }
