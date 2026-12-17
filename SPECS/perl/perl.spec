@@ -127,7 +127,7 @@ License:        GPL+ or Artistic
 Epoch:          %{perl_epoch}
 Version:        %{perl_version}
 # release number must be even higher, because dual-lived modules will be broken otherwise
-Release:        519%{?dist}
+Release:        520%{?dist}
 Summary:        Practical Extraction and Report Language
 Url:            https://www.perl.org/
 Vendor:         Microsoft Corporation
@@ -205,6 +205,8 @@ Patch216:       CVE-2026-82560.patch
 Patch217:       CVE-2026-7010.patch
 Patch218:       CVE-2026-7017.patch
 Patch219:       CVE-2026-40558.patch
+Patch220:       CVE-2026-151128.patch
+Patch221:       CVE-2026-151129.patch
 
 # Update some of the bundled modules
 # see http://fedoraproject.org/wiki/Perl/perl.spec for instructions
@@ -6860,6 +6862,9 @@ popd
 %{_mandir}/man3/vmsish.*
 # Old changelog entries are preserved in CVS.
 %changelog
+* Thu Dec 17 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 4:5.38.2-520
+- Patch for CVE-2026-151129, CVE-2026-151128
+
 * Tue Dec 01 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 4:5.38.2-519
 - Patch for CVE-2026-40558
 
