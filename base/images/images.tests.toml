@@ -284,6 +284,21 @@ required-capabilities = ["machine-bootable", "fips-enabled"]
 [tests.lisa-fips.lisa]
 criteria = { testcase-names = ["verify_azl_fips_status", "verify_fips_enablement"] }
 
+[tests.lisa-cvm]
+type                  = "lisa"
+description           = "Confidential VM isolation, VMBus, attestation, root encryption and upgrade boot checks"
+kind                  = "functional"
+required-capabilities = ["machine-bootable", "cvm"]
+
+[tests.lisa-cvm.lisa]
+criteria = { testcase-names = [
+  "verify_isolation_config",
+  "verify_lsvmbus",
+  "verify_azure_cvm_attestation_report",
+  "verify_encrypted_root_partition",
+  "verify_boot_success_after_component_upgrade",
+] }
+
 [tests.bvt-metrics]
 type                  = "lisa"
 description           = "BVT-equivalent boot timing and footprint metrics validation"
