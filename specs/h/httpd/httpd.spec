@@ -32,8 +32,8 @@
 
 Summary: Apache HTTP Server
 Name: httpd
-Version: 2.4.71
-Release: 1.2.1%{?dist}
+Version: 2.4.72
+Release: 1%{?dist}
 URL: https://httpd.apache.org/
 Source0: https://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2
 Source1: https://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2.asc
@@ -99,13 +99,13 @@ Patch25: httpd-2.4.43-cachehardmax.patch
 Patch26: httpd-2.4.43-sslciphdefault.patch
 Patch27: httpd-2.4.64-sslprotdefault.patch
 Patch28: httpd-2.4.43-logjournal.patch
-Patch29: httpd-2.4.69-r1912477+.patch
 Patch30: httpd-2.4.64-separate-systemd-fns.patch
 Patch31: httpd-2.4.69-r1938247+.patch
 
 # Bug fixes
 # https://bugzilla.redhat.com/show_bug.cgi?id=1397243
 Patch60: httpd-2.4.43-enable-sslv3.patch
+Patch61: httpd-2.4.72-dav-fs-statedir.patch
 
 # Security fixes
 # Patch200: ...

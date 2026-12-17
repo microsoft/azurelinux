@@ -1,0 +1,40 @@
+From a5c9fcb54112b723b9fcba2ee6c45c05c72799de Mon Sep 17 00:00:00 2001
+From: Kanishk Bansal <kanbansal@microsoft.com>
+Date: Thu, 17 Dec 2026 07:55:48 +0000
+Subject: [PATCH] mod_dav_fs: keep the default lock database in the state
+ directory
+
+Upstream 2.4.72 selects ap_state_dir_relative() for the default DAV
+lock database only when AP_MODULE_MAGIC_AT_LEAST(20180906, 2) is true.
+This package keeps the 2.4 module magic number (20120211) but already
+provides ap_state_dir_relative() through httpd-2.4.48-r1842929+.patch,
+so the guard falls back to ap_runtime_dir_relative() and moves an
+implicit DAVLockDB from /var/lib/httpd/davlockdb to /run/httpd, which
+the apache user cannot write (0710 root:apache).
+
+Use the state directory unconditionally, as Fedora's
+httpd-2.4.69-r1912477+.patch did before 2.4.72 included the rest of
+that backport ("use state_dir API unconditionally").
+
+Upstream source: https://github.com/apache/httpd/blob/2.4.72/modules/dav/fs/mod_dav_fs.c#L114-L119
+Fedora precedent: https://src.fedoraproject.org/rpms/httpd/blob/dd036578128f894e8d7a7c95a5968cee9be4bbb7/f/httpd-2.4.69-r1912477%2B.patch
+---
+ modules/dav/fs/mod_dav_fs.c | 4 ----
+ 1 file changed, 4 deletions(-)
+
+diff --git a/modules/dav/fs/mod_dav_fs.c b/modules/dav/fs/mod_dav_fs.c
+index 3425a16..b4ba9c7 100644
+--- a/modules/dav/fs/mod_dav_fs.c
++++ b/modules/dav/fs/mod_dav_fs.c
+@@ -112,11 +112,7 @@ static apr_status_t dav_fs_post_config(apr_pool_t *p, apr_pool_t *plog,
+         conf = ap_get_module_config(s->module_config, &dav_fs_module);
+
+         if (!conf->lockdb_path) {
+-#if AP_MODULE_MAGIC_AT_LEAST(20180906, 2)
+             conf->lockdb_path = ap_state_dir_relative(p, DEFAULT_DAV_LOCKDB);
+-#else
+-            conf->lockdb_path = ap_runtime_dir_relative(p, DEFAULT_DAV_LOCKDB);
+-#endif
+         }
+         if (!conf->lockdb_type) {
+             conf->lockdb_type = DEFAULT_DAV_LOCKDB_TYPE;

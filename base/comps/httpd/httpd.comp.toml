@@ -1,13 +1,32 @@
 # Pin to Fedora f44 httpd-2.4.71 to pick up upstream CVE fixes.
 # f43 is still on 2.4.69; the f44 commit only bumps the version from it.
 # https://src.fedoraproject.org/rpms/httpd/c/dd036578128f894e8d7a7c95a5968cee9be4bbb7
+# Neither f43 nor f44 packages 2.4.72 yet, so overlays/0001-update-to-2.4.72.overlay.toml
+# moves this spec to the upstream 2.4.72 patch release.
 [components.httpd]
 spec = { type = "upstream", upstream-distro = { name = "fedora", version = "44" }, upstream-commit = "dd036578128f894e8d7a7c95a5968cee9be4bbb7" }
 release = { calculation = "manual" }
 
+# Sources for the 2.4.72 update overlay; drop together with it once Fedora ships 2.4.72 or newer.
+# Official release drop; the tarball matches the published .sha256 and .sha512 and has a good
+# signature from Eric Covener (65B2D44FE74BD5E3DE3AC3F082781DE46D5954FA) in the Apache httpd KEYS
+# file, which is unchanged from the KEYS Fedora ships.
+[[components.httpd.source-files]]
+filename = "httpd-2.4.72.tar.bz2"
+hash = "c5f9e8b7e6c3c7ea79125ded7c6b45398fa55193d417266be71dbf5309622a6198e3412e4d83c3a2a72b474bf4e16b4e29fa7e9753406bde845873a45f0502a7"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://downloads.apache.org/httpd/httpd-2.4.72.tar.bz2" }
+
+[[components.httpd.source-files]]
+filename = "httpd-2.4.72.tar.bz2.asc"
+hash = "7ba52b1886b25fd02501c344a4a8b339146fe896662ee61442b1133326d8c1021df5d48d0f4cf6ca54b969633dc892f61818cc4179a62f0659115243e0e75ae1"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://downloads.apache.org/httpd/httpd-2.4.72.tar.bz2.asc" }
+
+# Manual release: restarts at 1 for the new 2.4.72 Version.
 [[components.httpd.overlays]]
-description = "Bump release"
+description = "Reset the release for 2.4.72"
 type = "spec-set-tag"
 tag = "Release"
-value = "1.2.1%{?dist}"
+value = "1%{?dist}"
 metadata = { category = "azl-temp-workaround", upstream-status = "inapplicable" }
