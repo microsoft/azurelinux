@@ -33,7 +33,7 @@ Version:        1.32.0
 
 Name:           cri-o
 Epoch:          0
-Release: 7%{?dist}
+Release: 8%{?dist}
 Summary:        Open Container Initiative-based implementation of Kubernetes Container Runtime Interface
 
 # Upstream license specification: Apache-2.0
@@ -87,6 +87,12 @@ Obsoletes:      ocid <= 0.3
 Provides:       ocid = %{epoch}:%{version}-%{release}
 Provides:       %{service_name} = %{epoch}:%{version}-%{release}
 
+Patch0: CVE-2026-15801.patch
+Patch1: CVE-2026-15809.patch
+Patch2: CVE-2026-35469.patch
+Patch3: CVE-2026-62146.patch
+Patch4: CVE-2026-84304.patch
+Patch5: CVE-2026-116587.patch
 %description
 Open Container Initiative-based implementation of Kubernetes Container Runtime
 Interface.
@@ -105,6 +111,30 @@ sed -i 's/\.gopathok //' Makefile
 sed -i 's/module_/module-/' internal/version/version.go
 sed -i 's/\/local//' contrib/systemd/%{service_name}.service
 sed -i 's/\/local//' contrib/systemd/%{service_name}-wipe.service
+
+%if ! (0%{?rhel} && 0%{?rhel} <= 9)
+%patch -P0 -p1
+%endif
+
+%if ! (0%{?rhel} && 0%{?rhel} <= 9)
+%patch -P1 -p1
+%endif
+
+%if ! (0%{?rhel} && 0%{?rhel} <= 9)
+%patch -P2 -p1
+%endif
+
+%if ! (0%{?rhel} && 0%{?rhel} <= 9)
+%patch -P3 -p1
+%endif
+
+%if ! (0%{?rhel} && 0%{?rhel} <= 9)
+%patch -P4 -p1
+%endif
+
+%if ! (0%{?rhel} && 0%{?rhel} <= 9)
+%patch -P5 -p1
+%endif
 
 %build
 %global __golang_extldflags -Wl,-z,undefs
