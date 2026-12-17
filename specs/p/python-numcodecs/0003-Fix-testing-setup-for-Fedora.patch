@@ -1,4 +1,4 @@
-From 3ab7a2ddb558465fafe5622f40c41f0c396f72bb Mon Sep 17 00:00:00 2001
+From aab2ff4a7dcba44e04c28880b8e1414bb24d5dda Mon Sep 17 00:00:00 2001
 From: Elliott Sales de Andrade <quantum.analyst@gmail.com>
 Date: Sun, 17 Nov 2024 03:23:22 -0500
 Subject: [PATCH 3/3] Fix testing setup for Fedora
@@ -34,5 +34,5 @@ index 192df28..0e70e5e 100644
      "NORMALIZE_WHITESPACE",
      "ELLIPSIS",
 -- 
-2.54.0
+2.56.0
 
