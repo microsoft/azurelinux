@@ -9,7 +9,7 @@
 %define uname_r %{version}-%{release}
 Summary:        Signed Linux Kernel for %{buildarch} systems
 Name:           kernel-hwe-signed-%{buildarch}
-Version:        6.18.66.2
+Version:        6.18.68.1
 Release:        1%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
@@ -108,6 +108,9 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %exclude /module_info.ld
 
 %changelog
+* Thu Dec 17 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.68.1-1
+- Auto-upgrade to 6.18.68.1
+
 * Thu Dec 10 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.66.2-1
 - Auto-upgrade to 6.18.66.2
 
