@@ -37,6 +37,8 @@ Patch4:         CVE-2024-34064.patch
 Patch5:         CVE-2025-27516.patch
 Patch6:         remove-emudhra-ca-root.patch
 Patch7:         CVE-2026-138148.patch
+Patch8:         CVE-2026-141996.patch
+Patch9:         CVE-2026-141997.patch
 
 BuildRequires:  brotli-devel >= 1.2.1
 BuildRequires:  c-ares-devel
@@ -199,7 +201,7 @@ make cctest
 
 %changelog
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 24.24.0-2
-- Patch for CVE-2026-138148
+- Patch for CVE-2026-138148, CVE-2026-141997, CVE-2026-141996
 
 * Wed Dec 09 2026 Kanishk Bansal <kanbansal@microsoft.com> - 24.24.0-1
 - Upgrade to 24.24.0 for CVE-2026-143941, CVE-2026-143942, CVE-2026-143943,
