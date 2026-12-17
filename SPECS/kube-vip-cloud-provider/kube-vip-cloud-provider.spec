@@ -1,7 +1,7 @@
 Summary:        The Kube-Vip cloud provider functions as a general-purpose cloud provider for on-premises bare-metal or virtualized setups
 Name:           kube-vip-cloud-provider
 Version:        0.0.10
-Release:        14%{?dist}
+Release:        15%{?dist}
 License:        ASL 2.0
 URL:            https://github.com/kube-vip/kube-vip-cloud-provider
 Group:          Applications/Text
@@ -39,7 +39,7 @@ Source0:        https://github.com/kube-vip/%{name}/archive/refs/tags/v%{version
 #       - You require GNU tar version 1.28+.
 #       - You require Go 1.26+ for OpenTelemetry v1.47.0.
 #       - cel-go, apiserver and grpc are the upgrades from CVE-2026-84445.patch; otel and otel/sdk are for
-#         CVE-2026-128085 and CVE-2026-128086. The resulting go.mod/go.sum changes are carried in Patch2 and Patch11.
+#         CVE-2026-128085 and CVE-2026-128086. The resulting go.mod/go.sum changes are carried in Patch2 and Patch13.
 #       - The additional options enable generation of a tarball with the same hash every time regardless of the environment.
 #         See: https://reproducible-builds.org/docs/archives/
 #       - For the value of "--mtime" use the date "2021-04-26 00:00Z" to simplify future updates.
@@ -57,7 +57,9 @@ Patch7:       CVE-2026-81870.patch
 Patch8:       CVE-2026-97032.patch
 Patch9:       CVE-2026-78661.patch
 Patch10:      CVE-2026-97045.patch
-Patch11:      CVE-2026-128085.patch
+Patch11:      CVE-2026-97044.patch
+Patch12:      CVE-2026-97047.patch
+Patch13:      CVE-2026-128085.patch
 
 BuildRequires: golang
 
@@ -78,10 +80,13 @@ install kube-vip-cloud-provider %{buildroot}%{_bindir}/kube-vip-cloud-provider
 %{_bindir}/kube-vip-cloud-provider
 
 %changelog
-* Fri Nov 27 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 0.0.10-14
+* Mon Dec 14 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 0.0.10-15
 - Patch for CVE-2026-128085, CVE-2026-128086
 - Upgrade vendored go.opentelemetry.io/otel to v1.47.0
 - Drop SDK hunks from CVE-2026-81870 patch, already included in otel SDK v1.47.0
+
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.0.10-14
+- Patch for CVE-2026-97047, CVE-2026-97044
 
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 0.0.10-13
 - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
