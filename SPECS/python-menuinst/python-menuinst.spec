@@ -19,7 +19,7 @@ Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 URL:            https://github.com/conda/menuinst
 Source:         %{url}/archive/%{version}/%{srcname}-%{version}.tar.gz
-Patch0:          CVE-2026-63348.patch
+Patch0:         CVE-2026-63348.patch
 BuildRequires:  python3-devel
 BuildRequires:  python3-pip
 BuildRequires:  python3-pytest
