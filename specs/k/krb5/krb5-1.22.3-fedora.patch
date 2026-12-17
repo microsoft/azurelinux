@@ -588,15 +588,15 @@ diff --git a/src/lib/krad/t_attrset.c b/src/lib/krad/t_attrset.c
 index 17a281f15f..7e43078660 100644
 --- a/src/lib/krad/t_attrset.c
 +++ b/src/lib/krad/t_attrset.c
-@@ -49,6 +49,7 @@ main(void)
+@@ -50,6 +50,7 @@ main(void)
      krb5_context ctx;
-     size_t len = 0, encode_len;
+     size_t len = 0, encode_len, i;
      krb5_data tmp;
 +    krb5_boolean is_fips = FALSE;
  
      noerror(krb5_init_context(&ctx));
      noerror(krad_attrset_new(ctx, &set));
-@@ -62,7 +63,8 @@ main(void)
+@@ -63,7 +64,8 @@ main(void)
      noerror(krad_attrset_add(set, KRAD_ATTR_USER_PASSWORD, &tmp));
  
      /* Encode attrset. */
@@ -606,6 +606,15 @@ index 17a281f15f..7e43078660 100644
      krad_attrset_free(set);
  
      /* Manually encode User-Name. */
+@@ -107,7 +109,7 @@ main(void)
+     tmp = make_data(big, 16);
+     noerror(krad_attrset_add(set, KRAD_ATTR_USER_NAME, &tmp));
+     insist(kr_attrset_encode(set, "foo", auth, FALSE, encoded,
+-                             &encode_len) == EMSGSIZE);
++                             &encode_len, &is_fips) == EMSGSIZE);
+ 
+     krad_attrset_free(set);
+     krb5_free_context(ctx);
 diff --git a/src/plugins/preauth/spake/spake_client.c b/src/plugins/preauth/spake/spake_client.c
 index 00734a13b5..196e7112c9 100644
 --- a/src/plugins/preauth/spake/spake_client.c
@@ -11096,7 +11105,7 @@ index 3b0b29a5f6..7763327b7a 100644
 -    ext = X509_get_ext_by_NID(x, NID_subject_alt_name, -1);
 -    if (ext < 0)
 -        return NULL;
--    san_ext = X509_get_ext(x, ext);
+-    san_ext = (X509_EXTENSION *)X509_get_ext(x, ext);
 -    if (san_ext == NULL)
 -        return NULL;
 -    return X509V3_EXT_d2i(san_ext);
@@ -11109,7 +11118,7 @@ index 3b0b29a5f6..7763327b7a 100644
 -{
 -    X509_NAME *name;
 -
--    name = X509_get_subject_name(x);
+-    name = (X509_NAME *)X509_get_subject_name(x);
 -    if (name == NULL)
 -        return -1;
 -    return X509_NAME_get_text_by_NID(name, NID_commonName, buf, bufsize);

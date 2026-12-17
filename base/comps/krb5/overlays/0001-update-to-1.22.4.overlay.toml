@@ -1,0 +1,69 @@
+# Fedora f43 and f44 package krb5 1.22.3. Update to the upstream 1.22.4
+# bug fix release on the same spec for these CVE fixes:
+# CVE-2026-131917, CVE-2026-131918, CVE-2026-137717, CVE-2026-138338,
+# CVE-2026-144713, CVE-2026-144714, CVE-2026-144716
+# Remove this overlay once the imported Fedora spec packages 1.22.4 or newer.
+
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update to upstream 1.22.4"
+type = "spec-search-replace"
+regex = '^%global krb5_version_patch 3$'
+replacement = '%global krb5_version_patch 4'
+
+# Fedora's downstream patch series (krb5-1.22.3-fedora.patch, applied with
+# git am) needs two small rebases for 1.22.4; every other hunk applies as is.
+# Patch 01 (FIPS for krad) adds an is_fips argument to kr_attrset_encode():
+# 1.22.4 (ticket 9318) adds "i" to the declarations in t_attrset.c and a new
+# kr_attrset_encode() call there, which also needs the new argument.
+[[overlays]]
+description = "Fedora patch 01: rebase the t_attrset.c declaration hunk on 1.22.4"
+type = "file-search-replace"
+file = "krb5-1.22.3-fedora.patch"
+regex = '@@ -49,6 \+49,7 @@ main\(void\)\n     krb5_context ctx;\n     size_t len = 0, encode_len;\n'
+replacement = "@@ -50,6 +50,7 @@ main(void)\n     krb5_context ctx;\n     size_t len = 0, encode_len, i;\n"
+
+[[overlays]]
+description = "Fedora patch 01: move the t_attrset.c encode hunk to its 1.22.4 position"
+type = "file-search-replace"
+file = "krb5-1.22.3-fedora.patch"
+regex = '@@ -62,7 \+63,8 @@ main\(void\)\n     noerror\(krad_attrset_add\(set, KRAD_ATTR_USER_PASSWORD, &tmp\)\);\n'
+replacement = "@@ -63,7 +64,8 @@ main(void)\n     noerror(krad_attrset_add(set, KRAD_ATTR_USER_PASSWORD, &tmp));\n"
+
+[[overlays]]
+description = "Fedora patch 01: pass is_fips to the kr_attrset_encode() call added in 1.22.4"
+type = "file-search-replace"
+file = "krb5-1.22.3-fedora.patch"
+regex = '(?m)^     /\* Manually encode User-Name\. \*/\n'
+replacement = "     /* Manually encode User-Name. */\n@@ -107,7 +109,7 @@ main(void)\n     tmp = make_data(big, 16);\n     noerror(krad_attrset_add(set, KRAD_ATTR_USER_NAME, &tmp));\n     insist(kr_attrset_encode(set, \"foo\", auth, FALSE, encoded,\n-                             &encode_len) == EMSGSIZE);\n+                             &encode_len, &is_fips) == EMSGSIZE);\n \n     krad_attrset_free(set);\n     krb5_free_context(ctx);\n"
+
+# Patch 17 (X509_check_host() for KKDCP) deletes get_cert_sans() and
+# get_cert_cn(); 1.22.4 added OpenSSL 4 const casts to two lines in them.
+[[overlays]]
+description = "Fedora patch 17: match the OpenSSL 4 cast in get_cert_sans() from 1.22.4"
+type = "file-search-replace"
+file = "krb5-1.22.3-fedora.patch"
+regex = '(?m)^-    san_ext = X509_get_ext\(x, ext\);$'
+replacement = '-    san_ext = (X509_EXTENSION *)X509_get_ext(x, ext);'
+
+[[overlays]]
+description = "Fedora patch 17: match the OpenSSL 4 cast in get_cert_cn() from 1.22.4"
+type = "file-search-replace"
+file = "krb5-1.22.3-fedora.patch"
+regex = '(?m)^-    name = X509_get_subject_name\(x\);$'
+replacement = '-    name = (X509_NAME *)X509_get_subject_name(x);'
+
+[[overlays]]
+description = "Remove the obsolete 1.22.3 source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(krb5-1\.22\.3\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Remove the obsolete 1.22.3 signature checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(krb5-1\.22\.3\.tar\.gz\.asc\) = [0-9a-f]+(?:\r?\n|$)'
