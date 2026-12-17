@@ -63,12 +63,12 @@
 %bcond_with      modphp
 %bcond_without   lmdb
 
-%global upver        8.4.28
+%global upver        8.4.29
 
 Summary: PHP scripting language for creating dynamic web sites
 Name: php
 Version: %{upver}%{?rcver:~%{rcver}}
-Release: 8%{?dist}
+Release: 9%{?dist}
 # All files licensed under PHP version 3.01, except
 # Zend is licensed under Zend
 # TSRM is licensed under BSD

@@ -3,3 +3,18 @@
 # https://src.fedoraproject.org/rpms/php/c/8c509db1a004b3426fd9c6fce44981e6d39e4f44
 # Drop this pin once the default snapshot includes this revision.
 spec = { type = "upstream", upstream-distro = { name = "fedora", version = "43" }, upstream-commit = "8c509db1a004b3426fd9c6fce44981e6d39e4f44" }
+
+# Sources for the 8.4.29 update overlay; drop together with it once Fedora f43 ships 8.4.29 or newer.
+# php.net release drop: SHA256 matches the value published on https://www.php.net/downloads?source=Y,
+# and the .asc verifies against Fedora's php-keyring.gpg (Calvin Buckley, 9D7F99A0CB8F05C8A6958D6256A97AF7600A39A6).
+[[components.php.source-files]]
+filename = "php-8.4.29.tar.xz"
+hash = "9462783cdcb1e3cc3f5ef29532ede63121278db449786a4aacef3aeb21033c5d8b5fb3201c9dde08c2eb197ac4ca08470afc8436d15a14383806b5c83de53e35"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://www.php.net/distributions/php-8.4.29.tar.xz" }
+
+[[components.php.source-files]]
+filename = "php-8.4.29.tar.xz.asc"
+hash = "bf4b984557c088c1c1095dcb8062b72c2a88b219b613008e75ae174eff76da2fc2223823af9de155c405c11bcf92aab2c3604a5f65733f4dcc8170084c339608"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://www.php.net/distributions/php-8.4.29.tar.xz.asc" }
