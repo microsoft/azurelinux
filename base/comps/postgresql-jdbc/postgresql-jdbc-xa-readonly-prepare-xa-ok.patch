@@ -1,0 +1,84 @@
+From bac113585e192503d7466a15cddddfaaa85f421e Mon Sep 17 00:00:00 2001
+From: Kanishk Bansal <kanbansal@microsoft.com>
+Date: Thu, 17 Dec 2026 11:24:33 +0000
+Subject: [PATCH] fix: return XA_OK from PGXAConnection.prepare() on read-only
+ connections
+
+Since 62c9805e ("fix: issue #3892, PGXAConnection.prepare(Xid) should
+return XA_RDONLY if the connection is read only", PR #3897, first
+released in 42.7.9), prepare() runs PREPARE TRANSACTION and then returns
+XA_RDONLY when the JDBC read-only flag is set.
+
+XA_RDONLY tells the transaction manager that the branch has no work
+left, so the transaction manager drops it and never calls commit() or
+rollback() for it (X/Open XA, xa_prepare; JTA XAResource.prepare). But
+PREPARE TRANSACTION has already created a prepared transaction on the
+server, and it stays there until COMMIT PREPARED or ROLLBACK PREPARED.
+Every read-only branch therefore leaves an orphaned prepared transaction
+that keeps its locks, holds back VACUUM and counts against
+max_prepared_transactions until someone resolves it by hand.
+
+Return XA_OK after a successful PREPARE TRANSACTION, as 42.7.8 and
+earlier did, so the transaction manager always runs phase two for the
+branch. Ending the server transaction inside prepare() instead, so that
+XA_RDONLY would be true, is not safe either: start() sends a plain BEGIN,
+so the JDBC read-only flag does not prove the branch made no writes.
+
+twoPhasePrepareReadOnly asserted XA_RDONLY and then called commit()
+anyway, which a transaction manager would not do, so it did not notice
+the leftover prepared transaction. Expect XA_OK instead.
+
+Regression from: https://github.com/pgjdbc/pgjdbc/commit/62c9805ef8606f3d38273ac69f64b14e936a0bfa
+Upstream-Status: not yet submitted (Azure Linux downstream fix on 42.7.15)
+---
+ .../java/org/postgresql/xa/PGXAConnection.java     | 14 +++++---------
+ .../org/postgresql/test/xa/XADataSourceTest.java   |  4 ++--
+ 2 files changed, 7 insertions(+), 11 deletions(-)
+
+diff --git a/src/main/java/org/postgresql/xa/PGXAConnection.java b/src/main/java/org/postgresql/xa/PGXAConnection.java
+index 4351199..435c2c7 100644
+--- a/src/main/java/org/postgresql/xa/PGXAConnection.java
++++ b/src/main/java/org/postgresql/xa/PGXAConnection.java
+@@ -372,15 +372,11 @@ public class PGXAConnection extends PGPooledConnection implements XAConnection,
+     preparedXid = currentXid;
+     currentXid = null;
+
+-    try {
+-      if (conn.isReadOnly()) {
+-        return XA_RDONLY;
+-      } else {
+-        return XA_OK;
+-      }
+-    } catch (SQLException ex) {
+-      throw new PGXAException(GT.tr("Error preparing transaction. prepare xid={0}", xid), ex, mapSQLStateToXAErrorCode(ex));
+-    }
++    // PREPARE TRANSACTION has created a prepared transaction on the server, which stays there
++    // until COMMIT PREPARED or ROLLBACK PREPARED. XA_RDONLY would tell the transaction manager the
++    // branch is already complete, so it would skip phase two and leave the prepared transaction
++    // behind. Report XA_OK so the transaction manager always finishes the branch.
++    return XA_OK;
+   }
+
+   /**
+diff --git a/src/test/java/org/postgresql/test/xa/XADataSourceTest.java b/src/test/java/org/postgresql/test/xa/XADataSourceTest.java
+index f2e4596..5199555 100644
+--- a/src/test/java/org/postgresql/test/xa/XADataSourceTest.java
++++ b/src/test/java/org/postgresql/test/xa/XADataSourceTest.java
+@@ -5,7 +5,6 @@
+
+ package org.postgresql.test.xa;
+
+-import static javax.transaction.xa.XAException.XA_RDONLY;
+ import static javax.transaction.xa.XAResource.XA_OK;
+ import static org.junit.jupiter.api.Assertions.assertEquals;
+ import static org.junit.jupiter.api.Assertions.assertFalse;
+@@ -239,7 +238,8 @@ public class XADataSourceTest {
+     xaRes.start(xid, XAResource.TMNOFLAGS);
+     conn.createStatement().executeQuery("SELECT * FROM testxa1");
+     xaRes.end(xid, XAResource.TMSUCCESS);
+-    assertEquals(XA_RDONLY, xaRes.prepare(xid));
++    // The prepared transaction exists on the server until commit, so this is not XA_RDONLY.
++    assertEquals(XA_OK, xaRes.prepare(xid));
+     xaRes.commit(xid, false);
+   }
+
