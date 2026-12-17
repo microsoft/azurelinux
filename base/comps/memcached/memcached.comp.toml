@@ -1,0 +1,10 @@
+[components.memcached]
+
+# Source for the 1.6.47 update overlay; drop together with it once Fedora ships 1.6.47 or newer.
+# Verified against the upstream SHA1 file (https://www.memcached.org/files/memcached-1.6.47.tar.gz.sha1,
+# e1984c72dc641ababf811534919964beae55e56e); every file it shares with the 1.6.47 git tag is identical.
+[[components.memcached.source-files]]
+filename = "memcached-1.6.47.tar.gz"
+hash = "a414566fcf392adfd97ec3d5c0e1281f491e0da0863fe6047165595abd85f802b9e0dca3ce085a2f0d2750faa5d77598b830fbf89c427b6980385276a9637182"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://www.memcached.org/files/memcached-1.6.47.tar.gz" }
