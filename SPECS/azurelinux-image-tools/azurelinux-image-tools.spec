@@ -14,7 +14,7 @@ Source0:        https://github.com/microsoft/azure-linux-image-tools/archive/ref
 # We're using pre-populated Go modules from this tarball, since network is disabled during build time.
 # Use generate_source_tarball.sh script with the package version to build this tarball.
 #
-Source1:        %{name}-%{version}-vendor-v2.tar.gz
+Source1:        %{name}-%{version}-vendor-v3.tar.gz
 Patch0:         CVE-2026-116591.patch
 Patch1:         CVE-2026-128085.patch
 Patch2:         CVE-2026-97044.patch
@@ -114,7 +114,9 @@ go test -C toolkit/tools ./...
 
 %changelog
 * Wed Dec 09 2026 Ratiranjan Behera <v-ratbehera@microsoft.com> - 1.7.0-5
-- Patch for CVE-2026-128085, CVE-2026-128085, CVE-2026-97044, CVE-2026-97047
+- Patch for CVE-2026-128085, CVE-2026-128086, CVE-2026-97044, CVE-2026-97047
+- Upgrade golang.org/x/net from v0.58.0 to v0.65.0 and golang.org/x/text from v0.41.0 to v0.45.0.
+- Removed patch for CVE-2026-78659, CVE-2026-78660, CVE-2026-78669, CVE-2026-97032, which are superseded by the x/net upgrade.
 
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 1.7.0-4
 - Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.

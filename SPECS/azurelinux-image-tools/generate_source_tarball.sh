@@ -130,7 +130,7 @@ tar  --sort=name \
      --mtime="2025-07-18 00:00Z" \
      --owner=0 --group=0 --numeric-owner \
      --pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime \
-     -cf "$VENDOR_TARBALL" vendor
+     -czf "$VENDOR_TARBALL" vendor
 
 popd > /dev/null
 echo "$VENDOR_PKG_NAME vendored modules are available at $VENDOR_TARBALL"
