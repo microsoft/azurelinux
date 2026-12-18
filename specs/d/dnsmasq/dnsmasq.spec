@@ -28,7 +28,7 @@
 
 Name:           dnsmasq
 Version:        2.92rel2
-Release:        2%{?extraversion:.%{extraversion}}%{?dist}
+Release: 3%{?extraversion:.%{extraversion}}%{?dist}
 Summary:        A lightweight DHCP/caching DNS server
 
 # SPDX identifiers already
@@ -54,6 +54,16 @@ Patch3:         dnsmasq-2.78-fips.patch
 Patch7:         dnsmasq-2.90-dbus-interfaces.patch
 # https://lists.thekelleys.org.uk/pipermail/dnsmasq-discuss/2026q1/018378.html
 Patch8:         https://thekelleys.org.uk/gitweb/?p=dnsmasq.git;a=patch;h=f603a4f920e6953b11667d424956fd47373870e9#/dnsmasq-2.92-dnssec-wildcard.patch
+Patch9: dnsmasq-2.93-CVE-2026-6507.patch
+Patch10: dnsmasq-2.93-CVE-2026-12725.patch
+Patch11: dnsmasq-2.93-CVE-2026-12969.patch
+Patch12: dnsmasq-CVE-2026-93007.patch
+Patch13: dnsmasq-CVE-2026-93006-prereq.patch
+Patch14: dnsmasq-CVE-2026-93006.patch
+Patch15: dnsmasq-CVE-2026-93009.patch
+Patch16: dnsmasq-CVE-2026-93009-2.patch
+Patch17: dnsmasq-CVE-2026-133730.patch
+Patch18: dnsmasq-CVE-2026-133730-radv.patch
 
 
 Requires:       nettle
