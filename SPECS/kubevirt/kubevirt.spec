@@ -20,7 +20,7 @@
 Summary:        Container native virtualization
 Name:           kubevirt
 Version:        1.8.4
-Release:        6%{?dist}
+Release:        7%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -50,6 +50,7 @@ Patch18:        0002-Fix-hotplug-volume-detach-deadlock-in-virt-handler.patch
 Patch19:        0003-Fix-cleanupAttachmentPods-fallback-keeping-useless-old-pods.patch
 Patch20:        0004-Propagate-launcher-pull-secret-to-hotplug-helper-pods.patch
 Patch21:        0005-virt-api-accept-large-identity-header-sets-with-Go-1.27.patch
+Patch22:        0006-hotplug-disk-target-collision.patch
 
 %global debug_package %{nil}
 BuildRequires:  swtpm-tools
@@ -307,6 +308,9 @@ install -p -m 0644 cmd/virt-launcher/qemu.conf %{buildroot}%{_datadir}/kube-virt
 %{_bindir}/virt-tests
 
 %changelog
+* Thu Dec 17 2026 Woojoong Kim <woojoongkim@microsoft.com> - 1.8.4-7
+- Add hotplug volume patch
+
 * Mon Nov 23 2026 Woojoong Kim <woojoongkim@microsoft.com> - 1.8.4-6
 - Carry the five migration, hotplug and virt-api patches from Azure Linux PR 19696
 

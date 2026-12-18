@@ -1,0 +1,352 @@
+From 0f7fa54cbcf692094434b30b7e82fe511947ddfb Mon Sep 17 00:00:00 2001
+From: Munish Mehan <munishmehan@microsoft.com>
+Date: Thu, 17 Dec 2026 10:25:41 -0500
+Subject: [PATCH] virt-launcher: keep attached hotplug disks at their domain
+ target
+
+syncDisks matches the disks in the domain with the disks generated from
+the VMI only by target device. The converter takes hotplug disk targets
+from the VMI status, which can lag behind the domain.
+
+If a hotplug volume is attached before its target is recorded in the
+status, and another hotplug volume is removed from the spec in the same
+window, the converter can give the attached volume the removed volume's
+target. syncDisks then detaches the volume that was just attached and
+keeps the removed one in the domain. Every following sync repeats this,
+so the removed volume is never detached and its attachment pod is never
+cleaned up. With ReadWriteOnce volumes this blocks the volume from being
+attached anywhere else.
+
+Keep hotplug disks that are already in the domain at their domain target
+and address, and detach a domain disk when its target is now used by a
+different volume.
+
+Signed-off-by: Munish Mehan <munishmehan@microsoft.com>
+Assisted-by: GitHub Copilot <223556219+Copilot@users.noreply.github.com>
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+---
+ pkg/virt-launcher/virtwrap/manager.go      |  62 +++++-
+ pkg/virt-launcher/virtwrap/manager_test.go | 212 +++++++++++++++++++++
+ 2 files changed, 270 insertions(+), 4 deletions(-)
+
+diff --git a/pkg/virt-launcher/virtwrap/manager.go b/pkg/virt-launcher/virtwrap/manager.go
+index ed3685665..bd6806a07 100644
+--- a/pkg/virt-launcher/virtwrap/manager.go
++++ b/pkg/virt-launcher/virtwrap/manager.go
+@@ -1343,6 +1343,10 @@ func (l *LibvirtDomainManager) syncDisks(
+ ) error {
+ 	logger := log.Log.Object(vmi)
+ 
++	for _, volumeName := range alignHotplugDiskTargets(spec.Devices.Disks, domain.Spec.Devices.Disks) {
++		logger.Infof("Keeping attached hotplug disk %s at its domain target", volumeName)
++	}
++
+ 	// Look up all the disks to detach
+ 	for _, detachDisk := range getDetachedDisks(spec.Devices.Disks, domain.Spec.Devices.Disks) {
+ 		volumeName := detachDisk.Alias.GetName()
+@@ -1656,9 +1660,9 @@ func checkIfDiskReadyToUseFunc(filename string) (bool, error) {
+ }
+ 
+ func getDetachedDisks(oldDisks, newDisks []api.Disk) []api.Disk {
+-	newDiskMap := make(map[string]api.Disk)
++	newDiskMap := make(map[string][]api.Disk)
+ 	for _, disk := range newDisks {
+-		newDiskMap[disk.Target.Device] = disk
++		newDiskMap[disk.Target.Device] = append(newDiskMap[disk.Target.Device], disk)
+ 	}
+ 	res := make([]api.Disk, 0)
+ 	for _, oldDisk := range oldDisks {
+@@ -1669,14 +1673,64 @@ func getDetachedDisks(oldDisks, newDisks []api.Disk) []api.Disk {
+ 		if oldDisk.Target.Bus != "" && oldDisk.Target.Bus != v1.DiskBusVirtio && oldDisk.Target.Bus != v1.DiskBusSCSI {
+ 			continue
+ 		}
+-		if _, ok := newDiskMap[oldDisk.Target.Device]; !ok {
+-			// This disk got detached, add it to the list
++		if !containsSameVolume(newDiskMap[oldDisk.Target.Device], oldDisk) {
++			// This disk got detached, or its target was given to another volume
+ 			res = append(res, oldDisk)
+ 		}
+ 	}
+ 	return res
+ }
+ 
++// containsSameVolume reports whether disks contains a disk backed by the same
++// volume as disk. Disks without an alias are treated as the same volume.
++func containsSameVolume(disks []api.Disk, disk api.Disk) bool {
++	for _, d := range disks {
++		if d.Alias == nil || disk.Alias == nil || d.Alias.GetName() == disk.Alias.GetName() {
++			return true
++		}
++	}
++	return false
++}
++
++// alignHotplugDiskTargets keeps hotplug disks that are already attached to the
++// domain at their domain target and address, and returns the names of the
++// volumes it changed.
++//
++// The converter derives hotplug disk targets from the VMI status, which can lag
++// behind the domain. If a volume is attached before its target is recorded in
++// the status, and another hotplug volume is removed from the spec at the same
++// time, the converter can give the attached volume the removed volume's target.
++// Matching disks only by target would then detach the attached volume and leave
++// the removed one in the domain.
++func alignHotplugDiskTargets(oldDisks, newDisks []api.Disk) []string {
++	attached := make(map[string]api.Disk)
++	for _, disk := range oldDisks {
++		if disk.Alias == nil || disk.Alias.GetName() == "" || !disksource.Resolve(disk).IsHotplugDisk() {
++			continue
++		}
++		attached[disk.Alias.GetName()] = disk
++	}
++	var aligned []string
++	for i := range newDisks {
++		newDisk := &newDisks[i]
++		if newDisk.Alias == nil || !disksource.Resolve(*newDisk).IsHotplugDisk() {
++			continue
++		}
++		oldDisk, ok := attached[newDisk.Alias.GetName()]
++		if !ok || oldDisk.Target.Bus != newDisk.Target.Bus || oldDisk.Target.Device == newDisk.Target.Device {
++			continue
++		}
++		newDisk.Target.Device = oldDisk.Target.Device
++		newDisk.Address = nil
++		if oldDisk.Address != nil {
++			address := *oldDisk.Address
++			newDisk.Address = &address
++		}
++		aligned = append(aligned, newDisk.Alias.GetName())
++	}
++	return aligned
++}
++
+ func getAttachedDisks(oldDisks, newDisks []api.Disk) []api.Disk {
+ 	oldDiskMap := make(map[string]api.Disk)
+ 	for _, disk := range oldDisks {
+diff --git a/pkg/virt-launcher/virtwrap/manager_test.go b/pkg/virt-launcher/virtwrap/manager_test.go
+index 26c0128cb..bde0085f1 100644
+--- a/pkg/virt-launcher/virtwrap/manager_test.go
++++ b/pkg/virt-launcher/virtwrap/manager_test.go
+@@ -1019,6 +1019,134 @@ var _ = Describe("Manager", func() {
+ 			Expect(newspec).ToNot(BeNil())
+ 		})
+ 
++		It("should detach the outgoing hotplug disk, not the incoming one, when their targets collide", func() {
++			// Reproduces a race where a hotplug volume was attached to the domain
++			// but its target was not yet persisted in the VMI status, while another
++			// hotplug volume was removed from the VMI spec. The converter then
++			// assigns the incoming volume the outgoing volume's target.
++			vmi := newVMI(testNamespace, testVmName)
++			vmi.Spec.Domain.Devices.Disks = []v1.Disk{
++				{
++					Name: "permvolume1",
++					DiskDevice: v1.DiskDevice{
++						Disk: &v1.DiskTarget{
++							Bus: v1.DiskBusVirtio,
++						},
++					},
++					Cache: "none",
++				},
++				{
++					Name: "incoming",
++					DiskDevice: v1.DiskDevice{
++						Disk: &v1.DiskTarget{
++							Bus: "scsi",
++						},
++					},
++					Cache: "none",
++				},
++			}
++			vmi.Spec.Volumes = []v1.Volume{
++				{
++					Name: "permvolume1",
++					VolumeSource: v1.VolumeSource{
++						DataVolume: &v1.DataVolumeSource{
++							Name: "dv1",
++						},
++					},
++				},
++				{
++					Name: "incoming",
++					VolumeSource: v1.VolumeSource{
++						DataVolume: &v1.DataVolumeSource{
++							Name: "dv-incoming",
++						},
++					},
++				},
++			}
++			vmi.Status.VolumeStatus = []v1.VolumeStatus{
++				{
++					Name:  "permvolume1",
++					Phase: v1.VolumeReady,
++				},
++				{
++					// Attached to the domain at sdb, target not yet persisted.
++					Name:  "incoming",
++					Phase: v1.HotplugVolumeMounted,
++					HotplugVolume: &v1.HotplugVolumeStatus{
++						AttachPodName: "testpod2",
++						AttachPodUID:  "efgh",
++					},
++				},
++				{
++					// Removed from the spec, still attached to the domain at sda.
++					Name:   "outgoing",
++					Phase:  v1.VolumeReady,
++					Target: "sda",
++					HotplugVolume: &v1.HotplugVolumeStatus{
++						AttachPodName: "testpod1",
++						AttachPodUID:  "abcd",
++					},
++				},
++			}
++			isBlockDeviceVolume = func(volumeName string) (bool, error) {
++				if volumeName == "dv1" {
++					return true, nil
++				}
++				return false, nil
++			}
++			checkIfDiskReadyToUse = func(filename string) (bool, error) {
++				Fail(fmt.Sprintf("no disk should be attached, got %s", filename))
++				return false, nil
++			}
++			newHotplugDisk := func(name, device, unit string) api.Disk {
++				return api.Disk{
++					Device: "disk",
++					Type:   "file",
++					Source: api.DiskSource{
++						File: filepath.Join(v1.HotplugDiskDir, name+".img"),
++					},
++					Target: api.DiskTarget{
++						Bus:    "scsi",
++						Device: device,
++					},
++					Driver: &api.DiskDriver{
++						Cache:       "none",
++						Name:        "qemu",
++						Type:        "raw",
++						ErrorPolicy: "stop",
++						Discard:     "unmap",
++					},
++					Alias: api.NewUserDefinedAlias(name),
++					Address: &api.Address{
++						Type:       "drive",
++						Bus:        "0",
++						Controller: "0",
++						Unit:       unit,
++					},
++				}
++			}
++			outgoingDisk := newHotplugDisk("outgoing", "sda", "0")
++			incomingDisk := newHotplugDisk("incoming", "sdb", "1")
++
++			mockLibvirt.ConnectionEXPECT().LookupDomainByName(testDomainName).DoAndReturn(mockDomainWithFreeExpectation)
++			domainSpec := expectedDomainFor(vmi)
++			domainSpec.Devices.Disks = append(domainSpec.Devices.Disks[:1], outgoingDisk, incomingDisk)
++			xmlDomain, err := xml.MarshalIndent(domainSpec, "", "\t")
++			Expect(err).ToNot(HaveOccurred())
++			detachBytes, err := xml.Marshal(outgoingDisk)
++			Expect(err).ToNot(HaveOccurred())
++
++			mockLibvirt.DomainEXPECT().GetState().Return(libvirt.DOMAIN_SHUTDOWN, 1, nil)
++			mockLibvirt.DomainEXPECT().CreateWithFlags(libvirt.DOMAIN_NONE).Return(nil)
++			// Only the outgoing disk may be detached; the incoming disk must stay.
++			mockLibvirt.DomainEXPECT().DetachDeviceFlags(strings.ToLower(string(detachBytes)), affectDeviceLiveAndConfigLibvirtFlags).Times(1)
++			mockLibvirt.DomainEXPECT().GetXMLDesc(libvirt.DomainXMLFlags(0)).MaxTimes(4).Return(string(xmlDomain), nil)
++			mockLibvirt.DomainEXPECT().GetXMLDesc(libvirt.DOMAIN_XML_INACTIVE).MaxTimes(1).Return(string(xmlDomain), nil)
++			manager, _ := newLibvirtDomainManager(mockLibvirt.VirtConnection, testVirtShareDir, testEphemeralDiskDir, nil, "/usr/share/OVMF", ephemeralDiskCreatorMock, mockDirectIOChecker, metadataCache, nil, virtconfig.DefaultDiskVerificationMemoryLimitBytes, fakeCpuSetGetter, false, false, nil, v1.KvmHypervisorName)
++			newspec, err := manager.SyncVMI(vmi, true, &cmdv1.VirtualMachineOptions{VirtualMachineSMBios: &cmdv1.SMBios{}})
++			Expect(err).ToNot(HaveOccurred())
++			Expect(newspec).ToNot(BeNil())
++		})
+ 		It("should not plug/unplug a disk if nothing changed", func() {
+ 			vmi := newVMI(testNamespace, testVmName)
+ 			vmi.Spec.Domain.Devices.Disks = []v1.Disk{
+@@ -4457,3 +4585,87 @@ func getFsImagePath(name string) string {
+ func getBlockPath(name string) string {
+ 	return filepath.Join(string(filepath.Separator), "dev", name)
+ }
++
++var _ = Describe("hotplug disk target collisions", func() {
++	newHotplugDisk := func(name, device, unit string) api.Disk {
++		return api.Disk{
++			Device: "disk",
++			Type:   "file",
++			Source: api.DiskSource{
++				File: filepath.Join(v1.HotplugDiskDir, name+".img"),
++			},
++			Target: api.DiskTarget{
++				Bus:    "scsi",
++				Device: device,
++			},
++			Alias: api.NewUserDefinedAlias(name),
++			Address: &api.Address{
++				Type:       "drive",
++				Bus:        "0",
++				Controller: "0",
++				Unit:       unit,
++			},
++		}
++	}
++
++	It("should keep an attached hotplug disk at its live target and detach only the outgoing disk", func() {
++		liveDisks := []api.Disk{
++			newHotplugDisk("outgoing", "sdd", "3"),
++			newHotplugDisk("incoming", "sde", "4"),
++		}
++		// The converter reassigned the outgoing disk's target to the incoming one.
++		desiredDisks := []api.Disk{
++			newHotplugDisk("incoming", "sdd", "3"),
++		}
++
++		alignHotplugDiskTargets(liveDisks, desiredDisks)
++
++		Expect(desiredDisks[0].Target.Device).To(Equal("sde"))
++		Expect(desiredDisks[0].Address.Unit).To(Equal("4"))
++		Expect(getDetachedDisks(liveDisks, desiredDisks)).To(Equal([]api.Disk{liveDisks[0]}))
++		Expect(getAttachedDisks(liveDisks, desiredDisks)).To(BeEmpty())
++	})
++
++	It("should detach an outgoing hotplug disk whose target was given to a new volume", func() {
++		liveDisks := []api.Disk{
++			newHotplugDisk("outgoing", "sda", "0"),
++		}
++		desiredDisks := []api.Disk{
++			newHotplugDisk("new", "sda", "0"),
++		}
++
++		alignHotplugDiskTargets(liveDisks, desiredDisks)
++
++		Expect(getDetachedDisks(liveDisks, desiredDisks)).To(Equal([]api.Disk{liveDisks[0]}))
++		// The new volume is attached once the target is free.
++		Expect(getAttachedDisks(liveDisks, desiredDisks)).To(BeEmpty())
++		Expect(getAttachedDisks(nil, desiredDisks)).To(Equal(desiredDisks))
++	})
++
++	It("should not detach a retained hotplug disk when a new volume was given its live target", func() {
++		liveDisks := []api.Disk{
++			newHotplugDisk("retained", "sdb", "1"),
++		}
++		desiredDisks := []api.Disk{
++			newHotplugDisk("retained", "sda", "0"),
++			newHotplugDisk("new", "sdb", "1"),
++		}
++
++		alignHotplugDiskTargets(liveDisks, desiredDisks)
++
++		Expect(desiredDisks[0].Target.Device).To(Equal("sdb"))
++		Expect(getDetachedDisks(liveDisks, desiredDisks)).To(BeEmpty())
++		Expect(getAttachedDisks(liveDisks, desiredDisks)).To(BeEmpty())
++	})
++
++	It("should not change targets of hotplug disks that are not attached", func() {
++		desiredDisks := []api.Disk{
++			newHotplugDisk("new", "sda", "0"),
++		}
++
++		alignHotplugDiskTargets(nil, desiredDisks)
++
++		Expect(desiredDisks[0].Target.Device).To(Equal("sda"))
++		Expect(desiredDisks[0].Address.Unit).To(Equal("0"))
++	})
++})
