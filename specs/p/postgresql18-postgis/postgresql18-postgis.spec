@@ -23,7 +23,7 @@
 
 Name:          postgresql%{pgversion}-postgis
 Version:       3.6.4
-Release: 9%{?dist}
+Release: 10%{?dist}
 Summary:       Geographic Information Systems Extensions to PostgreSQL
 License:       GPL-2.0-or-later
 
@@ -41,6 +41,9 @@ Patch100:      postgis2-proj8.patch
 Patch101:      postgis-c99.patch
 Patch102:      postgis-c99-2.patch
 %endif
+Patch103: CVE-2026-144603.patch
+Patch104: CVE-2026-73514.patch
+Patch105: CVE-2026-144604.patch
 
 %if %{?postgresql_default}
 %global pkgname postgis
@@ -224,13 +227,17 @@ tar xf %{SOURCE0}
 cd postgis-%{prevversion}
 %patch -P 100 -p1
 %patch -P 101 -p2
-%patch -P 103 -p1
+%patch -P 102 -p1
 ./autogen.sh
 %endif
 )
 %endif
 cp -p %{SOURCE2} .
 
+
+%patch -P 103 -p1
+%patch -P 104 -p1
+%patch -P 105 -p1
 
 %build
 %configure %configure_opts --with-pgconfig=%{_bindir}/pg_server_config \
