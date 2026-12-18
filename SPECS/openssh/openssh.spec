@@ -115,7 +115,7 @@ This provides the ssh server daemons, utilities, configuration and service files
 %package -n pam_ssh_agent_auth
 Summary:        PAM module for authentication with ssh-agent
 Version:        %{pam_ssh_agent_ver}
-Release:        11%{?dist}
+Release:        12%{?dist}
 
 %description -n pam_ssh_agent_auth
 This package contains a PAM module which can be used to authenticate
