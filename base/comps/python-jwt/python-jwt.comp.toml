@@ -1,0 +1,3 @@
+# Default Fedora f43 import (PyJWT 2.8.0); this file exists only so the CVE
+# backport overlays load.
+[components.python-jwt]
