@@ -18,7 +18,7 @@
 Summary:        Mariner kernel that has MSHV Host support
 Name:           kernel-mshv
 Version:        6.18.58.mshv5
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        GPLv2
 Group:          Development/Tools
 Vendor:         Microsoft Corporation
@@ -272,6 +272,10 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %{_includedir}/perf/perf_dlfilter.h
 
 %changelog
+* Fri Dec 18 2026 Siddharth Chintamaneni <siddharthc@microsoft.com> - 6.18.58.mshv5-3
+- x86_64: enable legacy cgroup v1 controllers (CONFIG_MEMCG_V1, CONFIG_CPUSETS_V1)
+  and pressure stall information tracking (CONFIG_PSI)
+
 * Wed Dec 16 2026 Saul Paredes <saulparedes@microsoft.com> - 6.18.58.mshv5-2
 - Ship the vmlinuz hmac files checked by dracut-fips at boot, as in the kernel package
 
