@@ -329,6 +329,9 @@ description           = "ACL image smoke validation run by an Azure DevOps pipel
 kind                  = "functional"
 required-capabilities = ["machine-bootable"]
 
+[tests.acl-image-smoke.ado-pipeline]
+ref = "refs/heads/user/gmileka/acl-test"
+
 # ---- VM base test groups -------------------------------------------------
 
 # Functional coverage applicable to a VM-shaped Azure Linux image.
