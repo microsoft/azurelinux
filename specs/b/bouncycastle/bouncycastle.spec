@@ -10,7 +10,7 @@
 Summary:          Bouncy Castle Cryptography APIs for Java
 Name:             bouncycastle
 Version:          1.77
-Release: 8%{?dist}
+Release: 9%{?dist}
 License:          MIT
 URL:              http://www.bouncycastle.org
 
@@ -29,6 +29,13 @@ Source7:          https://repo1.maven.org/maven2/org/bouncycastle/bcjmail-%{jdko
 Source8:          get-poms.sh
 
 Patch0: jmail.packages.patch
+Patch1: CVE-2026-71888.patch
+Patch2: CVE-2026-71889.patch
+Patch3: CVE-2026-85515.patch
+Patch4: CVE-2025-14813.patch
+Patch5: CVE-2026-8763.patch
+Patch6: CVE-2026-58062.patch
+Patch7: CVE-2026-59650.patch
 
 BuildArch:        noarch
 ExclusiveArch:  %{java_arches} noarch
@@ -138,6 +145,20 @@ cp -p %{SOURCE7} bcjmail.pom
 
 # this test needs additional dependeces
 rm prov/src/test/java/org/bouncycastle/jce/provider/test/X509LDAPCertStoreTest.java
+
+%patch -P1 -p1
+
+%patch -P2 -p1
+
+%patch -P3 -p1
+
+%patch -P4 -p1
+
+%patch -P5 -p1
+
+%patch -P6 -p1
+
+%patch -P7 -p1
 
 %build
 ant -f ant/jdk%{profile}+.xml \
