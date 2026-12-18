@@ -317,6 +317,18 @@ required-capabilities = ["wsl"]
 [tests.wsl-runtime-validation.lisa]
 criteria = { testcase-names = ["verify_azurelinux_wsl_sanity"] }
 
+# =============================================================================
+# Azure DevOps pipeline tests
+# =============================================================================
+
+# Run by the validation service's ado_pipeline runner, which maps the test
+# name to an Azure DevOps pipeline, ref, and commit.
+[tests.acl-image-smoke]
+type                  = "ado_pipeline"
+description           = "ACL image smoke validation run by an Azure DevOps pipeline"
+kind                  = "functional"
+required-capabilities = ["machine-bootable"]
+
 # ---- VM base test groups -------------------------------------------------
 
 # Functional coverage applicable to a VM-shaped Azure Linux image.
