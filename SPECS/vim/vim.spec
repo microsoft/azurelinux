@@ -1,7 +1,7 @@
 %define debug_package %{nil}
 Summary:        Text editor
 Name:           vim
-Version:        9.2.1393
+Version:        9.2.1541
 Release:        1%{?dist}
 License:        Vim
 Vendor:         Microsoft Corporation
@@ -223,6 +223,9 @@ fi
 %{_rpmconfigdir}/macros.d/macros.vim
 
 %changelog
+* Fri Dec 18 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 9.2.1541-1
+- Auto-upgrade to 9.2.1541 - for CVE-2026-154491, CVE-2026-155334
+
 * Mon Nov 23 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 9.2.1393-1
 - Auto-upgrade to 9.2.1393 - for CVE-2026-134832
 
