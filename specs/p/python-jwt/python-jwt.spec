@@ -17,7 +17,7 @@ encrypted JSON objects.}
 
 Name:           python-%{pkgname}
 Version:        2.8.0
-Release: 10%{?dist}
+Release: 11%{?dist}
 Summary:        JSON Web Token implementation in Python
 License:        MIT
 URL:            https://github.com/jpadilla/pyjwt
@@ -25,6 +25,25 @@ Source:         %pypi_source
 BuildArch:      noarch
 
 
+Patch0: CVE-2026-32597.patch
+Patch1: CVE-2026-48522-48524-48525-48526.patch
+Patch2: CVE-2026-102272-1.patch
+Patch3: CVE-2026-102272-2.patch
+Patch4: CVE-2026-102272-3.patch
+Patch5: CVE-2026-102272-4.patch
+Patch6: CVE-2026-102269.patch
+Patch7: CVE-2026-102267.patch
+Patch8: CVE-2026-102267-followup.patch
+Patch9: CVE-2026-102268-102270.patch
+Patch10: CVE-2026-102271.patch
+Patch11: CVE-2026-102273.patch
+Patch12: CVE-2026-101917.patch
+Patch13: CVE-2026-102275.patch
+Patch14: CVE-2026-101918.patch
+Patch15: CVE-2026-102265.patch
+Patch16: CVE-2026-101918-102265-followup.patch
+Patch17: CVE-2026-102274-1.patch
+Patch18: CVE-2026-102274-2.patch
 %description %{common_description}
 
 
@@ -41,7 +60,7 @@ Recommends:     python3-%{pkgname}+crypto
 
 
 %prep
-%autosetup -n %{srcname}-%{version}
+%autosetup -p1 -n %{srcname}-%{version}
 # remove coverage buildreq and relax pytest req
 sed -e '/coverage/d' \
     -e '/pytest/ s/,<7.0.0//' \
