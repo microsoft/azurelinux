@@ -10,7 +10,7 @@
 Summary: A utility for getting files from remote servers (FTP, HTTP, and others)
 Name: curl
 Version: 8.15.0
-Release: 18%{?dist}
+Release: 19%{?dist}
 License: curl
 Source0: https://curl.se/download/%{name}-%{version_no_tilde}.tar.xz
 Source1: https://curl.se/download/%{name}-%{version_no_tilde}.tar.xz.asc
@@ -110,6 +110,21 @@ Patch105: 0105-curl-8.11.1-test616.patch
 Patch106: 0106-curl-8.15.0-test1501-flaky.patch
 Patch107: curl-8.15.0-vtls_scache-free-srp-username.patch
 Patch108: curl-8.15.0-test-servers-no-port-reuse.patch
+Patch109: CVE-2026-87862.patch
+Patch110: CVE-2026-86410.patch
+Patch111: CVE-2026-107929.patch
+Patch112: CVE-2026-92388.patch
+Patch113: CVE-2026-86409.patch
+Patch114: CVE-2026-86414.patch
+Patch115: CVE-2026-87863.patch
+Patch116: CVE-2026-92386.patch
+Patch117: CVE-2026-92387.patch
+Patch118: CVE-2026-92389.patch
+Patch119: CVE-2026-92390.patch
+Patch120: CVE-2026-92391.patch
+Patch121: CVE-2026-94266.patch
+Patch122: CVE-2026-18924.patch
+Patch123: CVE-2026-6276.patch
 
 Provides: curl-full = %{version}-%{release}
 # do not fail when trying to install curl-minimal after drop
