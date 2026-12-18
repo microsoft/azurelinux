@@ -1,0 +1,1317 @@
+diff --git a/cmd/virt-handler/virt-handler.go b/cmd/virt-handler/virt-handler.go
+index 4bfa4c392dddce519bf0c5533e1bfa11afd54603..55ffd61a26a77d27eba21c3f440b1fe8f6a936c3 100644
+--- a/cmd/virt-handler/virt-handler.go
++++ b/cmd/virt-handler/virt-handler.go
+@@ -533,7 +533,7 @@ func (app *virtHandlerApp) Run() {
+ 		panic(fmt.Errorf("failed to detect the presence of selinux: %v", err))
+ 	}
+ 
+-	if err := metrics.SetupMetrics(app.HostOverride, app.MaxRequestsInFlight, vmiSourceInformer, machines); err != nil {
++	if err := metrics.SetupMetrics(app.HostOverride, app.MaxRequestsInFlight, vmiSourceInformer, vmiInformer, domainSharedInformer, machines); err != nil {
+ 		panic(err)
+ 	}
+ 
+diff --git a/docs/observability/metrics.md b/docs/observability/metrics.md
+index a718ded9ff408a5cb88dc23578ccb35d3202848a..87820d2829a07376c2d52281aa93a4aebab3f32a 100644
+--- a/docs/observability/metrics.md
++++ b/docs/observability/metrics.md
+@@ -61,6 +61,7 @@
+ | kubevirt_vmi_migration_dirty_memory_rate_bytes | Metric | Gauge | The rate of memory being dirty in the Guest OS. |
+ | kubevirt_vmi_migration_end_time_seconds | Metric | Gauge | The time at which the migration ended. |
+ | kubevirt_vmi_migration_failed | Metric | Gauge | Indicates if the VMI migration failed. |
++| kubevirt_vmi_migration_last_downtime_seconds | Metric | Gauge | Time, in seconds, the guest was paused during the cut-over of its last successful live migration, reported by the source node. |
+ | kubevirt_vmi_migration_memory_transfer_rate_bytes | Metric | Gauge | The rate at which the memory is being transferred. |
+ | kubevirt_vmi_migration_phase_transition_time_from_creation_seconds | Metric | Histogram | Histogram of VM migration phase transitions duration from creation time in seconds. |
+ | kubevirt_vmi_migration_start_time_seconds | Metric | Gauge | The time at which the migration started. |
+diff --git a/pkg/monitoring/metrics/virt-handler/domainstats/unit_converter.go b/pkg/monitoring/metrics/virt-handler/domainstats/unit_converter.go
+index 4f6fa9da0f39f4d8faca5065df7e7ae773a7b1de..6217cb14bdb1a1cba591712e1937ea742fe688c3 100644
+--- a/pkg/monitoring/metrics/virt-handler/domainstats/unit_converter.go
++++ b/pkg/monitoring/metrics/virt-handler/domainstats/unit_converter.go
+@@ -20,14 +20,20 @@
+ package domainstats
+ 
+ const (
+-	nanosecondsPerSecond float64 = 1_000_000_000
+-	bytesPerKibibyte     float64 = 1024
++	nanosecondsPerSecond  float64 = 1_000_000_000
++	millisecondsPerSecond float64 = 1000
++	bytesPerKibibyte      float64 = 1024
+ )
+ 
+ func nanosecondsToSeconds(ns uint64) float64 {
+ 	return float64(ns) / nanosecondsPerSecond
+ }
+ 
++// MillisecondsToSeconds converts a libvirt millisecond duration to seconds.
++func MillisecondsToSeconds(milliseconds uint64) float64 {
++	return float64(milliseconds) / millisecondsPerSecond
++}
++
+ func kibibytesToBytes(kibibytes uint64) float64 {
+ 	return float64(kibibytes) * bytesPerKibibyte
+ }
+diff --git a/pkg/monitoring/metrics/virt-handler/metrics.go b/pkg/monitoring/metrics/virt-handler/metrics.go
+index aa636bfa87961fd8a9e3d33ac1b2d190f9c2caf0..702995a65be7f1dff743713d53695edb8b064dba 100644
+--- a/pkg/monitoring/metrics/virt-handler/metrics.go
++++ b/pkg/monitoring/metrics/virt-handler/metrics.go
+@@ -33,7 +33,8 @@ import (
+ 
+ func SetupMetrics(
+ 	nodeName string, maxRequestsInFlight int,
+-	vmiInformer cache.SharedIndexInformer, machines []libvirtxml.CapsGuestMachine,
++	sourceVMIInformer, globalVMIInformer cache.SharedIndexInformer, domainInformer cache.SharedInformer,
++	machines []libvirtxml.CapsGuestMachine,
+ ) error {
+ 	if err := workqueue.SetupMetrics(); err != nil {
+ 		return err
+@@ -53,10 +54,10 @@ func SetupMetrics(
+ 	SetVersionInfo()
+ 	ReportDeprecatedMachineTypes(machines, nodeName)
+ 
+-	domainstats.SetupDomainStatsCollector(maxRequestsInFlight, vmiInformer)
++	domainstats.SetupDomainStatsCollector(maxRequestsInFlight, sourceVMIInformer)
+ 	gpuinfo.Setup(nodeName)
+ 
+-	if err := migrationdomainstats.SetupMigrationStatsCollector(vmiInformer); err != nil {
++	if err := migrationdomainstats.SetupMigrationStatsCollector(nodeName, sourceVMIInformer, globalVMIInformer, domainInformer); err != nil {
+ 		return err
+ 	}
+ 
+diff --git a/pkg/monitoring/metrics/virt-handler/migrationdomainstats/BUILD.bazel b/pkg/monitoring/metrics/virt-handler/migrationdomainstats/BUILD.bazel
+index 79c760a52855df2192b8eded1d12b5ae5149dda7..79b32e88d0501fa6a83326826af294e4a526b60c 100644
+--- a/pkg/monitoring/metrics/virt-handler/migrationdomainstats/BUILD.bazel
++++ b/pkg/monitoring/metrics/virt-handler/migrationdomainstats/BUILD.bazel
+@@ -13,6 +13,7 @@ go_library(
+         "//pkg/controller:go_default_library",
+         "//pkg/monitoring/metrics/virt-handler/collector:go_default_library",
+         "//pkg/monitoring/metrics/virt-handler/domainstats:go_default_library",
++        "//pkg/virt-launcher/virtwrap/api:go_default_library",
+         "//pkg/virt-launcher/virtwrap/stats:go_default_library",
+         "//staging/src/kubevirt.io/api/core/v1:go_default_library",
+         "//staging/src/kubevirt.io/client-go/log:go_default_library",
+@@ -32,10 +33,15 @@ go_test(
+     race = "on",
+     deps = [
+         "//pkg/monitoring/metrics/testing:go_default_library",
++        "//pkg/virt-launcher/virtwrap/api:go_default_library",
+         "//pkg/virt-launcher/virtwrap/stats:go_default_library",
++        "//staging/src/kubevirt.io/api/core/v1:go_default_library",
+         "//staging/src/kubevirt.io/client-go/testutils:go_default_library",
+         "//vendor/github.com/onsi/ginkgo/v2:go_default_library",
+         "//vendor/github.com/onsi/gomega:go_default_library",
+         "//vendor/github.com/rhobs/operator-observability-toolkit/pkg/operatormetrics:go_default_library",
++        "//vendor/k8s.io/apimachinery/pkg/apis/meta/v1:go_default_library",
++        "//vendor/k8s.io/apimachinery/pkg/types:go_default_library",
++        "//vendor/k8s.io/client-go/tools/cache:go_default_library",
+     ],
+ )
+diff --git a/pkg/monitoring/metrics/virt-handler/migrationdomainstats/handler.go b/pkg/monitoring/metrics/virt-handler/migrationdomainstats/handler.go
+index 4cafa73086a30f17801eaa61583bf2b567e7890f..3e04c89f68ecc07f64023d0e7810a5d2486ad531 100644
+--- a/pkg/monitoring/metrics/virt-handler/migrationdomainstats/handler.go
++++ b/pkg/monitoring/metrics/virt-handler/migrationdomainstats/handler.go
+@@ -20,12 +20,14 @@ package migrationdomainstats
+ 
+ import (
+ 	"sync"
++	"time"
+ 
+ 	"k8s.io/client-go/tools/cache"
+ 	v1 "kubevirt.io/api/core/v1"
+ 	"kubevirt.io/client-go/log"
+ 
+ 	"kubevirt.io/kubevirt/pkg/controller"
++	"kubevirt.io/kubevirt/pkg/virt-launcher/virtwrap/api"
+ )
+ 
+ const logVerbosityInfo = 3
+@@ -38,22 +40,57 @@ type vmiQueue interface {
+ type handler struct {
+ 	sync.Mutex
+ 
+-	vmiStore cache.Store
+-	vmiStats map[string]vmiQueue
++	sourceVMIStore cache.Store
++	globalVMIStore cache.Store
++	vmiStats       map[string]vmiQueue
++	nodeName       string
++
++	// Completed downtime follows the VMI across node handoff. It is removed when
++	// the VMI disappears or a newer migration succeeds.
++	completedMigrationStats map[string]completedMigrationResult
++}
++
++type completedMigrationResult struct {
++	result
++	vmiUID                  string
++	migrationUID            string
++	migrationStartTimestamp time.Time
+ }
+ 
+-func newHandler(vmiInformer cache.SharedIndexInformer) (*handler, error) {
++func newHandler(
++	nodeName string,
++	sourceVMIInformer, globalVMIInformer cache.SharedIndexInformer,
++	domainInformer cache.SharedInformer,
++) (*handler, error) {
+ 	h := handler{
+-		vmiStore: vmiInformer.GetStore(),
+-		vmiStats: make(map[string]vmiQueue),
++		sourceVMIStore:          sourceVMIInformer.GetStore(),
++		globalVMIStore:          globalVMIInformer.GetStore(),
++		vmiStats:                make(map[string]vmiQueue),
++		nodeName:                nodeName,
++		completedMigrationStats: make(map[string]completedMigrationResult),
+ 	}
+ 
+-	_, err := vmiInformer.AddEventHandler(cache.ResourceEventHandlerFuncs{
++	_, err := sourceVMIInformer.AddEventHandler(cache.ResourceEventHandlerFuncs{
+ 		AddFunc:    h.handleVmiAdd,
+ 		UpdateFunc: h.handleVmiUpdate,
+ 	})
++	if err != nil {
++		return nil, err
++	}
++
++	if domainInformer != nil {
++		_, err = domainInformer.AddEventHandler(cache.ResourceEventHandlerFuncs{
++			AddFunc: h.handleDomainCompletedMigrationStats,
++			UpdateFunc: func(_oldObj, newObj interface{}) {
++				h.handleDomainCompletedMigrationStats(newObj)
++			},
++		})
++		if err != nil {
++			return nil, err
++		}
++	}
+ 
+-	return &h, err
++	return &h, nil
+ }
+ 
+ func (h *handler) Collect() []result {
+@@ -72,6 +109,26 @@ func (h *handler) Collect() []result {
+ 		}
+ 	}
+ 
++	for key, completedStats := range h.completedMigrationStats {
++		obj, exists, err := h.globalVMIStore.GetByKey(key)
++		if err != nil {
++			log.Log.Reason(err).Errorf("failed to look up VMI %s for completed migration stats", key)
++			continue
++		}
++		if !exists {
++			delete(h.completedMigrationStats, key)
++			continue
++		}
++
++		vmi, ok := obj.(*v1.VirtualMachineInstance)
++		if !ok || string(vmi.UID) != completedStats.vmiUID || hasNewerSuccessfulMigration(vmi, completedStats.migrationUID, completedStats.migrationStartTimestamp) {
++			delete(h.completedMigrationStats, key)
++			continue
++		}
++
++		allResults = append(allResults, completedStats.result)
++	}
++
+ 	return allResults
+ }
+ 
+@@ -95,6 +152,103 @@ func (h *handler) handleVmiAdd(obj interface{}) {
+ 	h.addMigration(vmi)
+ }
+ 
++func (h *handler) handleDomainCompletedMigrationStats(obj interface{}) {
++	domain := obj.(*api.Domain)
++	if domain.Status.CompletedMigrationStats == nil || !domain.Status.CompletedMigrationStats.DowntimeSet {
++		return
++	}
++
++	key := controller.NamespacedKey(domain.Namespace, domain.Name)
++	vmi, exists := h.vmiForCompletedStats(key)
++	if !exists {
++		log.Log.V(logVerbosityInfo).Infof("dropping completed migration stats for VMI %s: VMI not found", key)
++		return
++	}
++	domainUID := domain.Spec.Metadata.KubeVirt.UID
++	if domainUID == "" {
++		log.Log.Errorf("dropping completed migration stats for VMI %s: domain UID is missing", key)
++		return
++	}
++	if domainUID != vmi.UID {
++		log.Log.V(logVerbosityInfo).Infof("dropping stale completed migration stats for VMI %s: domain UID %q does not match VMI UID %q", key, domainUID, vmi.UID)
++		return
++	}
++
++	completedStats := domain.Status.CompletedMigrationStats
++	migration := domain.Spec.Metadata.KubeVirt.Migration
++	if migration == nil || migration.UID == "" || migration.StartTimestamp == nil {
++		log.Log.Errorf("dropping completed migration stats for VMI %s: incomplete migration metadata", key)
++		return
++	}
++	migrationUID := string(migration.UID)
++	migrationStartTimestamp := migration.StartTimestamp.Time
++	if hasNewerSuccessfulMigration(vmi, migrationUID, migrationStartTimestamp) {
++		log.Log.V(logVerbosityInfo).Infof("dropping stale completed migration stats for VMI %s and migration %s", key, migrationUID)
++		return
++	}
++	r := result{
++		vmi:         domain.Name,
++		namespace:   domain.Namespace,
++		node:        h.nodeName,
++		downtimeSet: completedStats.DowntimeSet,
++		downtime:    completedStats.Downtime,
++	}
++
++	h.Lock()
++	defer h.Unlock()
++
++	previousStats, exists := h.completedMigrationStats[key]
++	if exists && previousStats.vmiUID == string(vmi.UID) {
++		if previousStats.migrationUID == migrationUID {
++			return
++		}
++		if !migrationStartTimestamp.After(previousStats.migrationStartTimestamp) {
++			log.Log.V(logVerbosityInfo).Infof("dropping out-of-order completed migration stats for VMI %s and migration %s", key, migrationUID)
++			return
++		}
++	}
++	h.completedMigrationStats[key] = completedMigrationResult{
++		result:                  r,
++		vmiUID:                  string(vmi.UID),
++		migrationUID:            migrationUID,
++		migrationStartTimestamp: migrationStartTimestamp,
++	}
++}
++
++func hasNewerSuccessfulMigration(vmi *v1.VirtualMachineInstance, migrationUID string, migrationStartTimestamp time.Time) bool {
++	migrationState := vmi.Status.MigrationState
++	// Migration UIDs are opaque, so informer ordering is resolved by the source timestamps.
++	return migrationState != nil &&
++		migrationState.Completed &&
++		!migrationState.Failed &&
++		string(migrationState.MigrationUID) != migrationUID &&
++		migrationState.StartTimestamp != nil &&
++		migrationState.StartTimestamp.Time.After(migrationStartTimestamp)
++}
++
++func (h *handler) vmiForCompletedStats(key string) (*v1.VirtualMachineInstance, bool) {
++	if h.globalVMIStore == nil {
++		return nil, false
++	}
++
++	obj, exists, err := h.globalVMIStore.GetByKey(key)
++	if err != nil {
++		log.Log.Reason(err).Errorf("failed to look up VMI %s for completed migration stats", key)
++		return nil, false
++	}
++	if !exists {
++		return nil, false
++	}
++
++	vmi, ok := obj.(*v1.VirtualMachineInstance)
++	if !ok {
++		log.Log.Errorf("failed to look up VMI %s for completed migration stats: unexpected object type %T", key, obj)
++		return nil, false
++	}
++
++	return vmi, true
++}
++
+ func (h *handler) addMigration(vmi *v1.VirtualMachineInstance) {
+ 	key := controller.NamespacedKey(vmi.Namespace, vmi.Name)
+ 
+@@ -105,7 +259,7 @@ func (h *handler) addMigration(vmi *v1.VirtualMachineInstance) {
+ 		return
+ 	}
+ 
+-	q := newQueue(h.vmiStore, vmi)
++	q := newQueue(h.sourceVMIStore, vmi)
+ 	q.startPolling()
+ 	h.vmiStats[key] = q
+ }
+diff --git a/pkg/monitoring/metrics/virt-handler/migrationdomainstats/handler_test.go b/pkg/monitoring/metrics/virt-handler/migrationdomainstats/handler_test.go
+index 472a9f96cb272ffa95960e8ad5f2a4ade02b5d93..28caf0d4799bada0f8344f06b95790700386fc56 100644
+--- a/pkg/monitoring/metrics/virt-handler/migrationdomainstats/handler_test.go
++++ b/pkg/monitoring/metrics/virt-handler/migrationdomainstats/handler_test.go
+@@ -19,28 +19,63 @@
+ package migrationdomainstats
+ 
+ import (
++	"time"
++
+ 	. "github.com/onsi/ginkgo/v2"
+ 	. "github.com/onsi/gomega"
++	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
++	"k8s.io/apimachinery/pkg/types"
++	"k8s.io/client-go/tools/cache"
++
++	v1 "kubevirt.io/api/core/v1"
++
++	"kubevirt.io/kubevirt/pkg/virt-launcher/virtwrap/api"
++	"kubevirt.io/kubevirt/pkg/virt-launcher/virtwrap/stats"
+ )
+ 
+ type possiblyFinishedQueue struct {
+ 	isFinished bool
++	results    []result
+ }
+ 
+ func (q *possiblyFinishedQueue) all() ([]result, bool) {
+-	return nil, q.isFinished
++	return q.results, q.isFinished
+ }
+ 
+ func (*possiblyFinishedQueue) startPolling() {
+ 	panic("not implemented")
+ }
+ 
++func completedMigrationDomain(downtime uint64, migrationUID string) *api.Domain {
++	return completedMigrationDomainAt(downtime, migrationUID, time.Unix(100, 0))
++}
++
++func completedMigrationDomainAt(downtime uint64, migrationUID string, start time.Time) *api.Domain {
++	return &api.Domain{
++		ObjectMeta: metav1.ObjectMeta{Name: "test-vmi", Namespace: "default", UID: "vmi-uid"},
++		Spec: api.DomainSpec{
++			Metadata: api.Metadata{KubeVirt: api.KubeVirtMetadata{
++				UID: "vmi-uid",
++				Migration: &api.MigrationMetadata{
++					UID:            types.UID(migrationUID),
++					StartTimestamp: &metav1.Time{Time: start},
++				},
++			}},
++		},
++		Status: api.DomainStatus{
++			CompletedMigrationStats: &api.CompletedMigrationStats{DowntimeSet: true, Downtime: downtime},
++		},
++	}
++}
++
+ var _ = Describe("Handler", func() {
+ 	var h *handler
+ 
+ 	BeforeEach(func() {
+ 		h = &handler{
+-			vmiStats: make(map[string]vmiQueue),
++			vmiStats:                make(map[string]vmiQueue),
++			nodeName:                "source-node",
++			completedMigrationStats: make(map[string]completedMigrationResult),
+ 		}
+ 	})
+ 
+@@ -67,4 +102,197 @@ var _ = Describe("Handler", func() {
+ 			})
+ 		})
+ 	})
++
++	Describe("completed migration results", func() {
++		var vmiStore cache.Store
++		var vmi *v1.VirtualMachineInstance
++
++		BeforeEach(func() {
++			vmiStore = cache.NewStore(cache.MetaNamespaceKeyFunc)
++			vmi = &v1.VirtualMachineInstance{
++				ObjectMeta: metav1.ObjectMeta{Name: "test-vmi", Namespace: "default", UID: "vmi-uid"},
++				Status: v1.VirtualMachineInstanceStatus{
++					MigrationState: &v1.VirtualMachineInstanceMigrationState{
++						MigrationUID:   "migration-1",
++						StartTimestamp: &metav1.Time{Time: time.Unix(100, 0)},
++					},
++				},
++			}
++			Expect(vmiStore.Add(vmi)).To(Succeed())
++			h.globalVMIStore = vmiStore
++		})
++
++		It("should store completed downtime without modifying the active queue", func() {
++			q := &possiblyFinishedQueue{
++				results: []result{{domainJobInfo: stats.DomainJobInfo{DataTotalSet: true, DataTotal: 123}}},
++			}
++			h.vmiStats["default/test-vmi"] = q
++
++			domain := completedMigrationDomain(70, "migration-1")
++			h.handleDomainCompletedMigrationStats(domain)
++
++			Expect(q.isFinished).To(BeFalse())
++			Expect(h.vmiStats["default/test-vmi"]).To(BeIdenticalTo(q))
++
++			completedStats := h.completedMigrationStats["default/test-vmi"]
++			Expect(completedStats.node).To(Equal("source-node"))
++			Expect(completedStats.vmiUID).To(Equal("vmi-uid"))
++			Expect(completedStats.migrationUID).To(Equal("migration-1"))
++			Expect(completedStats.downtime).To(Equal(uint64(70)))
++
++			results := h.Collect()
++			Expect(results).To(HaveLen(2))
++			Expect(results[0].domainJobInfo).To(Equal(stats.DomainJobInfo{DataTotalSet: true, DataTotal: 123}))
++			Expect(results[1].domainJobInfo).To(Equal(completedStats.domainJobInfo))
++			Expect(results[1].timestamp).To(BeZero())
++
++			h.handleDomainCompletedMigrationStats(completedMigrationDomain(80, "migration-1"))
++			Expect(h.completedMigrationStats["default/test-vmi"].downtime).To(Equal(uint64(70)))
++
++			h.handleDomainCompletedMigrationStats(completedMigrationDomainAt(90, "migration-2", time.Unix(200, 0)))
++			Expect(h.completedMigrationStats["default/test-vmi"].migrationUID).To(Equal("migration-2"))
++			Expect(h.completedMigrationStats["default/test-vmi"].downtime).To(Equal(uint64(90)))
++
++			results = h.Collect()
++			Expect(results).To(HaveLen(2))
++			Expect(results[1].downtimeSet).To(BeTrue())
++			Expect(results[1].downtime).To(Equal(uint64(90)))
++		})
++
++		It("should drop stats when the migration metadata is missing", func() {
++			domain := completedMigrationDomain(70, "migration-1")
++			domain.Spec.Metadata.KubeVirt.Migration = nil
++
++			h.handleDomainCompletedMigrationStats(domain)
++
++			Expect(h.completedMigrationStats).To(BeEmpty())
++		})
++
++		It("should drop stats when the migration UID is empty", func() {
++			h.handleDomainCompletedMigrationStats(completedMigrationDomain(70, ""))
++
++			Expect(h.completedMigrationStats).To(BeEmpty())
++		})
++
++		It("should drop stats when the migration start timestamp is missing", func() {
++			domain := completedMigrationDomain(70, "migration-1")
++			domain.Spec.Metadata.KubeVirt.Migration.StartTimestamp = nil
++
++			h.handleDomainCompletedMigrationStats(domain)
++
++			Expect(h.completedMigrationStats).To(BeEmpty())
++		})
++
++		It("should drop stats from a domain belonging to another VMI instance", func() {
++			domain := completedMigrationDomain(70, "migration-1")
++			domain.Spec.Metadata.KubeVirt.UID = "old-vmi-uid"
++
++			h.handleDomainCompletedMigrationStats(domain)
++
++			Expect(h.completedMigrationStats).To(BeEmpty())
++		})
++
++		It("should drop stats when the domain UID is missing", func() {
++			domain := completedMigrationDomain(70, "migration-1")
++			domain.Spec.Metadata.KubeVirt.UID = ""
++
++			h.handleDomainCompletedMigrationStats(domain)
++
++			Expect(h.completedMigrationStats).To(BeEmpty())
++		})
++
++		It("should retain new completed stats when the VMI informer still has the prior migration", func() {
++			vmi.Status.MigrationState.Completed = true
++			Expect(vmiStore.Update(vmi)).To(Succeed())
++
++			h.handleDomainCompletedMigrationStats(completedMigrationDomainAt(90, "migration-2", time.Unix(200, 0)))
++
++			Expect(h.Collect()).To(HaveLen(1))
++			Expect(h.completedMigrationStats["default/test-vmi"].migrationUID).To(Equal("migration-2"))
++		})
++
++		It("should drop an older domain replay after a newer successful migration", func() {
++			vmi.Status.MigrationState = &v1.VirtualMachineInstanceMigrationState{
++				MigrationUID:   "migration-2",
++				StartTimestamp: &metav1.Time{Time: time.Unix(200, 0)},
++				Completed:      true,
++			}
++			Expect(vmiStore.Update(vmi)).To(Succeed())
++
++			h.handleDomainCompletedMigrationStats(completedMigrationDomain(70, "migration-1"))
++
++			Expect(h.completedMigrationStats).To(BeEmpty())
++		})
++
++		It("should not replace stored stats with an older domain replay", func() {
++			h.handleDomainCompletedMigrationStats(completedMigrationDomainAt(90, "migration-2", time.Unix(200, 0)))
++
++			h.handleDomainCompletedMigrationStats(completedMigrationDomain(70, "migration-1"))
++
++			Expect(h.completedMigrationStats["default/test-vmi"].migrationUID).To(Equal("migration-2"))
++			Expect(h.completedMigrationStats["default/test-vmi"].downtime).To(Equal(uint64(90)))
++		})
++
++		It("should store completed migration stats when the domain update arrives before the VMI update creates a queue", func() {
++			h.handleDomainCompletedMigrationStats(completedMigrationDomain(70, "migration-1"))
++
++			results := h.Collect()
++			Expect(results).To(HaveLen(1))
++			Expect(results[0].downtimeSet).To(BeTrue())
++			Expect(results[0].downtime).To(Equal(uint64(70)))
++			Expect(h.vmiStats).To(BeEmpty())
++			Expect(h.completedMigrationStats).To(HaveKey("default/test-vmi"))
++
++			results = h.Collect()
++			Expect(results).To(HaveLen(1))
++			Expect(results[0].downtimeSet).To(BeTrue())
++			Expect(results[0].downtime).To(Equal(uint64(70)))
++
++			Expect(vmiStore.Delete(vmi)).To(Succeed())
++			h.Collect()
++			Expect(h.completedMigrationStats).To(BeEmpty())
++		})
++
++		It("should discard stats when a VMI is recreated with the same name", func() {
++			vmi.UID = "old-vmi-uid"
++			Expect(vmiStore.Update(vmi)).To(Succeed())
++			domain := completedMigrationDomain(70, "migration-1")
++			domain.Spec.Metadata.KubeVirt.UID = vmi.UID
++			h.handleDomainCompletedMigrationStats(domain)
++
++			Expect(vmiStore.Update(&v1.VirtualMachineInstance{
++				ObjectMeta: metav1.ObjectMeta{Name: "test-vmi", Namespace: "default", UID: "new-vmi-uid"},
++			})).To(Succeed())
++
++			Expect(h.Collect()).To(BeEmpty())
++			Expect(h.completedMigrationStats).To(BeEmpty())
++		})
++
++		DescribeTable("should retain only the latest successful migration result", func(failed bool, expectedResults int, expectedMigrationUID string, expectedDowntime uint64) {
++			vmi.Status.MigrationState = &v1.VirtualMachineInstanceMigrationState{
++				MigrationUID:   "migration-1",
++				StartTimestamp: &metav1.Time{Time: time.Unix(100, 0)},
++			}
++			Expect(vmiStore.Update(vmi)).To(Succeed())
++			h.handleDomainCompletedMigrationStats(completedMigrationDomain(70, "migration-1"))
++
++			vmi.Status.MigrationState = &v1.VirtualMachineInstanceMigrationState{
++				MigrationUID:   "migration-2",
++				StartTimestamp: &metav1.Time{Time: time.Unix(200, 0)},
++				Completed:      true,
++				Failed:         failed,
++			}
++			Expect(vmiStore.Update(vmi)).To(Succeed())
++
++			results := h.Collect()
++			Expect(results).To(HaveLen(expectedResults))
++			if expectedResults > 0 {
++				Expect(h.completedMigrationStats["default/test-vmi"].migrationUID).To(Equal(expectedMigrationUID))
++				Expect(results[0].downtime).To(Equal(expectedDowntime))
++			}
++		},
++			Entry("discarding the prior result after a newer success", false, 0, "", uint64(0)),
++			Entry("retaining the prior result after a newer failure", true, 1, "migration-1", uint64(70)),
++		)
++	})
+ })
+diff --git a/pkg/monitoring/metrics/virt-handler/migrationdomainstats/migrationstats_collector.go b/pkg/monitoring/metrics/virt-handler/migrationdomainstats/migrationstats_collector.go
+index 5eaad5a2a57603db6cc53b0a278693ea56ac435f..e9d5a4a065b3e2357b22110629315614d034a012 100644
+--- a/pkg/monitoring/metrics/virt-handler/migrationdomainstats/migrationstats_collector.go
++++ b/pkg/monitoring/metrics/virt-handler/migrationdomainstats/migrationstats_collector.go
+@@ -22,6 +22,8 @@ package migrationdomainstats
+ import (
+ 	"github.com/rhobs/operator-observability-toolkit/pkg/operatormetrics"
+ 	"k8s.io/client-go/tools/cache"
++
++	"kubevirt.io/kubevirt/pkg/monitoring/metrics/virt-handler/domainstats"
+ )
+ 
+ var (
+@@ -34,6 +36,7 @@ var (
+ 			migrateVMIDataProcessed,
+ 			migrateVmiDirtyMemoryRate,
+ 			migrateVmiMemoryTransferRate,
++			migrateVmiLastDowntime,
+ 		},
+ 		CollectCallback: migrationStatsCollectorCallback,
+ 	}
+@@ -72,15 +75,26 @@ var (
+ 			Help: "The rate at which the memory is being transferred.",
+ 		},
+ 	)
++
++	migrateVmiLastDowntime = operatormetrics.NewGauge(
++		operatormetrics.MetricOpts{
++			Name: "kubevirt_vmi_migration_last_downtime_seconds",
++			Help: "Time, in seconds, the guest was paused during the cut-over of its last successful live migration, reported by the source node.",
++		},
++	)
+ )
+ 
+-func SetupMigrationStatsCollector(vmiInformer cache.SharedIndexInformer) error {
+-	if vmiInformer == nil {
++func SetupMigrationStatsCollector(
++	nodeName string,
++	sourceVMIInformer, globalVMIInformer cache.SharedIndexInformer,
++	domainInformer cache.SharedInformer,
++) error {
++	if sourceVMIInformer == nil {
+ 		return nil
+ 	}
+ 
+ 	var err error
+-	migrationdomainstatsHandler, err = newHandler(vmiInformer)
++	migrationdomainstatsHandler, err = newHandler(nodeName, sourceVMIInformer, globalVMIInformer, domainInformer)
+ 	return err
+ }
+ 
+@@ -120,6 +134,10 @@ func parse(r *result) []operatormetrics.CollectorResult {
+ 		crs = append(crs, newCR(r, migrateVmiMemoryTransferRate, float64(jobInfo.MemoryBps)))
+ 	}
+ 
++	if r.downtimeSet {
++		crs = append(crs, newCR(r, migrateVmiLastDowntime, domainstats.MillisecondsToSeconds(r.downtime)))
++	}
++
+ 	return crs
+ }
+ 
+diff --git a/pkg/monitoring/metrics/virt-handler/migrationdomainstats/migrationstats_collector_test.go b/pkg/monitoring/metrics/virt-handler/migrationdomainstats/migrationstats_collector_test.go
+index b8458a27c6e329e86f31df98e0d34dd90f840517..13b8b6a5a89b4a961aa69591987da31b255951fe 100644
+--- a/pkg/monitoring/metrics/virt-handler/migrationdomainstats/migrationstats_collector_test.go
++++ b/pkg/monitoring/metrics/virt-handler/migrationdomainstats/migrationstats_collector_test.go
+@@ -31,9 +31,17 @@ import (
+ )
+ 
+ var _ = Describe("migration metrics", func() {
++	It("should register the last downtime gauge", func() {
++		Expect(MigrationStatsCollector.Metrics).To(ContainElement(migrateVmiLastDowntime))
++	})
++
+ 	Context("on Collect", func() {
+ 		vmiStats := &result{
+-			vmi: "test-vmi-1",
++			vmi:         "test-vmi-1",
++			namespace:   "test-namespace",
++			node:        "source-node",
++			downtimeSet: true,
++			downtime:    150,
+ 			domainJobInfo: stats.DomainJobInfo{
+ 				DataTotalSet:     true,
+ 				DataTotal:        3,
+@@ -57,13 +65,44 @@ var _ = Describe("migration metrics", func() {
+ 			Entry("kubevirt_vmi_migration_data_processed_bytes", migrateVMIDataProcessed, 2.0),
+ 			Entry("kubevirt_vmi_migration_dirty_memory_rate_bytes", migrateVmiDirtyMemoryRate, 3.0),
+ 			Entry("kubevirt_vmi_migration_memory_transfer_rate_bytes", migrateVmiMemoryTransferRate, 4.0),
++			Entry("kubevirt_vmi_migration_last_downtime_seconds", migrateVmiLastDowntime, 0.15),
+ 		)
+ 
+-		It("result should be empty if stat not populated or set is false", func() {
+-			vmiStats.domainJobInfo = stats.DomainJobInfo{
+-				DataRemainingSet: false,
++		It("should publish a zero downtime when it was reported", func() {
++			zeroDowntime := &result{vmi: "test-vmi-1", downtimeSet: true}
++
++			crs := parse(zeroDowntime)
++
++			Expect(crs).To(ContainElement(testing.GomegaContainsCollectorResultMatcher(migrateVmiLastDowntime, 0)))
++		})
++
++		It("should not publish downtime when it was not reported", func() {
++			crs := parse(&result{vmi: "test-vmi-1"})
++
++			for _, cr := range crs {
++				Expect(cr.Metric).ToNot(BeIdenticalTo(migrateVmiLastDowntime))
+ 			}
++		})
++
++		It("should label the last downtime with the source node", func() {
+ 			crs := parse(vmiStats)
++			for _, cr := range crs {
++				if cr.Metric == migrateVmiLastDowntime {
++					Expect(cr.ConstLabels).To(HaveKeyWithValue("node", "source-node"))
++					return
++				}
++			}
++			Fail("last downtime result was not emitted")
++		})
++
++		It("result should be empty if stat not populated or set is false", func() {
++			emptyStats := &result{
++				vmi: "test-vmi-1",
++				domainJobInfo: stats.DomainJobInfo{
++					DataRemainingSet: false,
++				},
++			}
++			crs := parse(emptyStats)
+ 			Expect(crs).To(BeEmpty())
+ 		})
+ 	})
+diff --git a/pkg/monitoring/metrics/virt-handler/migrationdomainstats/queue.go b/pkg/monitoring/metrics/virt-handler/migrationdomainstats/queue.go
+index 9f046940612b900ab1f8aa4a70df36617826ffd2..1d675d54671a669030bfd28911f1187463c9d95a 100644
+--- a/pkg/monitoring/metrics/virt-handler/migrationdomainstats/queue.go
++++ b/pkg/monitoring/metrics/virt-handler/migrationdomainstats/queue.go
+@@ -49,6 +49,10 @@ type result struct {
+ 	namespace string
+ 	node      string
+ 
++	// Set only from terminal migration events.
++	downtimeSet bool
++	downtime    uint64
++
+ 	domainJobInfo stats.DomainJobInfo
+ 	timestamp     time.Time
+ }
+diff --git a/pkg/virt-launcher/metadata/cache.go b/pkg/virt-launcher/metadata/cache.go
+index 0d4a822d9f52a434b5388fce5d217e57b60ad139..f8b7bdffc9263d0461a0e943bf6441dcf761272a 100644
+--- a/pkg/virt-launcher/metadata/cache.go
++++ b/pkg/virt-launcher/metadata/cache.go
+@@ -25,14 +25,21 @@ import (
+ 	"kubevirt.io/kubevirt/pkg/virt-launcher/virtwrap/api"
+ )
+ 
++// CompletedMigrationData binds completed downtime to the migration that produced it.
++type CompletedMigrationData struct {
++	Stats        api.CompletedMigrationStats
++	MigrationUID types.UID
++}
++
+ type Cache struct {
+-	UID               SafeData[types.UID]
+-	Migration         SafeData[api.MigrationMetadata]
+-	GracePeriod       SafeData[api.GracePeriodMetadata]
+-	AccessCredential  SafeData[api.AccessCredentialMetadata]
+-	MemoryDump        SafeData[api.MemoryDumpMetadata]
+-	Backup            SafeData[api.BackupMetadata]
+-	GuestPanicHandled SafeData[bool]
++	UID                SafeData[types.UID]
++	Migration          SafeData[api.MigrationMetadata]
++	GracePeriod        SafeData[api.GracePeriodMetadata]
++	AccessCredential   SafeData[api.AccessCredentialMetadata]
++	MemoryDump         SafeData[api.MemoryDumpMetadata]
++	Backup             SafeData[api.BackupMetadata]
++	GuestPanicHandled  SafeData[bool]
++	CompletedMigration SafeData[CompletedMigrationData]
+ 
+ 	notificationSignal chan struct{}
+ }
+@@ -48,6 +55,7 @@ func NewCache() *Cache {
+ 	cache.MemoryDump.dirtyChanel = cache.notificationSignal
+ 	cache.Backup.dirtyChanel = cache.notificationSignal
+ 	cache.GuestPanicHandled.dirtyChanel = cache.notificationSignal
++	cache.CompletedMigration.dirtyChanel = cache.notificationSignal
+ 	return cache
+ }
+ 
+diff --git a/pkg/virt-launcher/notify-client/BUILD.bazel b/pkg/virt-launcher/notify-client/BUILD.bazel
+index 6406c24d4f3fe68a63390fe77ce9f48fe3ba9a07..a3432e4394c09adb2f77b486c5de7e1247a87fbc 100644
+--- a/pkg/virt-launcher/notify-client/BUILD.bazel
++++ b/pkg/virt-launcher/notify-client/BUILD.bazel
+@@ -57,6 +57,7 @@ go_test(
+         "//vendor/github.com/onsi/gomega:go_default_library",
+         "//vendor/go.uber.org/mock/gomock:go_default_library",
+         "//vendor/k8s.io/apimachinery/pkg/api/equality:go_default_library",
++        "//vendor/k8s.io/apimachinery/pkg/apis/meta/v1:go_default_library",
+         "//vendor/k8s.io/apimachinery/pkg/watch:go_default_library",
+         "//vendor/k8s.io/client-go/tools/cache:go_default_library",
+         "//vendor/k8s.io/client-go/tools/record:go_default_library",
+diff --git a/pkg/virt-launcher/notify-client/client.go b/pkg/virt-launcher/notify-client/client.go
+index d2f59c32263029f42b21d5d7e7a8414ce1ea90a7..8c2515b0448351cdb435d8f87f2db8e4c9948354 100644
+--- a/pkg/virt-launcher/notify-client/client.go
++++ b/pkg/virt-launcher/notify-client/client.go
+@@ -410,6 +410,13 @@ func (e *eventCaller) eventCallback(c cli.Connection, domain *api.Domain, libvir
+ 	if fsFreezeStatus != nil {
+ 		domain.Status.FSFreezeStatus = *fsFreezeStatus
+ 	}
++	// Lifecycle metadata can advance after JOB_COMPLETED and remains available
++	// even after the source domain is gone.
++	domain.Spec.Metadata.KubeVirt.Migration = nil
++	if migration, exists := metadataCache.Migration.Load(); exists {
++		domain.Spec.Metadata.KubeVirt.Migration = &migration
++	}
++	applyCompletedMigrationStats(domain, metadataCache)
+ 
+ 	event := watch.Event{Type: eventType, Object: domain}
+ 
+@@ -578,13 +585,13 @@ func (n *Notifier) StartDomainNotifier(
+ 		}
+ 	}
+ 	domainEventJobCompletedCallback := func(c *libvirt.Connect, d *libvirt.Domain, event *libvirt.DomainEventJobCompleted) {
+-		log.Log.Infof("Domain Job Completed event type %v received. Job operation: %v, succeeded: %t", event.Info.Type, event.Info.Operation, event.Info.JobSuccess)
+-		name, err := d.GetName()
+-		if err != nil {
+-			log.Log.Reason(err).Info(cantDetermineLibvirtDomainName)
++		log.Log.Infof("Domain Job Completed event type %v received. Job operation: %v, success reported: %t, succeeded: %t", event.Info.Type, event.Info.Operation, event.Info.JobSuccessSet, event.Info.JobSuccess)
++		if event.Info.Operation == libvirt.DOMAIN_JOB_OPERATION_MIGRATION_OUT {
++			storeCompletedMigrationStats(&event.Info, metadataCache)
+ 		}
++		// The domain may already be gone when the terminal callback runs, so use the name captured when callbacks were registered.
+ 		select {
+-		case eventChan <- libvirtEvent{JobCompletedEvent: event, Domain: name}:
++		case eventChan <- libvirtEvent{JobCompletedEvent: event, Domain: domainName}:
+ 		default:
+ 			log.Log.Infof(libvirtEventChannelFull)
+ 		}
+@@ -729,6 +736,43 @@ func processJobCompletedEvent(domain *api.Domain, d cli.VirDomain, jobCompletedE
+ 	}
+ }
+ 
++func storeCompletedMigrationStats(jobInfo *libvirt.DomainJobInfo, metadataCache *metadata.Cache) {
++	// Migration-out completion is emitted only on success; JobSuccess is not emitted for migration stats.
++	if !jobInfo.DowntimeSet {
++		log.Log.Warning("Ignoring completed migration stats because libvirt did not report a downtime")
++		return
++	}
++	migration, exists := metadataCache.Migration.Load()
++	if !exists || migration.UID == "" {
++		log.Log.Error("Ignoring completed migration stats because no migration is being tracked")
++		return
++	}
++
++	metadataCache.CompletedMigration.Store(metadata.CompletedMigrationData{
++		Stats: api.CompletedMigrationStats{
++			DowntimeSet: jobInfo.DowntimeSet,
++			Downtime:    jobInfo.Downtime,
++		},
++		MigrationUID: migration.UID,
++	})
++}
++
++func applyCompletedMigrationStats(domain *api.Domain, metadataCache *metadata.Cache) {
++	domain.Status.CompletedMigrationStats = nil
++	completedMigration, exists := metadataCache.CompletedMigration.Load()
++	if !exists || !completedMigration.Stats.DowntimeSet {
++		return
++	}
++
++	// Match the snapshot being sent, not a separate read of the advancing cache.
++	migration := domain.Spec.Metadata.KubeVirt.Migration
++	if migration == nil || completedMigration.MigrationUID == "" || migration.UID != completedMigration.MigrationUID {
++		return
++	}
++
++	domain.Status.CompletedMigrationStats = &completedMigration.Stats
++}
++
+ func processLifecycleEvent(domain *api.Domain, lifecycleEvent *libvirt.DomainEventLifecycle, metadataCache *metadata.Cache, c cli.Connection, vmi *v1.VirtualMachineInstance) bool {
+ 	if lifecycleEvent.Event == libvirt.DOMAIN_EVENT_DEFINED &&
+ 		libvirt.DomainEventDefinedDetailType(lifecycleEvent.Detail) == libvirt.DOMAIN_EVENT_DEFINED_ADDED {
+diff --git a/pkg/virt-launcher/notify-client/notify_test.go b/pkg/virt-launcher/notify-client/notify_test.go
+index 642aff0a110d24d032e08641b4668aebc44d468e..8494da8fcc4c4bf9c326d9d051b670150d156e15 100644
+--- a/pkg/virt-launcher/notify-client/notify_test.go
++++ b/pkg/virt-launcher/notify-client/notify_test.go
+@@ -34,6 +34,7 @@ import (
+ 	api2 "kubevirt.io/client-go/api"
+ 
+ 	"k8s.io/apimachinery/pkg/api/equality"
++	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
+ 	"k8s.io/apimachinery/pkg/watch"
+ 	"k8s.io/client-go/tools/cache"
+ 	"k8s.io/client-go/tools/record"
+@@ -405,6 +406,258 @@ var _ = Describe("Notify", func() {
+ 			Expect(ok).To(BeTrue())
+ 			Expect(backupMeta.Completed).To(BeTrue())
+ 		})
++
++		It("should convert and persist completed migration stats", func() {
++			domainJobInfo := libvirt.DomainJobInfo{
++				Operation:   libvirt.DOMAIN_JOB_OPERATION_MIGRATION_OUT,
++				DowntimeSet: true,
++				Downtime:    150,
++			}
++			metadataCache := metadata.NewCache()
++			metadataCache.Migration.Store(api.MigrationMetadata{UID: "migration-1"})
++
++			storeCompletedMigrationStats(&domainJobInfo, metadataCache)
++
++			completedMigration, exists := metadataCache.CompletedMigration.Load()
++			Expect(exists).To(BeTrue())
++			Expect(completedMigration.Stats.DowntimeSet).To(BeTrue())
++			Expect(completedMigration.Stats.Downtime).To(Equal(uint64(150)))
++			Expect(string(completedMigration.MigrationUID)).To(Equal("migration-1"))
++		})
++
++		It("should not persist stats without a reported downtime", func() {
++			domainJobInfo := libvirt.DomainJobInfo{
++				Operation: libvirt.DOMAIN_JOB_OPERATION_MIGRATION_OUT,
++			}
++			metadataCache := metadata.NewCache()
++			metadataCache.Migration.Store(api.MigrationMetadata{UID: "migration-1"})
++
++			storeCompletedMigrationStats(&domainJobInfo, metadataCache)
++
++			_, exists := metadataCache.CompletedMigration.Load()
++			Expect(exists).To(BeFalse())
++		})
++
++		It("should not persist stats without migration metadata", func() {
++			metadataCache := metadata.NewCache()
++
++			storeCompletedMigrationStats(&libvirt.DomainJobInfo{DowntimeSet: true, Downtime: 150}, metadataCache)
++
++			_, exists := metadataCache.CompletedMigration.Load()
++			Expect(exists).To(BeFalse())
++		})
++
++		DescribeTable("should attach completed stats only to their outgoing migration", func(
++			captured api.MigrationMetadata, outgoing *api.MigrationMetadata, stats api.CompletedMigrationStats, attach bool,
++		) {
++			metadataCache := metadata.NewCache()
++			metadataCache.Migration.Store(captured)
++			storeCompletedMigrationStats(&libvirt.DomainJobInfo{DowntimeSet: stats.DowntimeSet, Downtime: stats.Downtime}, metadataCache)
++			// A cache update after the outgoing snapshot was taken must not change the association.
++			metadataCache.Migration.Store(api.MigrationMetadata{UID: "migration-2"})
++			domain := api.NewMinimalDomain("test")
++			domain.Spec.Metadata.KubeVirt.Migration = outgoing
++			domain.Status.CompletedMigrationStats = &api.CompletedMigrationStats{DowntimeSet: true, Downtime: 99}
++			expected := domain.DeepCopy()
++			expected.Status.CompletedMigrationStats = nil
++			if attach {
++				expected.Status.CompletedMigrationStats = &stats
++			}
++
++			applyCompletedMigrationStats(domain, metadataCache)
++
++			Expect(domain).To(Equal(expected))
++		},
++			Entry("matching outgoing snapshot despite a newer cache value",
++				api.MigrationMetadata{UID: "migration-1"}, &api.MigrationMetadata{UID: "migration-1"},
++				api.CompletedMigrationStats{DowntimeSet: true, Downtime: 150}, true),
++			Entry("old stats must not overwrite a newer migration",
++				api.MigrationMetadata{UID: "migration-1"}, &api.MigrationMetadata{UID: "migration-2"},
++				api.CompletedMigrationStats{DowntimeSet: true, Downtime: 150}, false),
++			Entry("new stats must not be attached to an older outgoing snapshot",
++				api.MigrationMetadata{UID: "migration-2"}, &api.MigrationMetadata{UID: "migration-1"},
++				api.CompletedMigrationStats{DowntimeSet: true, Downtime: 150}, false),
++			Entry("missing outgoing migration",
++				api.MigrationMetadata{UID: "migration-1"}, nil,
++				api.CompletedMigrationStats{DowntimeSet: true, Downtime: 150}, false),
++			Entry("missing outgoing migration UID",
++				api.MigrationMetadata{UID: "migration-1"}, &api.MigrationMetadata{},
++				api.CompletedMigrationStats{DowntimeSet: true, Downtime: 150}, false),
++			Entry("missing captured migration UID",
++				api.MigrationMetadata{}, &api.MigrationMetadata{},
++				api.CompletedMigrationStats{DowntimeSet: true, Downtime: 150}, false),
++			Entry("unreported downtime clears a reused domain's stats",
++				api.MigrationMetadata{UID: "migration-1"}, &api.MigrationMetadata{UID: "migration-1"},
++				api.CompletedMigrationStats{Downtime: 150}, false),
++			Entry("reported zero is valid",
++				api.MigrationMetadata{UID: "migration-1"}, &api.MigrationMetadata{UID: "migration-1"},
++				api.CompletedMigrationStats{DowntimeSet: true}, true),
++		)
++
++		It("should clear completed stats from a reused domain after the cache is reset", func() {
++			metadataCache := metadata.NewCache()
++			migration := api.MigrationMetadata{UID: "migration-1"}
++			metadataCache.Migration.Store(migration)
++			storeCompletedMigrationStats(&libvirt.DomainJobInfo{DowntimeSet: true, Downtime: 150}, metadataCache)
++			domain := api.NewMinimalDomain("test")
++			domain.Spec.Metadata.KubeVirt.Migration = &migration
++			applyCompletedMigrationStats(domain, metadataCache)
++			Expect(domain.Status.CompletedMigrationStats).ToNot(BeNil())
++
++			metadataCache.CompletedMigration.Set(metadata.CompletedMigrationData{})
++			applyCompletedMigrationStats(domain, metadataCache)
++
++			Expect(domain.Status.CompletedMigrationStats).To(BeNil())
++			Expect(domain.Spec.Metadata.KubeVirt.Migration).To(Equal(&migration))
++		})
++
++		DescribeTable("should not publish stale downtime without matching authoritative metadata", func(migration *api.MigrationMetadata) {
++			metadataCache := metadata.NewCache()
++			previous := api.MigrationMetadata{UID: "migration-1"}
++			stats := api.CompletedMigrationStats{DowntimeSet: true, Downtime: 150}
++			if migration != nil {
++				metadataCache.Migration.Store(*migration)
++			}
++			// Simulate an earlier completion being stored after the next migration's cache reset.
++			metadataCache.CompletedMigration.Store(metadata.CompletedMigrationData{Stats: stats, MigrationUID: previous.UID})
++			domain := util.NewDomainFromName("test", "1234")
++			domain.Spec.Metadata.KubeVirt.Migration = &previous
++			domain.Status.CompletedMigrationStats = &stats
++			ctrl := gomock.NewController(GinkgoT())
++			mockLib := testing.NewLibvirt(ctrl)
++			mockLib.ConnectionEXPECT().LookupDomainByName(gomock.Any()).Return(nil, libvirt.Error{Code: libvirt.ERR_NO_DOMAIN})
++
++			e.eventCallback(mockLib.VirtConnection, domain, libvirtEvent{}, client, deleteNotificationSent,
++				nil, nil, nil, nil, metadataCache, false)
++
++			var event watch.Event
++			Eventually(eventChan, 2*time.Second).Should(Receive(&event))
++			domainEvent, ok := event.Object.(*api.Domain)
++			Expect(ok).To(BeTrue())
++			Expect(domainEvent.Spec.Metadata.KubeVirt.Migration).To(Equal(migration))
++			Expect(domainEvent.Status.CompletedMigrationStats).To(BeNil())
++			Expect(string(domainEvent.Spec.Metadata.KubeVirt.UID)).To(Equal("1234"))
++		},
++			Entry("missing metadata", nil),
++			Entry("missing migration UID", &api.MigrationMetadata{}),
++			Entry("later migration with residual old stats", &api.MigrationMetadata{UID: "migration-2"}),
++		)
++
++		It("should include migration results updated while domain XML is being read", func() {
++			metadataCache := metadata.NewCache()
++			start := metav1.NewTime(time.Unix(100, 0))
++			end := metav1.NewTime(time.Unix(200, 0))
++			metadataCache.Migration.Store(api.MigrationMetadata{UID: "migration-1", StartTimestamp: &start})
++			storeCompletedMigrationStats(&libvirt.DomainJobInfo{DowntimeSet: true, Downtime: 150}, metadataCache)
++			x, err := xml.Marshal(api.NewMinimalDomain("test").Spec)
++			Expect(err).ToNot(HaveOccurred())
++			mockLibvirt.DomainEXPECT().GetState().Return(libvirt.DOMAIN_SHUTOFF, int(libvirt.DOMAIN_SHUTOFF_MIGRATED), nil)
++			mockLibvirt.DomainEXPECT().Free()
++			mockLibvirt.DomainEXPECT().GetXMLDesc(libvirt.DomainXMLFlags(0)).DoAndReturn(func(_ libvirt.DomainXMLFlags) (string, error) {
++				metadataCache.Migration.WithSafeBlock(func(migration *api.MigrationMetadata, _ bool) {
++					migration.EndTimestamp = &end
++				})
++				return string(x), nil
++			})
++
++			e.eventCallback(mockLibvirt.VirtConnection, util.NewDomainFromName("test", "1234"), libvirtEvent{},
++				client, deleteNotificationSent, nil, nil, nil, nil, metadataCache, false)
++
++			var event watch.Event
++			Eventually(eventChan, 2*time.Second).Should(Receive(&event))
++			domainEvent, ok := event.Object.(*api.Domain)
++			Expect(ok).To(BeTrue())
++			current, exists := metadataCache.Migration.Load()
++			Expect(exists).To(BeTrue())
++			Expect(domainEvent.Spec.Metadata.KubeVirt.Migration).To(Equal(&current))
++			Expect(domainEvent.Spec.Metadata.KubeVirt.Migration.EndTimestamp).To(Equal(&end))
++			Expect(domainEvent.Status.CompletedMigrationStats).To(Equal(&api.CompletedMigrationStats{DowntimeSet: true, Downtime: 150}))
++		})
++
++		DescribeTable("should preserve updated migration metadata in domain notify events", func(
++			domainMissing bool, xmlError error, notification libvirtEvent, failed bool,
++		) {
++			ctrl := gomock.NewController(GinkgoT())
++			mockLib := testing.NewLibvirt(ctrl)
++			if domainMissing {
++				mockLib.ConnectionEXPECT().LookupDomainByName(gomock.Any()).
++					Return(nil, libvirt.Error{Code: libvirt.ERR_NO_DOMAIN}).Times(2)
++			} else {
++				x, err := xml.Marshal(api.NewMinimalDomain("test").Spec)
++				Expect(err).ToNot(HaveOccurred())
++				mockLib.ConnectionEXPECT().LookupDomainByName(gomock.Any()).Return(mockLib.VirtDomain, nil).Times(2)
++				mockLib.DomainEXPECT().GetState().Return(libvirt.DOMAIN_SHUTOFF, int(libvirt.DOMAIN_SHUTOFF_MIGRATED), nil).Times(2)
++				mockLib.DomainEXPECT().GetXMLDesc(libvirt.DomainXMLFlags(0)).Return(string(x), xmlError).Times(2)
++				mockLib.DomainEXPECT().Free().Times(2)
++			}
++			metadataCache := metadata.NewCache()
++			metadataCache.UID.Set("1234")
++			backup := api.BackupMetadata{Name: "existing-backup", Completed: true}
++			metadataCache.Backup.Set(backup)
++			start := metav1.NewTime(time.Unix(100, 0))
++			end := metav1.NewTime(time.Unix(200, 0))
++			metadataCache.Migration.Store(api.MigrationMetadata{
++				UID: "migration-1", StartTimestamp: &start, Mode: v1.MigrationPreCopy,
++			})
++			storeCompletedMigrationStats(&libvirt.DomainJobInfo{DowntimeSet: true, Downtime: 150}, metadataCache)
++			// Reproduce JOB_COMPLETED arriving before the result writer, without timing-dependent goroutines.
++			metadataCache.Migration.WithSafeBlock(func(migration *api.MigrationMetadata, _ bool) {
++				migration.EndTimestamp = &end
++				migration.Mode = v1.MigrationPostCopy
++				migration.AbortStatus = string(v1.MigrationAbortFailed)
++				migration.Failed = failed
++				if failed {
++					migration.FailureReason = "migration failed"
++				}
++			})
++			expected, exists := metadataCache.Migration.Load()
++			Expect(exists).To(BeTrue())
++			domain := util.NewDomainFromName("test", "1234")
++			domain.Spec.Metadata.KubeVirt.Backup = &backup
++
++			for range 2 {
++				e.eventCallback(mockLib.VirtConnection, domain, notification, client, deleteNotificationSent,
++					nil, nil, nil, nil, metadataCache, false)
++
++				var event watch.Event
++				Eventually(eventChan, 2*time.Second).Should(Receive(&event))
++				Expect(event.Type).To(Equal(watch.Modified))
++				domainEvent, ok := event.Object.(*api.Domain)
++				Expect(ok).To(BeTrue())
++				Expect(domainEvent.Spec.Metadata.KubeVirt.Migration).To(Equal(&expected))
++				Expect(string(domainEvent.Spec.Metadata.KubeVirt.UID)).To(Equal("1234"))
++				Expect(domainEvent.Spec.Metadata.KubeVirt.Backup).To(Equal(&backup))
++				Expect(domainEvent.Status.CompletedMigrationStats).To(Equal(&api.CompletedMigrationStats{DowntimeSet: true, Downtime: 150}))
++				current, _ := metadataCache.Migration.Load()
++				Expect(current).To(Equal(expected))
++			}
++			if domainMissing {
++				Expect(domain.DeletionTimestamp).ToNot(BeNil())
++				Expect(deleteNotificationSent).To(HaveLen(1))
++			} else {
++				Expect(domain.DeletionTimestamp).To(BeNil())
++				Expect(deleteNotificationSent).To(BeEmpty())
++			}
++		},
++			Entry("metadata notification with the domain present", false, nil, libvirtEvent{}, false),
++			Entry("metadata notification after the domain disappeared", true, nil, libvirtEvent{}, false),
++			Entry("XML temporarily unavailable", false, libvirt.Error{Code: libvirt.ERR_OPERATION_INVALID}, libvirtEvent{}, false),
++			Entry("domain disappears before XML is read", false, libvirt.Error{Code: libvirt.ERR_NO_DOMAIN}, libvirtEvent{}, false),
++			Entry("preserve failure result fields", false, nil, libvirtEvent{}, true),
++			Entry("delayed job-completed notification", true, nil, libvirtEvent{
++				JobCompletedEvent: &libvirt.DomainEventJobCompleted{
++					Info: libvirt.DomainJobInfo{Operation: libvirt.DOMAIN_JOB_OPERATION_MIGRATION_OUT},
++				},
++			}, false),
++			Entry("stopped-migrated notification", true, nil, libvirtEvent{
++				Event: &libvirt.DomainEventLifecycle{
++					Event: libvirt.DOMAIN_EVENT_STOPPED, Detail: int(libvirt.DOMAIN_EVENT_STOPPED_MIGRATED),
++				},
++			}, false),
++			Entry("final undefined notification", true, nil, libvirtEvent{
++				Event: &libvirt.DomainEventLifecycle{Event: libvirt.DOMAIN_EVENT_UNDEFINED},
++			}, false),
++		)
+ 	})
+ 
+ 	Describe("K8s Events", func() {
+diff --git a/pkg/virt-launcher/virtwrap/api/deepcopy_generated.go b/pkg/virt-launcher/virtwrap/api/deepcopy_generated.go
+index 985a892ea8a48dd763effe1de5797f2438de8479..7787a91fac87b90c9678fb6da1eee23b037da344 100644
+--- a/pkg/virt-launcher/virtwrap/api/deepcopy_generated.go
++++ b/pkg/virt-launcher/virtwrap/api/deepcopy_generated.go
+@@ -709,6 +709,22 @@ func (in *Commandline) DeepCopy() *Commandline {
+ 	return out
+ }
+ 
++// DeepCopyInto is an autogenerated deepcopy function, copying the receiver, writing into out. in must be non-nil.
++func (in *CompletedMigrationStats) DeepCopyInto(out *CompletedMigrationStats) {
++	*out = *in
++	return
++}
++
++// DeepCopy is an autogenerated deepcopy function, copying the receiver, creating a new CompletedMigrationStats.
++func (in *CompletedMigrationStats) DeepCopy() *CompletedMigrationStats {
++	if in == nil {
++		return nil
++	}
++	out := new(CompletedMigrationStats)
++	in.DeepCopyInto(out)
++	return out
++}
++
+ // DeepCopyInto is an autogenerated deepcopy function, copying the receiver, writing into out. in must be non-nil.
+ func (in *Console) DeepCopyInto(out *Console) {
+ 	*out = *in
+@@ -1619,6 +1635,11 @@ func (in *DomainStatus) DeepCopyInto(out *DomainStatus) {
+ 		*out = new(GuestPanicInfo)
+ 		**out = **in
+ 	}
++	if in.CompletedMigrationStats != nil {
++		in, out := &in.CompletedMigrationStats, &out.CompletedMigrationStats
++		*out = new(CompletedMigrationStats)
++		**out = **in
++	}
+ 	return
+ }
+ 
+diff --git a/pkg/virt-launcher/virtwrap/api/schema.go b/pkg/virt-launcher/virtwrap/api/schema.go
+index c1f6f82688a6ed80149bf6c66d13d478a4670499..3b209f957a817af510466f3c45e851c186858419 100644
+--- a/pkg/virt-launcher/virtwrap/api/schema.go
++++ b/pkg/virt-launcher/virtwrap/api/schema.go
+@@ -122,13 +122,19 @@ type Domain struct {
+ }
+ 
+ type DomainStatus struct {
+-	Status         LifeCycle
+-	Reason         StateChangeReason
+-	Interfaces     []InterfaceStatus
+-	OSInfo         GuestOSInfo
+-	FSFreezeStatus FSFreeze
+-	GuestPanicInfo *GuestPanicInfo
+-	PanicCount     int
++	Status                  LifeCycle
++	Reason                  StateChangeReason
++	Interfaces              []InterfaceStatus
++	OSInfo                  GuestOSInfo
++	FSFreezeStatus          FSFreeze
++	GuestPanicInfo          *GuestPanicInfo
++	PanicCount              int
++	CompletedMigrationStats *CompletedMigrationStats
++}
++
++type CompletedMigrationStats struct {
++	DowntimeSet bool
++	Downtime    uint64
+ }
+ 
+ // GuestPanicInfo contains details about a guest panic event from QEMU
+diff --git a/pkg/virt-launcher/virtwrap/live-migration-source.go b/pkg/virt-launcher/virtwrap/live-migration-source.go
+index 698efc0981404540c9c179c2385b30bc3b536dbf..75a765c945a7c8ec4d7e72245d5854a8a8248124 100644
+--- a/pkg/virt-launcher/virtwrap/live-migration-source.go
++++ b/pkg/virt-launcher/virtwrap/live-migration-source.go
+@@ -44,6 +44,7 @@ import (
+ 	migrationutils "kubevirt.io/kubevirt/pkg/util/migrations"
+ 	cmdclient "kubevirt.io/kubevirt/pkg/virt-handler/cmd-client"
+ 	migrationproxy "kubevirt.io/kubevirt/pkg/virt-handler/migration-proxy"
++	"kubevirt.io/kubevirt/pkg/virt-launcher/metadata"
+ 	"kubevirt.io/kubevirt/pkg/virt-launcher/virtwrap/api"
+ 	"kubevirt.io/kubevirt/pkg/virt-launcher/virtwrap/cli"
+ 	"kubevirt.io/kubevirt/pkg/virt-launcher/virtwrap/converter/vcpu"
+@@ -366,6 +367,7 @@ func (l *LibvirtDomainManager) initializeMigrationMetadata(vmi *v1.VirtualMachin
+ 		StartTimestamp: &now,
+ 		Mode:           migrationMode,
+ 	}
++	l.metadataCache.CompletedMigration.Set(metadata.CompletedMigrationData{})
+ 	l.metadataCache.Migration.Store(m)
+ 	log.Log.V(4).Infof("initialize migration metadata: %v", m)
+ 	return false, nil
+diff --git a/pkg/virt-launcher/virtwrap/live-migration-source_test.go b/pkg/virt-launcher/virtwrap/live-migration-source_test.go
+index 6ce026fd7916d8bf6b696263e89cb5e5da832457..292506207446d6ab09af3229a34864d553bcf879 100644
+--- a/pkg/virt-launcher/virtwrap/live-migration-source_test.go
++++ b/pkg/virt-launcher/virtwrap/live-migration-source_test.go
+@@ -117,6 +117,25 @@ var _ = Describe("Live migration source", func() {
+ 	})
+ 
+ 	Context("Migration result", func() {
++		It("should clear completed data before publishing a new migration", func() {
++			libvirtDomainManager.metadataCache.CompletedMigration.Store(metadata.CompletedMigrationData{
++				Stats:        api.CompletedMigrationStats{DowntimeSet: true, Downtime: 150},
++				MigrationUID: "previous-migration",
++			})
++			libvirtDomainManager.metadataCache.ResetNotification()
++			vmi.Status.MigrationState.MigrationUID = "next-migration"
++
++			inProgress, err := libvirtDomainManager.initializeMigrationMetadata(vmi, v1.MigrationPreCopy)
++
++			Expect(err).ToNot(HaveOccurred())
++			Expect(inProgress).To(BeFalse())
++			completedData, exists := libvirtDomainManager.metadataCache.CompletedMigration.Load()
++			Expect(exists).To(BeTrue())
++			Expect(completedData).To(Equal(metadata.CompletedMigrationData{}))
++			migrationData, exists := libvirtDomainManager.metadataCache.Migration.Load()
++			Expect(exists).To(BeTrue())
++			Expect(migrationData.UID).To(Equal(types.UID("next-migration")))
++		})
+ 
+ 		It("should only be set once", func() {
+ 			libvirtDomainManager.setMigrationResult(false, "")
+diff --git a/tests/libmonitoring/metrics.go b/tests/libmonitoring/metrics.go
+index fc6fba0a67a791f1aed3b03b893f7411298039d4..d0bcf2931e438798c044a34266b72802de340497 100644
+--- a/tests/libmonitoring/metrics.go
++++ b/tests/libmonitoring/metrics.go
+@@ -30,7 +30,7 @@ func RegisterAllMetrics() error {
+ 		return err
+ 	}
+ 
+-	if err := virthandler.SetupMetrics("", 0, nil, nil); err != nil {
++	if err := virthandler.SetupMetrics("", 0, nil, nil, nil, nil); err != nil {
+ 		return err
+ 	}
+ 
+diff --git a/tests/monitoring/metrics.go b/tests/monitoring/metrics.go
+index 2bc583b9025c2db5ad5201f70e71daaf03b59dc9..90fa08ebbb9629ad1a18728ea4f94e9bf80ac8a6 100644
+--- a/tests/monitoring/metrics.go
++++ b/tests/monitoring/metrics.go
+@@ -90,6 +90,7 @@ var _ = Describe("[sig-monitoring]Metrics", decorators.SigMonitoring, func() {
+ 			"kubevirt_vmi_migration_data_bytes_total":                            true,
+ 			"kubevirt_vmi_migration_start_time_seconds":                          true,
+ 			"kubevirt_vmi_migration_end_time_seconds":                            true,
++			"kubevirt_vmi_migration_last_downtime_seconds":                       true,
+ 
+ 			// This metric is using a dedicated collector and is being tested separately
+ 			"kubevirt_vmi_dirty_rate_bytes_per_second": true,
+diff --git a/tests/monitoring/vm_monitoring.go b/tests/monitoring/vm_monitoring.go
+index 2ecd8ceefb0574d7afd9d2c670fb8fd8267f953c..14a3ad5624a2bd6e7e2b554d0e1ac13c78be7663 100644
+--- a/tests/monitoring/vm_monitoring.go
++++ b/tests/monitoring/vm_monitoring.go
+@@ -441,6 +441,15 @@ var _ = Describe("[sig-monitoring]VM Monitoring", decorators.SigMonitoring, func
+ 			}
+ 			libmonitoring.WaitForMetricValueWithLabels(virtClient, "kubevirt_vmi_migration_succeeded", 1, labels, 1)
+ 
++			By("Verifying the migration downtime metric is populated")
++			downtimeLabels := map[string]string{
++				"name":      vmi.Name,
++				"namespace": vmi.Namespace,
++				"node":      vmi.Status.NodeName,
++			}
++			libmonitoring.WaitForMetricValueWithLabelsToBe(
++				virtClient, "kubevirt_vmi_migration_last_downtime_seconds", downtimeLabels, 1, ">=", 0,
++			)
+ 			By("Delete VMIs")
+ 			Expect(virtClient.VirtualMachineInstance(vmi.Namespace).Delete(
+ 				context.Background(), vmi.Name, metav1.DeleteOptions{},

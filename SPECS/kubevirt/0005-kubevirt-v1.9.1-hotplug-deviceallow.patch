@@ -1,0 +1,535 @@
+From bdbe4af7455c7ee6233abe343503a6f07b35efb9 Mon Sep 17 00:00:00 2001
+From: Yaroslav Borbat <yaroslav.752@gmail.com>
+Date: Wed, 30 Sep 2026 16:17:32 +0300
+Subject: [PATCH 1/2] virt-handler: keep attached hotplug volumes in the cgroup
+ device allow list
+
+A new cgroup manager is created on every sync, and on cgroup v2 every Set
+rewrites the whole device allow list. generateDeviceRulesForVMI skips
+hotpluggable volumes, so the first Set of a sync dropped the already
+attached hotplug volumes until the hotplug mount flow allowed them again,
+and an open() of such a device in that window failed.
+
+Seed the manager with the hotplug block volumes whose device node already
+exists in the virt-launcher pod.
+
+Signed-off-by: Yaroslav Borbat <yaroslav.752@gmail.com>
+(cherry picked from commit 09ab68477f550db7f4d8931760eaafd9cc966129)
+Signed-off-by: Bryan Xuan <bryanxuan@microsoft.com>
+---
+ pkg/virt-handler/cgroup/BUILD.bazel    |  2 +
+ pkg/virt-handler/cgroup/cgroup.go      |  6 ++
+ pkg/virt-handler/cgroup/cgroup_test.go | 89 ++++++++++++++++++++++++--
+ pkg/virt-handler/cgroup/util.go        | 43 +++++++++++++
+ 4 files changed, 134 insertions(+), 6 deletions(-)
+
+diff --git a/pkg/virt-handler/cgroup/BUILD.bazel b/pkg/virt-handler/cgroup/BUILD.bazel
+index bd0a33909..26efde08e 100644
+--- a/pkg/virt-handler/cgroup/BUILD.bazel
++++ b/pkg/virt-handler/cgroup/BUILD.bazel
+@@ -14,6 +14,7 @@ go_library(
+     deps = [
+         "//pkg/safepath:go_default_library",
+         "//pkg/storage/types:go_default_library",
++        "//pkg/storage/volumepath:go_default_library",
+         "//pkg/util:go_default_library",
+         "//pkg/virt-handler/cgroup/constants:go_default_library",
+         "//pkg/virt-handler/isolation:go_default_library",
+@@ -48,5 +49,6 @@ go_test(
+         "//vendor/github.com/opencontainers/cgroups/devices/config:go_default_library",
+         "//vendor/go.uber.org/mock/gomock:go_default_library",
+         "//vendor/golang.org/x/sys/unix:go_default_library",
++        "//vendor/k8s.io/api/core/v1:go_default_library",
+     ],
+ )
+diff --git a/pkg/virt-handler/cgroup/cgroup.go b/pkg/virt-handler/cgroup/cgroup.go
+index 20b0aaed8..5e9a05673 100644
+--- a/pkg/virt-handler/cgroup/cgroup.go
++++ b/pkg/virt-handler/cgroup/cgroup.go
+@@ -156,6 +156,12 @@ func NewManagerFromVM(vmi *v1.VirtualMachineInstance, host string, hypervisorDev
+ 		return nil, err
+ 	}
+ 
++	hotplugDeviceRules, err := generateDeviceRulesForAttachedHotplugVolumes(vmi, mountRoot)
++	if err != nil {
++		return nil, err
++	}
++	vmiDeviceRules = append(vmiDeviceRules, hotplugDeviceRules...)
++
+ 	return newManagerFromPid(isolationRes.Pid(), vmiDeviceRules)
+ }
+ 
+diff --git a/pkg/virt-handler/cgroup/cgroup_test.go b/pkg/virt-handler/cgroup/cgroup_test.go
+index 1be0f649c..7580c163e 100644
+--- a/pkg/virt-handler/cgroup/cgroup_test.go
++++ b/pkg/virt-handler/cgroup/cgroup_test.go
+@@ -34,6 +34,7 @@ import (
+ 	devices "github.com/opencontainers/cgroups/devices/config"
+ 	"go.uber.org/mock/gomock"
+ 	"golang.org/x/sys/unix"
++	k8sv1 "k8s.io/api/core/v1"
+ 
+ 	v1 "kubevirt.io/api/core/v1"
+ 
+@@ -41,7 +42,6 @@ import (
+ )
+ 
+ var _ = Describe("cgroup manager", func() {
+-
+ 	var (
+ 		ctrl                  *gomock.Controller
+ 		rulesDefined          []*devices.Rule
+@@ -148,7 +148,6 @@ var _ = Describe("cgroup manager", func() {
+ 		Expect(err).ShouldNot(HaveOccurred())
+ 
+ 		Expect(rulesDefined).To(ContainElement(fakeRule1), "previous rule is expected to not be overridden")
+-
+ 	},
+ 		Entry("for v1", V1),
+ 		Entry("for v2", V2),
+@@ -167,7 +166,6 @@ var _ = Describe("cgroup manager", func() {
+ 
+ 		fakeRule.Permissions = "fake-permissions-456"
+ 		Expect(rulesDefined).To(ContainElement(fakeRule), "rule needs to be overridden since explicitly re-set")
+-
+ 	},
+ 		Entry("for v1", V1),
+ 		Entry("for v2", V2),
+@@ -223,9 +221,9 @@ var _ = Describe("GetMiscCapacity", func() {
+ 	})
+ 
+ 	DescribeTable("should return correct capacity",
+-		func(fileContent string, key string, expectedCapacity int, expectError bool) {
++		func(fileContent, key string, expectedCapacity int, expectError bool) {
+ 			if fileContent != "" {
+-				err := os.WriteFile(path.Join(tempDir, "misc.capacity"), []byte(fileContent), 0644)
++				err := os.WriteFile(path.Join(tempDir, "misc.capacity"), []byte(fileContent), 0o644)
+ 				Expect(err).ToNot(HaveOccurred())
+ 			}
+ 			capacity, err := GetMiscCapacity(key)
+@@ -319,7 +317,7 @@ var _ = Describe("parseDevicesList", func() {
+ 	)
+ 
+ 	DescribeTable("should reject malformed input",
+-		func(input string, errSubstring string) {
++		func(input, errSubstring string) {
+ 			_, err := parseDevicesList(strings.NewReader(input))
+ 			Expect(err).To(HaveOccurred())
+ 			Expect(err.Error()).To(ContainSubstring(errSubstring))
+@@ -597,6 +595,85 @@ var _ = Describe("generateDeviceRulesForVMI", func() {
+ 	})
+ })
+ 
++var _ = Describe("generateDeviceRulesForAttachedHotplugVolumes", func() {
++	var (
++		origStatDevice       func(*safepath.Path, string) (os.FileInfo, error)
++		origResolveDeviceDir func(*safepath.Path, string) (*safepath.Path, error)
++	)
++
++	BeforeEach(func() {
++		origStatDevice = statDevice
++		origResolveDeviceDir = resolveDeviceDir
++	})
++
++	AfterEach(func() {
++		statDevice = origStatDevice
++		resolveDeviceDir = origResolveDeviceDir
++	})
++
++	It("should create rules only for attached hotplug block volumes", func() {
++		block := k8sv1.PersistentVolumeBlock
++		filesystem := k8sv1.PersistentVolumeFilesystem
++		vmi := &v1.VirtualMachineInstance{
++			Status: v1.VirtualMachineInstanceStatus{
++				VolumeStatus: []v1.VolumeStatus{
++					{
++						Name:                      "attached",
++						HotplugVolume:             &v1.HotplugVolumeStatus{},
++						PersistentVolumeClaimInfo: &v1.PersistentVolumeClaimInfo{VolumeMode: &block},
++					},
++					{
++						Name:                      "not-attached-yet",
++						HotplugVolume:             &v1.HotplugVolumeStatus{},
++						PersistentVolumeClaimInfo: &v1.PersistentVolumeClaimInfo{VolumeMode: &block},
++					},
++					{
++						Name:                      "filesystem",
++						HotplugVolume:             &v1.HotplugVolumeStatus{},
++						PersistentVolumeClaimInfo: &v1.PersistentVolumeClaimInfo{VolumeMode: &filesystem},
++					},
++					{
++						Name:                      "not-hotplug",
++						PersistentVolumeClaimInfo: &v1.PersistentVolumeClaimInfo{VolumeMode: &block},
++					},
++				},
++			},
++		}
++		resolveDeviceDir = func(_ *safepath.Path, relPath string) (*safepath.Path, error) {
++			Expect(relPath).To(Equal("/var/run/kubevirt/hotplug-disks"))
++			return nil, nil
++		}
++		statDevice = func(_ *safepath.Path, relPath string) (os.FileInfo, error) {
++			switch relPath {
++			case "attached":
++				return blockDeviceInfo(147, 1192), nil
++			case "filesystem", "not-hotplug":
++				Fail("unexpected stat of " + relPath)
++			}
++			return nil, os.ErrNotExist
++		}
++
++		rules, err := generateDeviceRulesForAttachedHotplugVolumes(vmi, nil)
++		Expect(err).ToNot(HaveOccurred())
++		Expect(rules).To(ConsistOf(
++			PointTo(MatchFields(IgnoreExtras, Fields{
++				"Type":        Equal(devices.BlockDevice),
++				"Major":       Equal(int64(147)),
++				"Minor":       Equal(int64(1192)),
++				"Permissions": Equal(devices.Permissions("rwm")),
++				"Allow":       BeTrue(),
++			})),
++		))
++	})
++})
++
++func blockDeviceInfo(major, minor uint32) os.FileInfo {
++	return &fakeFileInfo{
++		mode: os.ModeDevice,
++		rdev: unix.Mkdev(major, minor),
++	}
++}
++
+ func charDeviceInfo(major, minor uint32) os.FileInfo {
+ 	return &fakeFileInfo{
+ 		mode: os.ModeDevice | os.ModeCharDevice,
+diff --git a/pkg/virt-handler/cgroup/util.go b/pkg/virt-handler/cgroup/util.go
+index 0e200e953..40a6d25d9 100644
+--- a/pkg/virt-handler/cgroup/util.go
++++ b/pkg/virt-handler/cgroup/util.go
+@@ -43,6 +43,7 @@ import (
+ 
+ 	"kubevirt.io/kubevirt/pkg/safepath"
+ 	storagetypes "kubevirt.io/kubevirt/pkg/storage/types"
++	"kubevirt.io/kubevirt/pkg/storage/volumepath"
+ 	"kubevirt.io/kubevirt/pkg/util"
+ )
+ 
+@@ -68,6 +69,9 @@ var (
+ 		}
+ 		return safepath.StatAtNoFollow(path)
+ 	}
++	resolveDeviceDir = func(mountRoot *safepath.Path, relPath string) (*safepath.Path, error) {
++		return mountRoot.AppendAndResolveWithRelativeRoot(relPath)
++	}
+ 	readDeviceDir = func(mountRoot *safepath.Path, relPath string) ([]os.DirEntry, error) {
+ 		dirPath, err := safepath.JoinNoFollow(mountRoot, relPath)
+ 		if err != nil {
+@@ -236,6 +240,45 @@ func generateDeviceRulesForVMI(vmi *v1.VirtualMachineInstance, mountRoot *safepa
+ 	return vmiDeviceRules, nil
+ }
+ 
++// generateDeviceRulesForAttachedHotplugVolumes returns allow rules for the
++// hotplug block volumes already attached to the virt-launcher pod.
++// A new manager is created on every sync and, on cgroup v2, every Set
++// rewrites the whole allow list, so without them the first Set of a sync
++// drops these volumes until the hotplug mount flow allows them again.
++func generateDeviceRulesForAttachedHotplugVolumes(vmi *v1.VirtualMachineInstance, mountRoot *safepath.Path) ([]*devices.Rule, error) {
++	var rules []*devices.Rule
++	for _, volumeStatus := range vmi.Status.VolumeStatus {
++		if volumeStatus.HotplugVolume == nil || volumeStatus.PersistentVolumeClaimInfo == nil ||
++			!storagetypes.IsPVCBlock(volumeStatus.PersistentVolumeClaimInfo.VolumeMode) {
++			continue
++		}
++		devicePath := volumepath.HotplugBlockDevice(volumeStatus.Name)
++		// /var/run is a symlink to /run in the virt-launcher image, and safepath does not
++		// follow symlinks. Resolve the directory inside the launcher root, then stat the
++		// device node in it without following links.
++		deviceDir, err := resolveDeviceDir(mountRoot, filepath.Dir(devicePath))
++		if err != nil {
++			if errors.Is(err, os.ErrNotExist) {
++				continue
++			}
++			return nil, fmt.Errorf("failed to resolve path for hotplug volume %s: %v", volumeStatus.Name, err)
++		}
++		rule, err := newAllowedDeviceRule(deviceDir, filepath.Base(devicePath), getDeviceRwmPermissions())
++		if err != nil {
++			if errors.Is(err, os.ErrNotExist) {
++				// Not attached yet, the hotplug mount flow allows it later.
++				continue
++			}
++			return nil, fmt.Errorf("failed to resolve path for hotplug volume %s: %v", volumeStatus.Name, err)
++		}
++		if rule != nil {
++			log.Log.V(loggingVerbosity).Infof("device rule for attached hotplug volume %s: %v", volumeStatus.Name, rule)
++			rules = append(rules, rule)
++		}
++	}
++	return rules, nil
++}
++
+ // discoverDeviceRulesInDir recursively scans a directory under the
+ // container's filesystem and creates allow rules for all device nodes
+ // found. These devices are provisioned by device plugins or the container
+-- 
+2.34.1
+
+
+From 5935cfd428d9f8f75fde261f48ee666135fffc33 Mon Sep 17 00:00:00 2001
+From: Yaroslav Borbat <yaroslav.752@gmail.com>
+Date: Wed, 30 Sep 2026 16:22:43 +0300
+Subject: [PATCH 2/2] virt-chroot: sync cgroup device rules to systemd
+
+With the systemd cgroup driver runc passes the container's device rules to
+systemd as DeviceAllow= with DevicePolicy=strict. systemd builds its own
+device program from them and attaches it again each time it re-applies the
+scope, e.g. on daemon-reload or an AllowedCPUs= change. The kernel allows a
+device only if all attached programs allow it, so devices that virt-handler
+allowed only in its own program, such as hotplugged block volumes, were
+denied on open() until the next resync.
+
+Write the same device rules into DeviceAllow= of the scope before attaching
+our program, the same way the systemd cgroup manager of runc does. Scopes
+with BPFProgram=device:... (crun) are left untouched: systemd attaches the
+pinned program there and does not build one from DeviceAllow=.
+
+Signed-off-by: Yaroslav Borbat <yaroslav.752@gmail.com>
+[Backport to v1.9.1: go.mod and go.work.sum changes dropped; v1.9.1 already vendors
+godbus/dbus v5.1.0 and go-systemd v22.6.0.]
+(cherry picked from commit dcec024f5dc1550bae310c769a26f2ad2a723952)
+Signed-off-by: Bryan Xuan <bryanxuan@microsoft.com>
+---
+ cmd/virt-chroot/BUILD.bazel |   4 +
+ cmd/virt-chroot/cgroup.go   |   8 ++
+ cmd/virt-chroot/systemd.go  | 175 ++++++++++++++++++++++++++++++++++++
+ 3 files changed, 187 insertions(+)
+ create mode 100644 cmd/virt-chroot/systemd.go
+
+diff --git a/cmd/virt-chroot/BUILD.bazel b/cmd/virt-chroot/BUILD.bazel
+index 3693a31fe..87827fae9 100644
+--- a/cmd/virt-chroot/BUILD.bazel
++++ b/cmd/virt-chroot/BUILD.bazel
+@@ -7,6 +7,7 @@ go_library(
+         "main.go",
+         "mdev-handler.go",
+         "selinux.go",
++        "systemd.go",
+         "tap-device-maker.go",
+     ],
+     importpath = "kubevirt.io/kubevirt/cmd/virt-chroot",
+@@ -18,10 +19,13 @@ go_library(
+         "//vendor/github.com/cilium/ebpf:go_default_library",
+         "//vendor/github.com/cilium/ebpf/asm:go_default_library",
+         "//vendor/github.com/cilium/ebpf/link:go_default_library",
++        "//vendor/github.com/coreos/go-systemd/v22/dbus:go_default_library",
++        "//vendor/github.com/godbus/dbus/v5:go_default_library",
+         "//vendor/github.com/opencontainers/cgroups:go_default_library",
+         "//vendor/github.com/opencontainers/cgroups/devices:go_default_library",
+         "//vendor/github.com/opencontainers/cgroups/fs:go_default_library",
+         "//vendor/github.com/opencontainers/cgroups/fs2:go_default_library",
++        "//vendor/github.com/opencontainers/cgroups/systemd:go_default_library",
+         "//vendor/github.com/opencontainers/selinux/go-selinux:go_default_library",
+         "//vendor/github.com/spf13/cobra:go_default_library",
+         "//vendor/github.com/vishvananda/netlink:go_default_library",
+diff --git a/cmd/virt-chroot/cgroup.go b/cmd/virt-chroot/cgroup.go
+index b01e6a13a..ee9d24fa1 100644
+--- a/cmd/virt-chroot/cgroup.go
++++ b/cmd/virt-chroot/cgroup.go
+@@ -89,6 +89,14 @@ func setCgroupResourcesV1(paths map[string]string, resources *cgroups.Resources,
+ }
+ 
+ func setCgroupResourcesV2(paths map[string]string, resources *cgroups.Resources, config *cgroups.Cgroup) error {
++	// Done before attaching our own program: attaching it detaches all the
++	// programs already there, including the one systemd has just rebuilt.
++	if !resources.SkipDevices {
++		if err := syncSystemdDeviceAllow(paths, resources); err != nil {
++			fmt.Fprintf(os.Stderr, "warning: failed to sync device rules to systemd: %v\n", err)
++		}
++	}
++
+ 	for _, path := range paths {
+ 		if !resources.SkipDevices {
+ 			if err := attachDummyCgroupDeviceProg(path); err != nil {
+diff --git a/cmd/virt-chroot/systemd.go b/cmd/virt-chroot/systemd.go
+new file mode 100644
+index 000000000..4f2905d29
+--- /dev/null
++++ b/cmd/virt-chroot/systemd.go
+@@ -0,0 +1,175 @@
++package main
++
++import (
++	"context"
++	"fmt"
++	"os"
++	"path/filepath"
++	"sort"
++	"strconv"
++	"strings"
++	"time"
++
++	systemdDbus "github.com/coreos/go-systemd/v22/dbus"
++	"github.com/godbus/dbus/v5"
++	cgroups "github.com/opencontainers/cgroups"
++	"github.com/opencontainers/cgroups/systemd"
++)
++
++const (
++	// hostSystemdPrivateSocket is the private socket of the host's systemd.
++	// It is reached through the host root so that no D-Bus daemon or socket
++	// mount is needed inside the virt-handler pod.
++	hostSystemdPrivateSocket = "unix:path=/proc/1/root/run/systemd/private"
++	systemdCallTimeout       = 2 * time.Second
++)
++
++// syncSystemdDeviceAllow writes the device rules into DeviceAllow= of the
++// systemd scope unit that owns one of the given cgroup paths.
++//
++// With the systemd cgroup driver runc hands the container's device rules to
++// systemd as DeviceAllow= with DevicePolicy=strict. systemd compiles its own
++// BPF_CGROUP_DEVICE program from them and attaches it again each time it
++// re-applies the unit's cgroup settings, e.g. on daemon-reload or when
++// AllowedCPUs= changes. The kernel grants a device access only if every
++// attached program allows it, so a device allowed only in the program
++// installed by virt-handler becomes denied again. Keeping DeviceAllow= equal
++// to the rules virt-handler applies makes the program systemd generates allow
++// the same devices.
++//
++// This follows what the systemd cgroup manager of runc does: it first sets the
++// unit properties and then applies the same resources through the cgroupfs
++// manager. systemd cannot express some device rules (e.g. "*:N" wildcard-major
++// rules), so the properties are a best-effort base that keeps systemd from
++// reverting the cgroup, and the exact rules come from the program attached
++// by the cgroupfs manager afterwards. See UnifiedManager.Set and
++// systemdProperties:
++// https://github.com/opencontainers/cgroups/blob/v0.0.6/systemd/v2.go#L500-L517
++// https://github.com/opencontainers/cgroups/blob/v0.0.6/devices/systemd.go#L104-L106
++//
++// A scope with BPFProgram=device:... (crun) gets its device program from the
++// pinned file instead of DeviceAllow=, so it is left untouched.
++func syncSystemdDeviceAllow(paths map[string]string, resources *cgroups.Resources) error {
++	unit := scopeUnitName(paths)
++	if unit == "" {
++		return nil
++	}
++	if systemd.GenerateDeviceProps == nil {
++		return fmt.Errorf("systemd device properties generator is not registered")
++	}
++
++	ctx, cancel := context.WithTimeout(context.Background(), systemdCallTimeout)
++	defer cancel()
++
++	conn, err := systemdDbus.NewConnection(func() (*dbus.Conn, error) {
++		return dialHostSystemd(ctx)
++	})
++	if err != nil {
++		return fmt.Errorf("cannot connect to systemd: %w", err)
++	}
++	defer conn.Close()
++
++	if hasDeviceBPFProgram(ctx, conn, unit) {
++		return nil
++	}
++
++	versionStr, err := conn.GetManagerProperty("Version")
++	if err != nil {
++		return fmt.Errorf("cannot get systemd version: %w", err)
++	}
++	version, err := systemdVersionAtoi(versionStr)
++	if err != nil {
++		return err
++	}
++
++	// The generated properties reset DeviceAllow= first, so the unit ends up
++	// with exactly the given rules and removed devices are dropped as well.
++	props, err := systemd.GenerateDeviceProps(resources, version)
++	if err != nil {
++		return fmt.Errorf("cannot generate systemd device properties: %w", err)
++	}
++	if len(props) == 0 {
++		return nil
++	}
++
++	if err := conn.SetUnitPropertiesContext(ctx, unit, true, props...); err != nil {
++		return fmt.Errorf("cannot set device properties of unit %s: %w", unit, err)
++	}
++	return nil
++}
++
++// scopeUnitName returns the name of the systemd scope unit among the cgroup
++// paths, or an empty string if the cgroups are not managed by systemd.
++// With crun the target path is the "container" sub-cgroup and the scope is
++// passed as the parent path.
++func scopeUnitName(paths map[string]string) string {
++	keys := make([]string, 0, len(paths))
++	for key := range paths {
++		keys = append(keys, key)
++	}
++	sort.Strings(keys)
++
++	for _, key := range keys {
++		if name := filepath.Base(paths[key]); strings.HasSuffix(name, ".scope") {
++			return name
++		}
++	}
++	return ""
++}
++
++// hasDeviceBPFProgram reports whether the unit has a device program set via
++// BPFProgram=. An error, e.g. an unknown property on systemd older than v249,
++// is treated as not set.
++func hasDeviceBPFProgram(ctx context.Context, conn *systemdDbus.Conn, unit string) bool {
++	prop, err := conn.GetUnitTypePropertyContext(ctx, unit, "Scope", "BPFProgram")
++	if err != nil {
++		return false
++	}
++
++	var entries []struct {
++		Type string
++		Path string
++	}
++	if err := prop.Value.Store(&entries); err != nil {
++		return false
++	}
++	for _, entry := range entries {
++		if entry.Type == "device" && entry.Path != "" {
++			return true
++		}
++	}
++	return false
++}
++
++// dialHostSystemd opens a direct connection to the host's systemd. The
++// private socket does not take the Hello call, only EXTERNAL authentication.
++func dialHostSystemd(ctx context.Context) (*dbus.Conn, error) {
++	conn, err := dbus.Dial(hostSystemdPrivateSocket, dbus.WithContext(ctx))
++	if err != nil {
++		return nil, err
++	}
++
++	if err := conn.Auth([]dbus.Auth{dbus.AuthExternal(strconv.Itoa(os.Getuid()))}); err != nil {
++		conn.Close()
++		return nil, err
++	}
++	return conn, nil
++}
++
++// systemdVersionAtoi extracts the numeric systemd version from strings such
++// as "v245.4-1.fc32", "245" or "\"255.4-1\"". It is a copy of the unexported
++// helper in github.com/opencontainers/cgroups/systemd.
++func systemdVersionAtoi(str string) (int, error) {
++	str = strings.TrimLeft(str, `"v`)
++	for i := range len(str) {
++		if str[i] < '0' || str[i] > '9' {
++			str = str[:i]
++			break
++		}
++	}
++	version, err := strconv.Atoi(str)
++	if err != nil {
++		return -1, fmt.Errorf("cannot parse systemd version %q: %w", str, err)
++	}
++	return version, nil
++}
+-- 
+2.34.1
+

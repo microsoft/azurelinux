@@ -42,6 +42,13 @@ Patch11:        CVE-2026-78669.patch
 Patch12:        CVE-2026-97032.patch
 Patch15:        CVE-2026-78661.patch
 Patch16:        CVE-2026-97045.patch
+Patch17:        0001-Stage-hotplug-volume-handoffs.patch
+Patch18:        0002-virt-handler-fix-hotplug-volume-detach-deadlock-pr-19650.patch
+Patch19:        0003-hotplug-disk-target-collision-1.9.1.patch
+Patch20:        0004-Propagate-launcher-pull-secret-to-hotplug-helper-pods.patch
+Patch21:        0005-kubevirt-v1.9.1-hotplug-deviceallow.patch
+Patch22:        0006-kubevirt-v1.9.1-live-migration-blackout-observability.patch
+Patch23:        0007-virt-operator-ignore-unrelated-lease-updates-and-renewals-pr-19417.patch
 
 %global debug_package %{nil}
 BuildRequires:  swtpm-tools
@@ -305,6 +312,11 @@ install -p -m 0644 cmd/virt-launcher/qemu.conf %{buildroot}%{_datadir}/kube-virt
 - Refresh the grpc and swag module metadata patches.
 - Remove upstreamed safepath and migration-proxy patches.
 - Remove the runc user parsing patch; runc is no longer vendored upstream.
+- Fix hotplug volume handoffs, detach deadlocks and disk target collisions.
+- Pass the launcher image pull secret to hotplug helper pods.
+- Preserve hotplug block device access in cgroups and systemd.
+- Report guest downtime for the last successful live migration.
+- Ignore unrelated lease events and renewals in virt-operator.
 
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.8.4-5
 - Patch for CVE-2026-97045, CVE-2026-78661
