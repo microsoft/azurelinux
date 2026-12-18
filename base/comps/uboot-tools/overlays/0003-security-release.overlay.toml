@@ -3,7 +3,7 @@ category = "azl-release-management"
 upstream-status = "inapplicable"
 
 [[overlays]]
-description = "Bump the manual release for CVE-2026-147166"
+description = "Bump the manual release for CVE-2026-46728"
 type = "spec-update-tag"
 tag = "Release"
-value = "4%{?candidate:.%{candidate}}%{?dist}"
+value = "5%{?candidate:.%{candidate}}%{?dist}"
