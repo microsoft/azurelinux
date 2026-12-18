@@ -79,7 +79,6 @@ pip3 install pytest-asyncio
 %changelog
 * Sat Dec 05 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.20.3-7
 - Patch for CVE-2026-144383
-- Make async release cancellation-safe while preserving the hold on failed executor submission.
 
 * Mon Nov 30 2026 Kshitiz Godara <kgodara@microsoft.com> - 3.20.3-6
 - Pin packaging and pytest-timeout so pip does not replace RPM pytest tooling.
