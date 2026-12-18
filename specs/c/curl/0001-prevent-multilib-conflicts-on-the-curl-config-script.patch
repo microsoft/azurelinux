@@ -1,8 +1,9 @@
-From 495c771a6f9be008b783c5f59285d30fdc15fd63 Mon Sep 17 00:00:00 2001
-From: Jan Macku <jamacku@redhat.com>
-Date: Mon, 10 Mar 2025 14:23:59 +0100
+From aa1c0caeb5461f60f9d662e7ce99b4b021098231 Mon Sep 17 00:00:00 2001
+From: Kamil Dudka <kdudka@redhat.com>
+Date: Fri, 12 Apr 2013 12:04:05 +0200
 Subject: [PATCH] prevent multilib conflicts on the curl-config script
 
+fedora-only
 ---
  curl-config.in      | 23 +++++------------------
  docs/curl-config.md |  4 +++-
@@ -10,7 +11,7 @@ Subject: [PATCH] prevent multilib conflicts on the curl-config script
  3 files changed, 9 insertions(+), 19 deletions(-)
 
 diff --git a/curl-config.in b/curl-config.in
-index 5518416..324e0b7 100644
+index 31ea30b24a..e4314234b9 100644
 --- a/curl-config.in
 +++ b/curl-config.in
 @@ -74,7 +74,7 @@ while test "$#" -gt 0; do
@@ -61,7 +62,7 @@ index 5518416..324e0b7 100644
  
    *)
 diff --git a/docs/curl-config.md b/docs/curl-config.md
-index 12ad245..fa0e03d 100644
+index 12ad245b79..fa0e03d273 100644
 --- a/docs/curl-config.md
 +++ b/docs/curl-config.md
 @@ -87,7 +87,9 @@ no, one or several names. If more than one name, they appear comma-separated.
@@ -76,7 +77,7 @@ index 12ad245..fa0e03d 100644
  ## `--version`
  
 diff --git a/libcurl.pc.in b/libcurl.pc.in
-index c0ba524..f3645e1 100644
+index c0ba5244a8..f3645e1748 100644
 --- a/libcurl.pc.in
 +++ b/libcurl.pc.in
 @@ -28,6 +28,7 @@ libdir=@libdir@
@@ -87,6 +88,3 @@ index c0ba524..f3645e1 100644
  
  Name: libcurl
  URL: https://curl.se/
--- 
-2.48.1
-

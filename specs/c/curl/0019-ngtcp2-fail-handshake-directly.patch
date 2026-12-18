@@ -1,4 +1,4 @@
-From b8c9fd97c1786c2cd47faa2d3b646c134f41db54 Mon Sep 17 00:00:00 2001
+From f8544a2bda63d9d4abc8a332334587ddfff03aff Mon Sep 17 00:00:00 2001
 From: Stefan Eissing <stefan@eissing.org>
 Date: Thu, 21 May 2026 14:21:59 +0200
 Subject: [PATCH] ngtcp2: fail handshake directly
@@ -67,6 +67,3 @@ index 69d54ecce2..24fe7ec0b0 100644
    if(result == CURLE_RECV_ERROR && ctx->qconn &&
       ngtcp2_conn_in_draining_period(ctx->qconn)) {
      /* When a QUIC server instance is shutting down, it may send us a
--- 
-2.55.0
-

@@ -1,7 +1,7 @@
-From 9f56553df92b6825e4aabf9ea9d21b6529764bff Mon Sep 17 00:00:00 2001
+From c1aa85dfd492da5b9f5bde8de064a63b43d0c9f5 Mon Sep 17 00:00:00 2001
 From: Daniel Stenberg <daniel@haxx.se>
 Date: Thu, 27 Aug 2026 08:33:30 +0200
-Subject: [PATCH 1/2] cookie: improve TAB handling
+Subject: [PATCH] cookie: improve TAB handling
 
 For entries with a leading tab. Verified in test 2885.
 
@@ -56,7 +56,7 @@ index 6a60f1ce4f..4888dec3ea 100644
  test3016 test3017 test3018 test3019 test3020 test3021 test3022 test3023 \
 diff --git a/tests/data/test2885 b/tests/data/test2885
 new file mode 100644
-index 0000000000..456224fdc5
+index 0000000000..f5fbfccc61
 --- /dev/null
 +++ b/tests/data/test2885
 @@ -0,0 +1,52 @@
@@ -112,6 +112,3 @@ index 0000000000..456224fdc5
 +</file>
 +</verify>
 +</testcase>
--- 
-2.55.0
-

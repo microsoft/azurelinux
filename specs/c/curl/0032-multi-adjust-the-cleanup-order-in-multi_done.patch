@@ -1,0 +1,47 @@
+From b1877881bf2f741b02ca5253e810d921f125b103 Mon Sep 17 00:00:00 2001
+From: Stefan Eissing <stefan@eissing.org>
+Date: Mon, 12 Oct 2026 07:40:45 +0200
+Subject: [PATCH] multi: adjust the cleanup order in multi_done
+
+Closes #23370
+
+(cherry picked from commit 8b0744af5b1b631da5b938ca31c3f9895ad5a321)
+
+Resolves: CVE-2026-92392
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ lib/multi.c | 12 +++++++-----
+ 1 file changed, 7 insertions(+), 5 deletions(-)
+
+diff --git a/lib/multi.c b/lib/multi.c
+index b3a7938e33..250d8d64a2 100644
+--- a/lib/multi.c
++++ b/lib/multi.c
+@@ -672,19 +672,21 @@ static CURLcode multi_done(struct Curl_easy *data,
+   /* Make sure that transfer client writes are really done now. */
+   result = Curl_1st_err(result, Curl_xfer_write_done(data, premature));
+ 
+-  /* Inform connection filters that this transfer is done */
+-  Curl_conn_ev_data_done(data, premature);
+-
+-  process_pending_handles(data->multi); /* connection / multiplex */
+-
+   if(!result)
+     result = Curl_req_done(&data->req, data, premature);
+ 
++  /* Inform connection filters that this transfer is done and they
++   * need to give up any references to `data`. */
++  Curl_conn_ev_data_done(data, premature);
++
+   /* Under the potential connection pool's share lock, decide what to
+    * do with the transfer's connection. */
+   mdctx.premature = premature;
+   Curl_cpool_do_locked(data, data->conn, multi_done_locked, &mdctx);
+ 
++  if(data->multi)
++    process_pending_handles(data->multi); /* connection / multiplex */
++
+   /* flush the netrc cache */
+   Curl_netrc_cleanup(&data->state.netrc);
+   return result;

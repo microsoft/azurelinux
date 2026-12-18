@@ -1,4 +1,4 @@
-From 56a1fac81fa0d438f04ba114a5beae65a26d66b4 Mon Sep 17 00:00:00 2001
+From 5a2944cb2359ed6cf4f3eb819dfa16f771ed6cd2 Mon Sep 17 00:00:00 2001
 From: Viktor Szakats <commit@vsz.me>
 Date: Thu, 14 May 2026 14:35:21 +0200
 Subject: [PATCH] gsasl: fix potential double free
@@ -53,6 +53,3 @@ index 3684c8f4b2..602160141b 100644
      return FALSE;
    }
  
--- 
-2.55.0
-

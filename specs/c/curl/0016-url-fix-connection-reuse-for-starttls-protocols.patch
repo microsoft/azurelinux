@@ -1,4 +1,4 @@
-From f44eeb28658b43d61eb81dfaef47eba70770283e Mon Sep 17 00:00:00 2001
+From f7412d734e47aa89092b937f18854d54288946d1 Mon Sep 17 00:00:00 2001
 From: Stefan Eissing <stefan@eissing.org>
 Date: Thu, 7 May 2026 10:30:07 +0200
 Subject: [PATCH] url: fix connection reuse for starttls protocols
@@ -62,6 +62,3 @@ index fd3bb575c7..b04ed7e10c 100644
  
    /* Find a connection in the pool that matches what "data + needle"
     * requires. If a suitable candidate is found, it is attached to "data". */
--- 
-2.55.0
-

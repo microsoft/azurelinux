@@ -1,4 +1,4 @@
-From 379e6dd60d9961d073e09bad5ae2052047545049 Mon Sep 17 00:00:00 2001
+From 59abee3274d1c82a059cfa338bdc963e8c4a219d Mon Sep 17 00:00:00 2001
 From: Daniel Stenberg <daniel@haxx.se>
 Date: Mon, 18 May 2026 23:47:11 +0200
 Subject: [PATCH] url: detect proxy changes read from environment
@@ -13,7 +13,7 @@ Closes #21666
 
 (cherry picked from commit 5c225384b8d52c67ce8259c6e4203bc57aacb567)
 ---
- lib/url.c                  |  12 +++++
+ lib/url.c                  |  12 ++++
  lib/urldata.h              |   1 +
  tests/data/Makefile.am     |   2 +-
  tests/data/test1647        | 103 +++++++++++++++++++++++++++++++
@@ -24,7 +24,7 @@ Closes #21666
  create mode 100644 tests/libtest/lib1647.c
 
 diff --git a/lib/url.c b/lib/url.c
-index b04ed7e10c..68a564330f 100644
+index b04ed7e10c..a652b82d36 100644
 --- a/lib/url.c
 +++ b/lib/url.c
 @@ -84,6 +84,7 @@
@@ -35,7 +35,7 @@ index b04ed7e10c..68a564330f 100644
  #include "multiif.h"
  #include "easyif.h"
  #include "speedcheck.h"
-@@ -344,6 +346,9 @@ CURLcode Curl_close(struct Curl_easy **datap)
+@@ -344,6 +345,9 @@ CURLcode Curl_close(struct Curl_easy **datap)
    Curl_freeset(data);
    Curl_headers_cleanup(data);
    Curl_netrc_cleanup(&data->state.netrc);
@@ -45,7 +45,7 @@ index b04ed7e10c..68a564330f 100644
    free(data);
    return CURLE_OK;
  }
-@@ -2647,6 +2652,14 @@ static CURLcode create_conn_helper_init_proxy(struct Curl_easy *data,
+@@ -2647,6 +2651,14 @@ static CURLcode create_conn_helper_init_proxy(struct Curl_easy *data,
        result = CURLE_UNSUPPORTED_PROTOCOL;
        goto out;
  #else
@@ -208,7 +208,7 @@ index b5760a69b0..c73e2c2ebd 100644
    lib1900.c lib1901.c           lib1903.c lib1905.c lib1906.c lib1907.c \
 diff --git a/tests/libtest/lib1647.c b/tests/libtest/lib1647.c
 new file mode 100644
-index 0000000000..8060e1bfe9
+index 0000000000..a37f293a58
 --- /dev/null
 +++ b/tests/libtest/lib1647.c
 @@ -0,0 +1,120 @@
@@ -332,6 +332,3 @@ index 0000000000..8060e1bfe9
 +  curl_global_cleanup();
 +  return res;
 +}
--- 
-2.55.0
-

@@ -1,4 +1,4 @@
-From 78559f57f4591e43daefbc8982866699988f9575 Mon Sep 17 00:00:00 2001
+From a29b135684dbd92b606c3dd8acf112a519000c6e Mon Sep 17 00:00:00 2001
 From: Daniel Stenberg <daniel@haxx.se>
 Date: Tue, 26 May 2026 09:52:19 +0200
 Subject: [PATCH] multi: handle pause in multi socket callback
@@ -85,6 +85,3 @@ index 0b4c472849..6cd3a4ee4a 100644
    return CURLM_OK;
  }
  
--- 
-2.55.0
-

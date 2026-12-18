@@ -1,4 +1,4 @@
-From a8daa4ae31442a5ee932409a711fd65dc052c1eb Mon Sep 17 00:00:00 2001
+From ed26927bad2abbd2125dc8487d55d2211c5aef2b Mon Sep 17 00:00:00 2001
 From: Daniel Stenberg <daniel@haxx.se>
 Date: Mon, 11 Aug 2025 20:23:05 +0200
 Subject: [PATCH] cookie: don't treat the leading slash as trailing
@@ -51,6 +51,3 @@ index 9221871e4b..2a1e59d9c6 100644
          if(sep)
            cllen = sep - clist->spath;
          else
--- 
-2.54.0
-

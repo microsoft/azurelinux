@@ -1,8 +1,8 @@
-From 268679ddd77cd25f8f1868804a89191ff115ba17 Mon Sep 17 00:00:00 2001
+From 5833a8214bfc758dffb23e885e187189dec06370 Mon Sep 17 00:00:00 2001
 From: Collin Funk <collin.funk1@gmail.com>
 Date: Sat, 11 Jul 2026 00:47:16 -0700
-Subject: [PATCH] unit3214: fix to pass on systems with >=128-bit pointers
- and bump MAX_CONNECTDATA
+Subject: [PATCH] unit3214: fix to pass on systems with >=128-bit pointers and
+ bump MAX_CONNECTDATA
 
 E.g. on CHERI pointers are 128 bits [1]. This causes the unit3214 test
 to fail, which was written with more traditional platforms in mind.
@@ -23,11 +23,11 @@ ssl_config_data into ssl_primary_config, which is embedded inside
 struct connectdata. This grew the struct by 28 bytes to 1328 on
 64-bit systems, exceeding the previous limit of 1300.
 ---
- tests/unit/unit3214.c | 10 +++++++---
- 1 file changed, 7 insertions(+), 3 deletions(-)
+ tests/unit/unit3214.c | 10 ++++++++--
+ 1 file changed, 8 insertions(+), 2 deletions(-)
 
 diff --git a/tests/unit/unit3214.c b/tests/unit/unit3214.c
-index fa65b06c58..130e585193 100644
+index fa65b06c58..e550ea95cc 100644
 --- a/tests/unit/unit3214.c
 +++ b/tests/unit/unit3214.c
 @@ -27,6 +27,11 @@
@@ -55,5 +55,3 @@ index fa65b06c58..130e585193 100644
  #define MAX_CURL_MULTI          750
  #define MAX_CURL_HTTPPOST       112
  #define MAX_CURL_SLIST          16
--- 
-2.56.0

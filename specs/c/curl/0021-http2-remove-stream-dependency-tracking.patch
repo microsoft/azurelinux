@@ -1,4 +1,4 @@
-From 14d00f9a97f60e34b0ed9d0a21dfab6df96ea468 Mon Sep 17 00:00:00 2001
+From 8eb3ea12d2c437df87450f0cf3ed8c1965ec58f3 Mon Sep 17 00:00:00 2001
 From: Stefan Eissing <stefan@eissing.org>
 Date: Fri, 22 May 2026 09:11:41 +0200
 Subject: [PATCH] http2: remove stream dependency tracking
@@ -340,6 +340,3 @@ index d24989f3c9..95f2efc55e 100644
  };
  
  /* Timers */
--- 
-2.55.0
-

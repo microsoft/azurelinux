@@ -1,7 +1,7 @@
-From 3160728bd26fc2ee98136557fdf865867976719b Mon Sep 17 00:00:00 2001
+From 519eca6456c831bd58125b50b46146dedc63fd73 Mon Sep 17 00:00:00 2001
 From: Daniel Stenberg <daniel@haxx.se>
 Date: Mon, 24 Aug 2026 23:37:49 +0200
-Subject: [PATCH 3/3] openssl: no server cert is only okay if also not pinned
+Subject: [PATCH] openssl: no server cert is only okay if also not pinned
 
 Reported-by: Stanislav Fort
 Closes #22660
@@ -43,6 +43,3 @@ index 63b2a05133..83a45ca6d6 100644
        return CURLE_OK;
  
      failf(data, "SSL: could not get peer certificate");
--- 
-2.56.0
-
