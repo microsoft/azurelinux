@@ -9,13 +9,8 @@
 %define uname_r %{version}-%{release}
 Summary:        Signed MSHV-enabled Linux Kernel for %{buildarch} systems
 Name:           kernel-mshv-signed-%{buildarch}
-<<<<<<< HEAD
-Version:        6.18.58.mshv5
-Release:        3%{?dist}
-=======
 Version:        6.18.58.mshv6
-Release:        1%{?dist}
->>>>>>> 20d96995f4 ([AUTOPATCHER-kernel-mshv] kernel-mshv upgrade to version 6.18.58.mshv6 - branch fasttrack/3.0 (#21175))
+Release:        3%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -152,20 +147,24 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %exclude /lib/modules/%{uname_r}/build
 
 %changelog
-<<<<<<< HEAD
-* Fri Dec 18 2026 Siddharth Chintamaneni <siddharthc@microsoft.com> - 6.18.58.mshv5-3
+* Fri Dec 18 2026 Siddharth Chintamaneni <siddharthc@microsoft.com> - 6.18.58.mshv6-3
 - Bump release to match kernel-mshv
 
-* Wed Dec 16 2026 Saul Paredes <saulparedes@microsoft.com> - 6.18.58.mshv5-2
+* Fri Dec 18 2026 Saul Paredes <saulparedes@microsoft.com> - 6.18.58.mshv6-2
 - Bump release to match kernel-mshv
 - Recalculate the vmlinuz hmac files for FIPS on the signed kernel binary
-=======
+
 * Fri Dec 18 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.58.mshv6-1
 - Auto-upgrade to 6.18.58.mshv6
->>>>>>> 20d96995f4 ([AUTOPATCHER-kernel-mshv] kernel-mshv upgrade to version 6.18.58.mshv6 - branch fasttrack/3.0 (#21175))
 
 * Tue Dec 15 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.58.mshv5-1
 - Auto-upgrade to 6.18.58.mshv5
+
+* Wed Nov 04 2026 Jocelyn Berrendonner <jocelynb@microsoft.com> - 6.18.58.mshv2-2
+- Bump release to match kernel-mshv
+
+* Tue Nov 03 2026 Saul Paredes <saulparedes@microsoft.com> - 6.18.58.mshv2-1
+- Upgrade to 6.18.58.mshv2, which blocks vPCI IRQ affinity changes on the nested root
 
 * Tue Nov 24 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.58.mshv2-3
 - Bump release to match kernel-mshv
