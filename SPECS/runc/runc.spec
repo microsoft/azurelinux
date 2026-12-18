@@ -1,8 +1,8 @@
-%define         commit_hash bb14dabeb7185bb72c8c86735d090dcb20f36587
+%define         commit_hash 553be1d247172e1ad6487c867e509ff153165b18
 Summary:        CLI tool for spawning and running containers per OCI spec.
 Name:           runc
 # update "commit_hash" above when upgrading version
-Version:        1.4.4
+Version:        1.4.5
 Release:        1%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
@@ -52,6 +52,9 @@ make install-man DESTDIR=%{buildroot} PREFIX=%{_prefix}
 %{_mandir}/*
 
 %changelog
+* Fri Dec 18 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 1.4.5-1
+- Auto-upgrade to 1.4.5 - for CVE-2026-151720
+
 * Thu Nov 12 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 1.4.4-1
 - Auto-upgrade to 1.4.4 - for CVE-2026-119101
 
