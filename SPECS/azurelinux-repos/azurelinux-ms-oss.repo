@@ -1,4 +1,5 @@
 [azurelinux-official-ms-oss]
+skip_md_other=1
 name=Azure Linux Official Microsoft Open-Source $releasever $basearch
 baseurl=https://packages.microsoft.com/azurelinux/$releasever/prod/ms-oss/$basearch
 gpgkey=file:///etc/pki/rpm-gpg/MICROSOFT-RPM-GPG-KEY
