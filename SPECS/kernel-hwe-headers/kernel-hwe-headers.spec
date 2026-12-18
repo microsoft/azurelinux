@@ -3,8 +3,13 @@
 
 Summary:        Linux API header files
 Name:           kernel-hwe-headers
+<<<<<<< HEAD
 Version:        6.18.66.2
 Release:        2%{?dist}
+=======
+Version:        6.18.68.1
+Release:        1%{?dist}
+>>>>>>> 113704cc13 ([AUTOPATCHER-kernel-hwe] kernel-hwe upgrade to version 6.18.68.1 - branch fasttrack/3.0 (#21168))
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -36,8 +41,13 @@ cp -rv usr/include/* /%{buildroot}%{_includedir}
 %{_includedir}/*
 
 %changelog
+<<<<<<< HEAD
 * Mon Dec 14 2026 Mitch Zhu <mitchzhu@microsoft.com> - 6.18.66.2-2
 - Bump release to match kernel-hwe.
+=======
+* Thu Dec 17 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.68.1-1
+- Auto-upgrade to 6.18.68.1
+>>>>>>> 113704cc13 ([AUTOPATCHER-kernel-hwe] kernel-hwe upgrade to version 6.18.68.1 - branch fasttrack/3.0 (#21168))
 
 * Thu Dec 10 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.66.2-1
 - Auto-upgrade to 6.18.66.2
