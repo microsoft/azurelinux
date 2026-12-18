@@ -2,7 +2,7 @@
 ## (rpmautospec version 0.8.3)
 ## RPMAUTOSPEC: autorelease
 %define autorelease(e:s:pb:n) %{?-p:0.}%{lua:
-    release_number = 2;
+    release_number = 1;
     base_release_number = tonumber(rpm.expand("%{?-b*}%{!?-b:1}"));
     print(release_number + base_release_number - 1);
 }%{?-e:.%{-e*}}%{?-s:.%{-s*}}%{!?-n:%{?dist}}
@@ -44,7 +44,7 @@
 %global jspspec 3.1
 %global major_version 10
 %global minor_version 1
-%global micro_version 62
+%global micro_version 63
 %global packdname apache-tomcat-%{version}-src
 %global servletspec 6.0
 %global elspec 5.0
@@ -67,7 +67,7 @@
 
 Name:          tomcat
 Epoch:         1
-Version:       %{major_version}.%{minor_version}.%{micro_version}
+Version: 10.1.63
 Release:       %autorelease
 Summary:       Apache Servlet/JSP Engine, RI for Servlet %{servletspec}/JSP %{jspspec} API
 
@@ -536,6 +536,9 @@ install -m0644 -D tomcat.sysusers.conf %{buildroot}%{_sysusersdir}/tomcat.conf
 %{appdir}/ROOT
 
 %changelog
+* Fri Dec 18 2026 AllSpark <allspark@microsoft.com> - 1:10.1.63-1
+- Upgrade to 10.1.63 to fix HTTP/2, WebDAV, AJP, and cluster security vulnerabilities
+
 * Thu Nov 19 2026 Packit <hello@packit.dev> - 1:10.1.62-1
 - Update to version 10.1.62
 - Resolves: rhbz#2573703

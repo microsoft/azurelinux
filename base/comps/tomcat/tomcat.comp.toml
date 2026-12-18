@@ -1,4 +1,11 @@
-# Pin to Fedora f43 tomcat-10.1.62-1.fc43 to pick up CVE fixes.
+# Pin to Fedora f43 tomcat-10.1.62-1.fc43; update to 10.1.63 via overlay.
 # https://src.fedoraproject.org/rpms/tomcat/c/818e75cbee88add1e5584fc5fa3608ef594ce3c8
 [components.tomcat]
 spec = { type = "upstream", upstream-commit = "818e75cbee88add1e5584fc5fa3608ef594ce3c8" }
+overlay-files = ["overlays/*.overlay.toml"]
+
+[[components.tomcat.source-files]]
+filename = "apache-tomcat-10.1.63-src.tar.gz"
+hash = "b73122f8843fde2bc88dc7b9510f4e8bd3a7e83adb4c429339b528ea23afad2325f8f8c43667c64da7aae9c1b04bbcd0489abdc239e69e9d3aa4ab37242ecd7d"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://archive.apache.org/dist/tomcat/tomcat-10/v10.1.63/src/apache-tomcat-10.1.63-src.tar.gz" }
