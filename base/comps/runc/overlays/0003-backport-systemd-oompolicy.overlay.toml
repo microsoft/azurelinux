@@ -1,0 +1,14 @@
+[metadata]
+category = "upstream-backport"
+upstream-status = "upstreamable"
+commits = [
+    { url = "https://github.com/opencontainers/cgroups/commit/2326a47aaac8bc6c322ecf2cc307f77ed0cfaf83" },
+]
+bugs = [
+    { url = "https://github.com/opencontainers/cgroups/pull/113" },
+]
+
+[[overlays]]
+description = "Require systemd 259 for OOMPolicy mapping so nested OOM events cannot kill the entire delegated scope on systemd 253-258"
+type = "patch-add"
+source = "../0003-vendor-cgroups-systemd-require-259-for-oompolicy.patch"
