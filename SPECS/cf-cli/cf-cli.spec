@@ -5,7 +5,7 @@ Summary:        The official command line client for Cloud Foundry.
 Name:           cf-cli
 # Note: Upgrading the package also warrants an upgrade in the CF_BUILD_SHA
 Version:        8.7.11
-Release:        11%{?dist}
+Release:        12%{?dist}
 License:        Apache-2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -59,6 +59,8 @@ Patch23:        CVE-2026-78660.patch
 Patch24:        CVE-2026-78669.patch
 Patch25:        CVE-2026-78661.patch
 Patch26:        CVE-2026-97045.patch
+Patch27:        CVE-2026-97044.patch
+Patch28:        CVE-2026-97047.patch
 
 BuildRequires:  golang < 1.25
 %global debug_package %{nil}
@@ -90,6 +92,9 @@ install -p -m 755 -t %{buildroot}%{_bindir} ./out/cf
 %{_bindir}/cf
 
 %changelog
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 8.7.11-12
+- Patch for CVE-2026-97047, CVE-2026-97044
+
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 8.7.11-11
 - Patch for CVE-2026-97045, CVE-2026-78661
 
