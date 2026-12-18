@@ -330,7 +330,8 @@ kind                  = "functional"
 required-capabilities = ["machine-bootable"]
 
 [tests.acl-image-smoke.ado-pipeline]
-ref = "refs/heads/user/gmileka/acl-test"
+ref    = "refs/heads/user/gmileka/acl-test"
+commit = "7a7009d90a43ff437ff14a2b68214bcf036907cd"
 
 # ---- VM base test groups -------------------------------------------------
 
