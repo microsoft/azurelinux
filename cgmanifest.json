@@ -8431,8 +8431,8 @@
         "type": "other",
         "other": {
           "name": "kernel-mshv",
-          "version": "6.18.58.mshv5",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/kata/6.18.58.mshv5.tar.gz"
+          "version": "6.18.58.mshv6",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/kata/6.18.58.mshv6.tar.gz"
         }
       }
     },
