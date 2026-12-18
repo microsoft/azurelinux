@@ -1,4 +1,4 @@
-%define         commit_hash bb14dabeb7185bb72c8c86735d090dcb20f36587
+%define         commit_hash 553be1d247172e1ad6487c867e509ff153165b18
 Summary:        CLI tool for spawning and running containers per OCI spec.
 Name:           runc
 # update "commit_hash" above when upgrading version
