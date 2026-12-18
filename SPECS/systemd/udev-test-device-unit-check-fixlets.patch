@@ -1,0 +1,62 @@
+From 1719693d1ef58d901327fda36aae77302db42439 Mon Sep 17 00:00:00 2001
+From: Yu Watanabe <watanabe.yu+github@gmail.com>
+Date: Fri, 1 Aug 2025 03:35:55 +0900
+Subject: [PATCH] TEST-64-UDEV-STORAGE: several fixlets for
+ check_device_units()
+
+To suppress the following warnings in case check_device_unit() failed e.g.
+when the device is already removed:
+```
+sed: couldn't write 130 items to stdout: Broken pipe
+awk: write failure (Broken pipe)
+awk: close failed on file "/dev/stdout" (Broken pipe)
+```
+(cherry picked from commit 453cbbe47b4e268f239f75d7c19f2ddef495bd81)
+[Azure Linux: Apply to test/units/testsuite-64.sh, the v255 filename.
+Adjust the removed pipeline to match v255, which does not yet filter
+device units by the plugged state; retain the upstream replacement.]
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+Copilot-Session: 5c3401f8-ded4-4842-ad56-3a8fdadd70fc
+---
+ test/units/testsuite-64.sh | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/test/units/testsuite-64.sh b/test/units/testsuite-64.sh
+index ca2660c..4354dfb 100755
+--- a/test/units/testsuite-64.sh
++++ b/test/units/testsuite-64.sh
+@@ -117,7 +117,7 @@ check_device_unit() {(
+         fi
+     done
+ 
+-    read -r -a links < <(udevadm info "$syspath" | sed -ne '/SYSTEMD_ALIAS=/ { s/^E: SYSTEMD_ALIAS=//; p }' 2>/dev/null)
++    read -r -a links < <(udevadm info -q property --property SYSTEMD_ALIAS --value "$syspath" 2>/dev/null)
+     for link in "${links[@]}"; do
+         if [[ "$link" == "$path" ]]; then # SYSTEMD_ALIAS= are absolute
+             return 0
+@@ -131,7 +131,7 @@ check_device_unit() {(
+ check_device_units() {(
+     set +x
+ 
+-    local log_level path paths
++    local log_level path paths unit units
+ 
+     log_level="${1?}"
+     shift
+@@ -143,12 +143,13 @@ check_device_units() {(
+         fi
+     done
+ 
+-    while read -r unit _; do
++    read -r -a units < <(systemctl list-units --all --type=device --no-legend dev-* | awk '$1 !~ /dev-tty.+/ && $4 == "plugged" { print $1 }' | sed -e 's/\.device$//')
++    for unit in "${units[@]}"; do
+         path=$(systemd-escape --path --unescape "$unit")
+         if ! check_device_unit "$log_level" "$path"; then
+            return 1
+         fi
+-    done < <(systemctl list-units --all --type=device --no-legend dev-* | awk '$1 !~ /dev-tty.+/ { print $1 }' | sed -e 's/\.device$//')
++    done
+ 
+     return 0
+ )}

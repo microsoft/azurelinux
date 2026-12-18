@@ -1,0 +1,170 @@
+From 2b0dc7291515ac16aeb852988700b9b547b8e020 Mon Sep 17 00:00:00 2001
+From: Yu Watanabe <watanabe.yu+github@gmail.com>
+Date: Thu, 31 Jul 2025 20:18:54 +0900
+Subject: [PATCH] udev/node: split out link_search_and_update() and reduce
+ indentation
+
+No functional change, just refactoring and preparation for later change.
+
+(cherry picked from commit 239c9a2e5fd9cd6d0163886fa8cd667cfd946432)
+[Azure Linux: Use node_symlink() and device_get_device_id(), the names available
+in v255. Inline node_remove_symlink(), which v255 lacks, preserving its error
+return so link_update() callers warn on unlink failure.]
+
+---
+ src/udev/udev-node.c | 115 ++++++++++++++++++++++---------------------
+ 1 file changed, 60 insertions(+), 55 deletions(-)
+
+diff --git a/src/udev/udev-node.c b/src/udev/udev-node.c
+index e12c26c..0eade22 100644
+--- a/src/udev/udev-node.c
++++ b/src/udev/udev-node.c
+@@ -239,6 +239,29 @@ static int stack_directory_find_prioritized_devnode(sd_device *dev, int dirfd, b
+         return !!*ret;
+ }
+ 
++static int link_search_and_update(sd_device *dev, const char *slink, int dirfd, bool add) {
++        int r;
++
++        assert(dev);
++        assert(slink);
++        assert(dirfd >= 0);
++
++        _cleanup_free_ char *devnode = NULL;
++        r = stack_directory_find_prioritized_devnode(dev, dirfd, add, &devnode);
++        if (r < 0)
++                return log_device_debug_errno(dev, r, "Failed to determine device node with the highest priority for '%s': %m", slink);
++        if (r > 0)
++                return node_symlink(dev, devnode, slink);
++
++        log_device_debug(dev, "No reference left for '%s', removing", slink);
++
++        if (unlink(slink) < 0 && errno != ENOENT)
++                return log_device_debug_errno(dev, errno, "Failed to remove '%s': %m", slink);
++
++        (void) rmdir_parents(slink, "/dev");
++        return 0;
++}
++
+ static int stack_directory_update(sd_device *dev, int fd, bool add) {
+         const char *id;
+         int r;
+@@ -424,7 +447,7 @@ static int node_get_current(const char *slink, int dirfd, char **ret_id, int *re
+ }
+ 
+ static int link_update(sd_device *dev, const char *slink, bool add) {
+-        _cleanup_free_ char *current_id = NULL, *devnode = NULL;
++        _cleanup_free_ char *current_id = NULL;
+         _cleanup_close_ int dirfd = -EBADF, lockfd = -EBADF;
+         int r, current_prio;
+ 
+@@ -443,70 +466,52 @@ static int link_update(sd_device *dev, const char *slink, bool add) {
+         if (r < 0)
+                 return log_device_debug_errno(dev, r, "Failed to update stack directory for '%s': %m", slink);
+ 
+-        if (current_id) {
+-                const char *id;
+-
+-                r = device_get_device_id(dev, &id);
+-                if (r < 0)
+-                        return log_device_debug_errno(dev, r, "Failed to get device id: %m");
+-
+-                if (add) {
+-                        int prio;
+-
+-                        r = device_get_devlink_priority(dev, &prio);
+-                        if (r < 0)
+-                                return log_device_debug_errno(dev, r, "Failed to get devlink priority: %m");
+-
+-                        if (streq(current_id, id)) {
+-                                if (current_prio <= prio)
+-                                        /* The devlink is ours and already exists, and the new priority is
+-                                         * equal or higher than the previous. Hence, it is not necessary to
+-                                         * recreate it. */
+-                                        return 0;
+-
+-                                /* The devlink priority is downgraded. Another device may have a higher
+-                                 * priority now. Let's find the device node with the highest priority. */
+-                        } else {
+-                                if (current_prio > prio)
+-                                        /* The devlink with a higher priority already exists and is owned by
+-                                         * another device. Hence, it is not necessary to recreate it. */
+-                                        return 0;
+-
+-                                /* This device has the equal or a higher priority than the current. Let's
+-                                 * create the devlink to our device node. */
+-                                return node_symlink(dev, NULL, slink);
+-                        }
+-
+-                } else {
+-                        if (!streq(current_id, id))
+-                                /* The devlink already exists and is owned by another device. Hence, it is
+-                                 * not necessary to recreate it. */
+-                                return 0;
+-
+-                        /* The current devlink is ours, and the target device will be removed. Hence, we need
+-                         * to search the device that has the highest priority. and update the devlink. */
+-                }
+-        } else {
++        if (!current_id)
+                 /* The requested devlink does not exist, or the target device does not exist and the devlink
+                  * points to a non-existing device. Let's search the device that has the highest priority,
+                  * and update the devlink. */
+-                ;
++                return link_search_and_update(dev, slink, dirfd, add);
++
++        const char *id;
++        r = device_get_device_id(dev, &id);
++        if (r < 0)
++                return log_device_debug_errno(dev, r, "Failed to get device id: %m");
++
++        if (!add) {
++                if (!streq(current_id, id))
++                        /* The devlink already exists and is owned by another device. Hence, it is
++                         * not necessary to recreate it. */
++                        return 0;
++
++                /* The current devlink is ours, and the target device will be removed. Hence, we need
++                 * to search the device that has the highest priority. and update the devlink. */
++                return link_search_and_update(dev, slink, dirfd, add);
+         }
+ 
+-        r = stack_directory_find_prioritized_devnode(dev, dirfd, add, &devnode);
++        int prio;
++        r = device_get_devlink_priority(dev, &prio);
+         if (r < 0)
+-                return log_device_debug_errno(dev, r, "Failed to determine device node with the highest priority for '%s': %m", slink);
+-        if (r > 0)
+-                return node_symlink(dev, devnode, slink);
++                return log_device_debug_errno(dev, r, "Failed to get devlink priority: %m");
+ 
+-        log_device_debug(dev, "No reference left for '%s', removing", slink);
++        if (streq(current_id, id)) {
++                if (current_prio <= prio)
++                        /* The devlink is ours and already exists, and the new priority is equal or higher
++                         * than the previous. Hence, it is not necessary to recreate it. */
++                        return 0;
+ 
+-        if (unlink(slink) < 0 && errno != ENOENT)
+-                log_device_debug_errno(dev, errno, "Failed to remove '%s', ignoring: %m", slink);
++                /* The devlink priority is downgraded. Another device may have a higher priority now. Let's
++                 * find the device node with the highest priority. */
++                return link_search_and_update(dev, slink, dirfd, add);
++        }
+ 
+-        (void) rmdir_parents(slink, "/dev");
++        if (current_prio > prio)
++                /* The devlink with a higher priority already exists and is owned by another device. Hence,
++                 * it is not necessary to recreate it. */
++                return 0;
+ 
+-        return 0;
++        /* This device has the equal or a higher priority than the current. Let's create the devlink to our
++         * device node. */
++        return node_symlink(dev, /* devnode = */ NULL, slink);
+ }
+ 
+ static int device_get_devpath_by_devnum(sd_device *dev, char **ret) {
+-- 
+2.49.0
+
