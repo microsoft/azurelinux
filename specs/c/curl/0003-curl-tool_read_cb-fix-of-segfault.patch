@@ -1,4 +1,4 @@
-From 4bdb4d2f9eaad5d75094e6f6e8441c6844333963 Mon Sep 17 00:00:00 2001
+From 31bf962a6d1c4cf63b170daee30b797b0afc291c Mon Sep 17 00:00:00 2001
 From: Stefan Eissing <stefan@eissing.org>
 Date: Mon, 21 Jul 2025 15:56:19 +0200
 Subject: [PATCH] curl: tool_read_cb fix of segfault
@@ -21,7 +21,7 @@ Closes #17987
  create mode 100644 tests/data/test1548
 
 diff --git a/src/tool_cb_rea.c b/src/tool_cb_rea.c
-index 2ceca242b..8268d0a1a 100644
+index 2ceca242b6..8268d0a1a3 100644
 --- a/src/tool_cb_rea.c
 +++ b/src/tool_cb_rea.c
 @@ -90,7 +90,7 @@ size_t tool_read_cb(char *buffer, size_t sz, size_t nmemb, void *userdata)
@@ -34,7 +34,7 @@ index 2ceca242b..8268d0a1a 100644
      rc = recv(per->infd, buffer, curlx_uztosi(sz * nmemb), 0);
      if(rc < 0) {
 diff --git a/tests/data/Makefile.am b/tests/data/Makefile.am
-index a72f6740f..7d8e8c7fc 100644
+index a72f6740f8..7d8e8c7fc5 100644
 --- a/tests/data/Makefile.am
 +++ b/tests/data/Makefile.am
 @@ -203,7 +203,7 @@ test1516 test1517 test1518 test1519 test1520 test1521 test1522 test1523 \
@@ -48,7 +48,7 @@ index a72f6740f..7d8e8c7fc 100644
  test1566 test1567 test1568 test1569 test1570 test1571 test1572 test1573 \
 diff --git a/tests/data/test1548 b/tests/data/test1548
 new file mode 100644
-index 000000000..e888b5563
+index 0000000000..e888b55639
 --- /dev/null
 +++ b/tests/data/test1548
 @@ -0,0 +1,43 @@
@@ -95,6 +95,3 @@ index 000000000..e888b5563
 +</errorcode>
 +</verify>
 +</testcase>
--- 
-2.52.0
-

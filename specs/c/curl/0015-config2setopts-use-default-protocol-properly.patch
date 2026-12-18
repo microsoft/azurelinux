@@ -1,4 +1,4 @@
-From a9223d620c41600e07ff65c4feaa6885bcdc6bdd Mon Sep 17 00:00:00 2001
+From 7ce85e8ae14a22fcbf35b151ed20f26ea39f6455 Mon Sep 17 00:00:00 2001
 From: Daniel Stenberg <daniel@haxx.se>
 Date: Fri, 12 Jun 2026 09:01:22 +0200
 Subject: [PATCH] config2setopts: use default protocol properly
@@ -251,6 +251,3 @@ index 0000000000..b017a71abc
 +</errorcode>
 +</verify>
 +</testcase>
--- 
-2.55.0
-

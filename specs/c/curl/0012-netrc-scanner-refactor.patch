@@ -1,7 +1,7 @@
-From 9fb03b7bb14943c2dc99d0153a922826edd48879 Mon Sep 17 00:00:00 2001
+From 31df146d17294f32e2b0087be72d130b719e1785 Mon Sep 17 00:00:00 2001
 From: Stefan Eissing <stefan@eissing.org>
 Date: Mon, 3 Aug 2026 12:56:16 +0200
-Subject: [PATCH 3/5] netrc: scanner refactor
+Subject: [PATCH] netrc: scanner refactor
 
 Refactor the netrc scanner. Add test case for checking that the last
 matched machine with unmatched login does not return the password as
@@ -120,6 +120,3 @@ index 0d7f04f9de..e691cadf32 100644
    UNITTEST_END(t1304_stop(&password, &login))
  }
  
--- 
-2.55.0
-

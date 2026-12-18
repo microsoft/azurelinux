@@ -1,4 +1,4 @@
-From 8f84686f10a2c82a55d447e2e322944614ab3785 Mon Sep 17 00:00:00 2001
+From 2648283012b0709af713f12b7d858a89e5dc7ce3 Mon Sep 17 00:00:00 2001
 From: Daniel Stenberg <daniel@haxx.se>
 Date: Wed, 20 May 2026 13:39:25 +0200
 Subject: [PATCH] setopt: clear proxy auth properly on NULL
@@ -142,7 +142,7 @@ index c73e2c2ebd..6ae5bb6d04 100644
    lib1900.c lib1901.c           lib1903.c lib1905.c lib1906.c lib1907.c \
 diff --git a/tests/libtest/lib1648.c b/tests/libtest/lib1648.c
 new file mode 100644
-index 0000000000..e97b2bdc88
+index 0000000000..25317c3138
 --- /dev/null
 +++ b/tests/libtest/lib1648.c
 @@ -0,0 +1,135 @@
@@ -281,6 +281,3 @@ index 0000000000..e97b2bdc88
 +  curl_slist_free_all(host);
 +  return res;
 +}
--- 
-2.55.0
-

@@ -1,7 +1,7 @@
-From fadde9f005855a9e3969e5cf08af16be1ea09153 Mon Sep 17 00:00:00 2001
+From 36312c9d6842ff5fb7ea754371704a4fa711ba27 Mon Sep 17 00:00:00 2001
 From: Joshua Rogers <MegaManSec@users.noreply.github.com>
 Date: Fri, 22 May 2026 09:48:15 +0200
-Subject: [PATCH 4/5] libssh: map SSH_KNOWN_HOSTS_OTHER to CURLKHMATCH_MISMATCH
+Subject: [PATCH] libssh: map SSH_KNOWN_HOSTS_OTHER to CURLKHMATCH_MISMATCH
 
 Host key type mismatch from libssh was incorrectly reported as missing,
 causing key callbacks to accept instead of reject.
@@ -27,6 +27,3 @@ index 3bae943c7c..11c9c28446 100644
      case SSH_KNOWN_HOSTS_NOT_FOUND:
      case SSH_KNOWN_HOSTS_UNKNOWN:
      case SSH_KNOWN_HOSTS_ERROR:
--- 
-2.55.0
-

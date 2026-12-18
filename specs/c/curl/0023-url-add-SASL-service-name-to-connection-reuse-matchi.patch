@@ -1,4 +1,4 @@
-From ecc8e735a6ed5602f5de508d6525109da2e2b126 Mon Sep 17 00:00:00 2001
+From 2723bc33cd43cfd40ea880cdad979a93d060c923 Mon Sep 17 00:00:00 2001
 From: Jan Macku <jamacku@redhat.com>
 Date: Thu, 27 Aug 2026 17:10:04 +0200
 Subject: [PATCH] url: add SASL service name to connection reuse matching
@@ -118,6 +118,3 @@ index 95f2efc55e..12883b86c0 100644
    struct curltime created; /* creation time */
    struct curltime lastused; /* when returned to the connection poolas idle */
    curl_socket_t sock[2]; /* two sockets, the second is used for the data
--- 
-2.55.0
-

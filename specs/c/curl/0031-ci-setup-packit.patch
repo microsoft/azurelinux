@@ -1,0 +1,64 @@
+From 4187579b30f6cb7d71a33b10f1bb156ffa344eba Mon Sep 17 00:00:00 2001
+From: Jan Macku <jamacku@redhat.com>
+Date: Wed, 21 Oct 2026 09:53:07 +0200
+Subject: [PATCH] ci: setup packit
+
+inspired by systemd's .packit.yml
+
+fedora-only
+---
+ .packit.yml | 45 +++++++++++++++++++++++++++++++++++++++++++++
+ 1 file changed, 45 insertions(+)
+ create mode 100644 .packit.yml
+
+diff --git a/.packit.yml b/.packit.yml
+new file mode 100644
+index 0000000000..9d37bd6c9e
+--- /dev/null
++++ b/.packit.yml
+@@ -0,0 +1,45 @@
++specfile_path: .packit_rpm/curl.spec
++files_to_sync:
++  - .packit.yml
++  - src: .packit_rpm/curl.spec
++    dest: curl.spec
++upstream_package_name: curl
++downstream_package_name: curl
++upstream_tag_template: curl-{version}
++srpm_build_deps: []
++
++actions:
++  get-current-version:
++    # Show the closest matching tag for the checked out revision, otherwise
++    # Packit tries to get the latest tag by creation date, which doesn't work well.
++    # Upstream tags look like curl-8_15_0, so strip the prefix and turn
++    # underscores into dots (8.15.0). Only match upstream tags.
++    - "bash -ec 'git describe --tags --abbrev=0 --match \"curl-*\" | sed -e \"s/^curl-//\" -e \"s/_/./g\"'"
++
++  post-upstream-clone:
++    # Use the Fedora specfile
++    - "git clone -b f43 https://src.fedoraproject.org/rpms/curl.git .packit_rpm --depth=1"
++    # Drop the "sources" file so rebase-helper doesn't think we're a dist-git
++    - "rm -fv .packit_rpm/sources"
++    # Drop all patches, since they're already included in the tarball
++    - "sed -ri '/^Patch[0-9]+:/d' .packit_rpm/curl.spec"
++    # Replace dynamic %(pkg-config ...) version macros with 0 — the
++    # specfile library's rpm.spec() call cannot evaluate %(...) shell
++    # expansions, causing Requires lines to end with bare '>='
++    - "sed -ri 's/^(%global \\S+_version )\\%\\(.*/\\1 0/' .packit_rpm/curl.spec"
++    # Drop GPG signature verification — packit generates its own tarball
++    # from git, so it will never match the upstream-signed archive
++    - "sed -ri '/gpgverify/d' .packit_rpm/curl.spec"
++    # Drop the detached signature source too, otherwise packit tries to
++    # download it and it isn't needed without gpgverify
++    - "sed -ri '/^Source1:/d' .packit_rpm/curl.spec"
++
++# Available targets can be listed via `copr-cli list-chroots`
++jobs:
++- job: copr_build
++  trigger: pull_request
++  targets:
++  - fedora-43-aarch64
++  - fedora-43-ppc64le
++  - fedora-43-s390x
++  - fedora-43-x86_64

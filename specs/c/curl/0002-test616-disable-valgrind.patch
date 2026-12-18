@@ -1,4 +1,4 @@
-From 82baec8c7cd40361585d8793dfe4531f7aad30e3 Mon Sep 17 00:00:00 2001
+From cabb8ac6fc666677f474f1a3442edfca93f9cea7 Mon Sep 17 00:00:00 2001
 From: Jan Macku <jamacku@redhat.com>
 Date: Wed, 11 Dec 2024 13:16:12 +0100
 Subject: [PATCH] test616: disable valgrind
@@ -31,7 +31,7 @@ But test 616 is still failing under valgrind, so disable valgrind for this test.
  1 file changed, 3 insertions(+)
 
 diff --git a/tests/data/test616 b/tests/data/test616
-index f76c68a..0ebc734 100644
+index 13bf00263d..b7628634a5 100644
 --- a/tests/data/test616
 +++ b/tests/data/test616
 @@ -32,5 +32,8 @@ SFTP retrieval of empty file
@@ -43,6 +43,3 @@ index f76c68a..0ebc734 100644
 +</valgrind>
  </verify>
  </testcase>
--- 
-2.47.1
-

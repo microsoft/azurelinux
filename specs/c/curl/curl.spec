@@ -10,7 +10,7 @@
 Summary: A utility for getting files from remote servers (FTP, HTTP, and others)
 Name: curl
 Version: 8.15.0
-Release: 18%{?dist}
+Release: 20%{?dist}
 License: curl
 Source0: https://curl.se/download/%{name}-%{version_no_tilde}.tar.xz
 Source1: https://curl.se/download/%{name}-%{version_no_tilde}.tar.xz.asc
@@ -19,97 +19,41 @@ Source1: https://curl.se/download/%{name}-%{version_no_tilde}.tar.xz.asc
 # which points to the GPG key as of April 7th 2016 of https://daniel.haxx.se/mykey.asc
 Source2: mykey.asc
 
-# fix curl: tool_read_cb(): curl killed by SIGSEGV
-Patch001: 0001-curl-8.15.0-curl-tool_read_cb-fix-of-segfault.patch
-
-# fix broken TLS options for threaded LDAPS (CVE-2025-14017)
-Patch002: 0002-curl-8.15.0-CVE-2025-14017.patch
-
-# fix bad reuse of HTTP Negotiate connection (CVE-2026-1965)
-Patch003: 0003-curl-8.15.0-CVE-2026-1965.patch
-
-# fix token leak with redirect and netrc (CVE-2026-3783)
-Patch004: 0004-curl-8.15.0-CVE-2026-3783.patch
-
-# fix wrong proxy connection reuse with credentials (CVE-2026-3784)
-Patch005: 0005-curl-8.15.0-CVE-2026-3784.patch
-
-# fix use after free in SMB connection reuse (CVE-2026-3805)
-Patch006: 0006-curl-8.15.0-CVE-2026-3805.patch
-
-# fix Out of bounds read for cookie path (CVE-2025-9086)
-Patch007: 0007-curl-8.15.0-CVE-2025-9086.patch
-
-# fix cross-proxy Digest auth state leak (CVE-2026-7168)
-Patch008: 0008-curl-8.15.0-CVE-2026-7168.patch
-
-# fix cross-origin Digest auth state leak (CVE-2026-11856)
-Patch009: 0009-curl-8.15.0-CVE-2026-11856.patch
-
-# fix password leak with netrc and user in URL (CVE-2026-8926)
-Patch010: 0010-curl-8.15.0-CVE-2026-8926.patch
-
-# fix SSH improper host validation (CVE-2026-9547)
-Patch011: 0011-curl-8.15.0-CVE-2026-9547.patch
-
-# fix trailing dot domain super cookie (CVE-2026-8924)
-Patch012: 0012-curl-8.15.0-CVE-2026-8924.patch
-
-# fix proto-default skips SSH verification (CVE-2026-12064)
-Patch013: 0013-curl-8.15.0-CVE-2026-12064.patch
-
-# fix wrong STARTTLS connection reuse (CVE-2026-8286)
-Patch014: 0014-curl-8.15.0-CVE-2026-8286.patch
-
-# fix SASL double-free (CVE-2026-8925)
-Patch015: 0015-curl-8.15.0-CVE-2026-8925.patch
-
-# fix env-set cross-proxy Digest auth state leak (CVE-2026-8927)
-Patch016: 0016-curl-8.15.0-CVE-2026-8927.patch
-
-# fix exposing HTTP/3 early data (CVE-2026-9545)
-Patch017: 0017-curl-8.15.0-CVE-2026-9545.patch
-
-# fix UAF after pause in socket callback (CVE-2026-9080)
-Patch018: 0018-curl-8.15.0-CVE-2026-9080.patch
-
-# fix HTTP/2 stream-dependency tree UAF (CVE-2026-10536)
-Patch019: 0019-curl-8.15.0-CVE-2026-10536.patch
-
-# fix stale proxy password leak (CVE-2026-9079)
-Patch020: 0020-curl-8.15.0-CVE-2026-9079.patch
-
-# fix wrong reuse for different services (CVE-2026-8458)
-Patch021: 0021-curl-8.15.0-CVE-2026-8458.patch
-
-# fix secure cookie attribute bypass with tab (CVE-2026-80255)
-Patch022: 0022-curl-8.15.0-CVE-2026-80255.patch
-
-# fix OpenSSL provider use-after-free (CVE-2026-80229)
-Patch023: 0023-curl-8.15.0-CVE-2026-80229.patch
-
-# fix incomplete mTLS config matching in conn reuse (CVE-2026-8932)
-Patch024: 0024-curl-8.15.0-CVE-2026-8932.patch
-
-# fix OpenLDAP SASL authentication bypass (CVE-2026-13608)
-Patch025: 0025-curl-8.15.0-CVE-2026-13608.patch
-
-# fix OpenSSL pinning bypass (CVE-2026-80230)
-Patch026: 0026-curl-8.15.0-CVE-2026-80230.patch
-
-# fix to pass on systems with >=128-bit pointers
-Patch027: 0027-curl-8.15.0-unit3214-fix-to-pass-on-systems-with-128-bit-pointer.patch
-
-# patch making libcurl multilib ready
-Patch101: 0101-curl-7.32.0-multilib.patch
-
-# test616: disable valgrind
-Patch105: 0105-curl-8.11.1-test616.patch
-
-# test1501: mark as flaky (timing-sensitive, fails under valgrind on i686)
-Patch106: 0106-curl-8.15.0-test1501-flaky.patch
-Patch107: curl-8.15.0-vtls_scache-free-srp-username.patch
-Patch108: curl-8.15.0-test-servers-no-port-reuse.patch
+# Fedora-specific
+Patch0001: 0001-prevent-multilib-conflicts-on-the-curl-config-script.patch
+Patch0002: 0002-test616-disable-valgrind.patch
+Patch0003: 0003-curl-tool_read_cb-fix-of-segfault.patch
+Patch0004: 0004-ldap-call-ldap_init-before-setting-the-options.patch
+Patch0005: 0005-CVE-2026-1965.patch
+Patch0006: 0006-CVE-2026-3783.patch
+Patch0007: 0007-CVE-2026-3784.patch
+Patch0008: 0008-CVE-2026-3805.patch
+Patch0009: 0009-cookie-don-t-treat-the-leading-slash-as-trailing.patch
+Patch0010: 0010-setopt-clear-proxy-auth-properties-when-switching.patch
+Patch0011: 0011-digest-flush-state-on-origin-or-credential-change.patch
+Patch0012: 0012-netrc-scanner-refactor.patch
+Patch0013: 0013-libssh-map-SSH_KNOWN_HOSTS_OTHER-to-CURLKHMATCH_MISM.patch
+Patch0014: 0014-cookie-trim-trailing-dots-when-checking-PSL.patch
+Patch0015: 0015-config2setopts-use-default-protocol-properly.patch
+Patch0016: 0016-url-fix-connection-reuse-for-starttls-protocols.patch
+Patch0017: 0017-gsasl-fix-potential-double-free.patch
+Patch0018: 0018-url-detect-proxy-changes-read-from-environment.patch
+Patch0019: 0019-ngtcp2-fail-handshake-directly.patch
+Patch0020: 0020-multi-handle-pause-in-multi-socket-callback.patch
+Patch0021: 0021-http2-remove-stream-dependency-tracking.patch
+Patch0022: 0022-setopt-clear-proxy-auth-properly-on-NULL.patch
+Patch0023: 0023-url-add-SASL-service-name-to-connection-reuse-matchi.patch
+Patch0024: 0024-cookie-improve-TAB-handling.patch
+Patch0025: 0025-openssl-avoid-conn-reuse-if-provider-is-used.patch
+Patch0026: 0026-tests-mark-test-1501-as-flaky.patch
+Patch0027: 0027-tls-fix-incomplete-mTLS-config-in-conn-reuse-and-ses.patch
+Patch0028: 0028-openldap-handle-Curl_sasl_continue-returns-better.patch
+Patch0029: 0029-openssl-no-server-cert-is-only-okay-if-also-not-pinn.patch
+Patch0030: 0030-unit3214-fix-to-pass-on-systems-with-128-bit-pointer.patch
+Patch0031: 0031-ci-setup-packit.patch
+Patch0032: 0032-multi-adjust-the-cleanup-order-in-multi_done.patch
+Patch33: curl-8.15.0-vtls_scache-free-srp-username.patch
+Patch34: curl-8.15.0-test-servers-no-port-reuse.patch
 
 Provides: curl-full = %{version}-%{release}
 # do not fail when trying to install curl-minimal after drop
@@ -506,11 +450,11 @@ rm -f ${RPM_BUILD_ROOT}%{_mandir}/man1/wcurl.1*
 %{_libdir}/libcurl.so.4.[0-9].[0-9].minimal
 
 %changelog
-* Tue Nov 10 2026 Muhammad Falak R Wani <falakreyaz@gmail.com> - 8.15.0-18
-- Bump Fedora pin to 8.15.0-12 to address CVE-2026-13608, CVE-2026-80229,
-  CVE-2026-80230, CVE-2026-80255 and CVE-2026-8932
-- Free TLS-SRP username dropped by the CVE-2026-8932 backport
-- Backport upstream fix restricting HTTP/2 and HTTP/3 test server port reuse
+* Tue Dec 01 2026 Jan Macku <jamacku@redhat.com> - 8.15.0-13
+- ci: enable upstream ci on src-git
+- ci: setup packit
+- ci: setup source-git automation
+- multi: adjust the cleanup order in multi_done (CVE-2026-92392)
 
 * Tue Oct 13 2026 Jan Macku <jamacku@redhat.com> - 8.15.0-12
 - fix incomplete mTLS config matching in conn reuse (CVE-2026-8932)

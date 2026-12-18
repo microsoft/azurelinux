@@ -1,7 +1,7 @@
-From 75de5728d2003609bc75894c4ce70993ee3d2933 Mon Sep 17 00:00:00 2001
+From 63bec8d8801c5203db278f5f1ac6bc9c9423c5df Mon Sep 17 00:00:00 2001
 From: Daniel Stenberg <daniel@haxx.se>
 Date: Mon, 29 Jun 2026 10:44:47 +0200
-Subject: [PATCH 2/3] openldap: handle Curl_sasl_continue() returns better
+Subject: [PATCH] openldap: handle Curl_sasl_continue() returns better
 
 Similar to how it gets treated already in other protocol handlers.
 
@@ -41,6 +41,3 @@ index e4714b5580..fb341045c0 100644
    }
  
    if(li->servercred)
--- 
-2.56.0
-

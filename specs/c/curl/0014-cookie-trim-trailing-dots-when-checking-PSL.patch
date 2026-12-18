@@ -1,7 +1,7 @@
-From 89f2e2a79823f41f993911a6129704aa8d59d0b1 Mon Sep 17 00:00:00 2001
+From 5171cf3847d23ef5dd07f03c96c0a0583727d31c Mon Sep 17 00:00:00 2001
 From: Daniel Stenberg <daniel@haxx.se>
 Date: Mon, 3 Aug 2026 13:00:16 +0200
-Subject: [PATCH 5/5] cookie: trim trailing dots when checking PSL
+Subject: [PATCH] cookie: trim trailing dots when checking PSL
 
 Verified with test 1629
 
@@ -9,9 +9,9 @@ Closes #21636
 
 (cherry picked from commit 51beed175dbfc37da3113f6acce60c630c070ce8)
 ---
- lib/cookie.c           | 13 +++++++++--
+ lib/cookie.c           | 13 +++++++--
  tests/data/Makefile.am |  1 +
- tests/data/test1629    | 61 +++++++++++++++++++++++++++++++++++++++++++++++++++
+ tests/data/test1629    | 61 ++++++++++++++++++++++++++++++++++++++++++
  3 files changed, 73 insertions(+), 2 deletions(-)
  create mode 100644 tests/data/test1629
 
@@ -57,7 +57,7 @@ index 49684fb735..b789c9f009 100644
  \
 diff --git a/tests/data/test1629 b/tests/data/test1629
 new file mode 100644
-index 0000000000..6ee479ba31
+index 0000000000..bfbd16aa29
 --- /dev/null
 +++ b/tests/data/test1629
 @@ -0,0 +1,61 @@
@@ -122,6 +122,3 @@ index 0000000000..6ee479ba31
 +</protocol>
 +</verify>
 +</testcase>
--- 
-2.55.0
-
