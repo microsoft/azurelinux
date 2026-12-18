@@ -12,14 +12,10 @@ diff --git a/builtins/src/main/java/org/jline/builtins/Nano.java b/builtins/src/
 index 491d0bc3..be5748c1 100644
 --- a/builtins/src/main/java/org/jline/builtins/Nano.java
 +++ b/builtins/src/main/java/org/jline/builtins/Nano.java
-@@ -51,7 +51,6 @@ import org.jline.terminal.impl.MouseSupport;
- import org.jline.utils.*;
- import org.jline.utils.InfoCmp.Capability;
+@@ -55,3 +55,2 @@ public class Nano implements Editor {
  import org.jline.utils.Status;
 -import org.mozilla.universalchardet.UniversalDetector;
  
- import static org.jline.builtins.SyntaxHighlighter.*;
- import static org.jline.keymap.KeyMap.KEYMAP_LENGTH;
 @@ -380,17 +379,6 @@ public class Nano implements Editor {
              }
              byte[] bytes = bos.toByteArray();

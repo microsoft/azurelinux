@@ -1,0 +1,32 @@
+# Fedora 43 packages jline 3.30.4. Remove this overlay once Fedora packages
+# 3.30.15 or newer.
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Upgrade jline to 3.30.15 for regex DoS and file-permission fixes"
+type = "spec-update-tag"
+tag = "Version"
+value = "3.30.15"
+
+[[overlays]]
+description = "Narrow the universalchardet patch import hunk to survive new regex imports"
+type = "file-search-replace"
+file = "0002-Remove-optional-dependency-on-universalchardet.patch"
+regex = '(?m)^@@ -51,7 \+51,6 @@[^\r\n]*\r?\n(?:[ +-][^\r\n]*\r?\n){7}'
+replacement = "@@ -55,3 +55,2 @@ public class Nano implements Editor {\n import org.jline.utils.Status;\n-import org.mozilla.universalchardet.UniversalDetector;\n \n"
+
+[[overlays]]
+description = "Check POSIX history permissions without querying unavailable mock mount metadata"
+type = "spec-append-lines"
+section = "%prep"
+lines = [
+  "sed -i '/FileStore store = Files.getFileStore(dir);/d; s/store.supportsFileAttributeView(PosixFileAttributeView.class)/Files.getFileAttributeView(dir, PosixFileAttributeView.class) != null/' reader/src/test/java/org/jline/reader/impl/history/HistoryPersistenceTest.java",
+]
+
+[[overlays]]
+description = "Remove the obsolete jline 3.30.4 source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(jline-3\.30\.4\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'
