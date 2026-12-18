@@ -109,6 +109,11 @@ their own lines (no inline-table one-line limit) and means a change never has to
 reshuffled when it grows a second overlay. One top-level `[metadata]` table applies to
 every `[[overlays]]` entry in the file.
 
+Reuse the component's existing overlay discovery patterns. If defaults already
+cover `overlays/*.overlay.toml`, add the file there without adding a redundant
+`overlay-files` declaration to the component TOML. Check the effective patterns,
+not just whether the directory exists (see the `azldev-overlays` skill).
+
 Multi-overlay change (one logical change, several overlays):
 
 ```toml

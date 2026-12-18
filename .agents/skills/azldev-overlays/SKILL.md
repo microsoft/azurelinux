@@ -18,7 +18,19 @@ entries, or per-file overlay documents referenced by the component's `overlay-fi
 glob. They apply **in order** and are **non-atomic**: if one fails part-way, the
 overlays before it stay applied.
 
-1. Add or edit the overlay in the component config.
+Before adding a component-level `overlay-files` setting, inspect the component and
+its applicable project, distro, and component-group `default-component-config`.
+If it already inherits `overlay-files = ["overlays/*.overlay.toml"]`, add new
+matching files under the component's `overlays/` directory without changing its
+`.comp.toml`. An existing directory alone does not enable discovery; a matching
+pattern must be configured or inherited. Relative inherited patterns resolve from
+the concrete component config's directory, or the matched spec's directory for
+spec-discovered components. An explicit list replaces inherited patterns rather
+than extending them; `overlay-files = []` disables them. Set a component-level
+list only when no applicable pattern exists or a different list is needed.
+
+1. Add or edit the overlay file (preferred for new work), or an inline overlay in
+   the component config.
 2. Re-render and inspect the result:
 
    ```sh
@@ -144,6 +156,68 @@ the config loads, so a missing field fails fast rather than at apply time.
 - To add a real `.patch` file (rather than an inline edit), use `patch-add`; it copies
   the `source` into the component sources and registers a `PatchN` tag or `%patchlist`
   entry.
+
+## Patch overlays: registration is not application
+
+**Inspect first, choose a minimal solution second, validate third.** After registering
+the patch, use `rpmspec --parse <rendered-spec>` in the target build environment, with
+the build's RPM version, distro macros, architecture, macro definitions, and build
+conditions. Make the referenced sources and patches available at the configured paths.
+Inspect the expanded `%prep` commands and patch references, not just literal `%patch`
+or `%autopatch` lines: macros can expand into shell commands, and helpers, loops, or
+runtime conditions may require further inspection.
+
+If application is missing or incorrect, make the smallest suitable overlay change.
+The patterns below are examples and pitfalls, not an exhaustive list of permitted
+solutions; choose another approach when the inspected workflow requires it.
+
+If parsing fails because dependencies, macros, or referenced files are missing, report
+the limitation; do not conclude that application is absent. Successful parsing does not
+execute preparation or prove that a patch applies successfully or exactly once.
+Re-parse after editing and validate source preparation in the target environment when
+feasible, reporting any remaining uncertainty.
+
+- **Registration is not application.** `patch-add` registers the patch; it does not
+  edit application commands.
+- **Check the expanded workflow.** Verify patch selection, application count, options,
+  backend, directory, ordering, and conditional scope before adding commands. Account
+  for automatic application, explicit commands, ranges, positional lists, and helpers
+  such as `%forgeautosetup`, `%goprep`, or declarative `BuildSystem:` preparation.
+- **Prefer `%patch -P N` for new explicit commands**, where supported by the target
+  RPM. Use the actual assigned number and the patch's required options; do not assume
+  `-p1` or infer the number from the filename. The structural editor logs assigned
+  `PatchN` numbers, but not for `%patchlist` or the legacy editor. Unnumbered,
+  conditional, and generated declarations require additional inspection.
+- **Mixed strip levels:** Leave existing patch application commands and strip levels
+  unchanged unless a change is necessary. If you split automatic patch application
+  by adding `-N` to `%autosetup`, preserve its other options. Explicitly pass the
+  original strip level to the newly introduced `%autopatch` command for existing
+  patches: a strip level on `%autosetup -N` is not inherited by a later `%autopatch`.
+  Use the new patch's required strip level. For example,
+  existing patches through Patch10 require `-p2`, while Patch11 requires `-p1`:
+
+  ```spec
+  # Before
+  %autosetup -p2
+
+  # After
+  %autosetup -N -p2
+  %autopatch -p2 -M 10
+  %autopatch -p1 11
+  ```
+
+  Verify the assigned numbers and revisit these selections when adding patches:
+  this example excludes Patch12 and higher.
+- **Place commands deliberately.** Respect extraction order, directory changes,
+  conditionals, and multiple source trees. Use `spec-append-lines` only when the end
+  of `%prep` is correct; otherwise use a narrowly anchored `spec-search-replace`.
+- **Do not broaden patch selection as a shortcut.** Converting `%setup` to `%autosetup`
+  or appending unbounded `%autopatch` can apply previously excluded patches. For a
+  required fixed number, use `file-add` plus `spec-insert-tag`, checking collisions
+  and ranges.
+- **`patch-remove` leaves application commands unchanged.** Clean up individual
+  `%patch` commands, positional `%autopatch` lists, and custom references. Adjust
+  `-m`/`-M` bounds only if needed, not automatically.
 
 ## Document intent with `metadata`
 
