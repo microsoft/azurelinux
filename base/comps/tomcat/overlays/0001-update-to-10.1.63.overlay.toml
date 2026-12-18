@@ -1,0 +1,33 @@
+# Fedora f43 packages Tomcat 10.1.62. Remove this overlay once Fedora packages 10.1.63 or newer.
+
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update Tomcat to upstream 10.1.63 for security and HTTP/2 fixes"
+type = "spec-update-tag"
+tag = "Version"
+value = "10.1.63"
+
+[[overlays]]
+description = "Keep the Fedora micro_version macro consistent with Tomcat 10.1.63"
+type = "spec-search-replace"
+regex = '^%global micro_version 62$'
+replacement = '%global micro_version 63'
+
+[[overlays]]
+description = "Record the Tomcat 10.1.63 security upgrade in Fedora's static changelog"
+type = "spec-prepend-lines"
+section = "%changelog"
+lines = [
+  "* Fri Dec 18 2026 AllSpark <allspark@microsoft.com> - 1:10.1.63-1",
+  "- Upgrade to 10.1.63 to fix HTTP/2, WebDAV, AJP, and cluster security vulnerabilities",
+  "",
+]
+
+[[overlays]]
+description = "Remove the obsolete Tomcat 10.1.62 source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(apache-tomcat-10\.1\.62-src\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'
