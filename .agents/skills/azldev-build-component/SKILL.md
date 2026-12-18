@@ -71,6 +71,42 @@ For lockless components, `comp render` uses uncommitted inputs as-is and never
 commits; the render baseline and the history used by builds come from committed
 files only, so commit rendered output before building. See the `azldev-refresh-upstream-commit` skill.
 
+For components with TMT tests, `azldev component test <name> --image-path <qcow2>
+--rpm <candidate.rpm> --plan /plans/smoke -O json` retains
+logs and available native JUnit reports. JSON rows give the test, TMT exit code,
+artifact directory, and relative JUnit paths. Keep the command's nonzero exit
+status; early failures may have logs but no JUnit. `--work-dir` is host-only; when
+omitted, retained artifacts use `<project-work-dir>/tmt`, falling back to the
+current directory if the project has no work directory. Artifacts persist until
+removed.
+Virtual and connect runs use automatic short, private `/var/tmp/azldev-tmt-*`
+host scratch roots, then always copy native artifacts back on success or failure.
+`--keep-run-dir` preserves only that host scratch for debugging; it does not
+replace the retained copy or affect local provisioning.
+Virtual tests preserve a plan's non-root SSH user, defaulting to `azureuser` when
+the plan omits it or selects root. Override with `--user <non-root-user>`; the
+account needs passwordless sudo after provisioning. Cloud-init can create it.
+Do not enable root SSH.
+For an existing disposable SSH guest, use `--provision connect --guest <host>
+--port 22 --user <user> --key <private-key>` instead of `--image-path`.
+Guest, user, and key are required; port defaults to 22. Relative key paths use
+the project directory. Use a non-root user with passwordless sudo; tests modify
+the guest. `--rpm` is optional only for connect. The plan's preparation and
+the same JSON/JUnit reporting still run. Caller `TMT_PLUGINS` and `TMT_SSH_*`
+settings are inherited; enforce verified host keys with
+`TMT_SSH_STRICT_HOST_KEY_CHECKING=yes` and
+`TMT_SSH_USER_KNOWN_HOSTS_FILE=/absolute/path/to/known_hosts`.
+For a rendered component fmf tree, pass
+`--source-dir specs/a/azurelinux-repos` (for the Azure Linux 4.0
+`azurelinux-repos` example). For Fedora dist-git, first run
+`azldev comp prepare-sources -p which -o DIR`, then test `which` with
+`--source-dir DIR`.
+`--source-dir` bypasses only azldev's catalog clone; a plan's own `discover`
+URLs still apply.
+Do not use
+`--provision local` on a development host: it installs packages and executes
+tests on that machine; use a disposable Azure Linux 4 test container instead.
+
 For locked components, finalize with `azldev comp update -p <name>` before opening a PR (see the
 `azldev-update-component` skill).
 

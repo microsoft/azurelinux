@@ -33,6 +33,12 @@ Add sub-tables only for what you change. The fields you will reach for most:
 | `release.calculation` | how the `Release` tag is managed |
 | `render.skip-file-filter` | locked-rendering edge-case escape hatch |
 
+Do not repeat `overlay-files = ["overlays/*.overlay.toml"]` in a component that
+already inherits that pattern from `default-component-config`. Add matching files
+to its `overlays/` directory instead. Check the applicable defaults first: the
+directory alone does not enable discovery, and an explicit component list replaces
+inherited patterns (see the `azldev-overlays` skill).
+
 ## Test mapping
 
 Component test metadata allows at most one TMT mapping per package, either
