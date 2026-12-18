@@ -45,6 +45,7 @@ Patch7:         CVE-2026-78669.patch
 Patch8:         CVE-2026-97032.patch
 Patch9:         CVE-2026-97044.patch
 Patch10:        CVE-2026-97047.patch
+Patch11:        CVE-2026-126533.patch
 BuildRequires:  golang >= 1.26
 
 %description
@@ -84,7 +85,7 @@ make test
 
 %changelog
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.12.0-13
-- Patch for CVE-2026-97047, CVE-2026-97044
+- Patch for CVE-2026-97047, CVE-2026-97044, CVE-2026-126533
 
 * Tue Oct 13 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.12.0-12
 - Patch for CVE-2026-97032, CVE-2026-78669, CVE-2026-78663, CVE-2026-78660, CVE-2026-78659
