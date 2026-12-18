@@ -1,3 +1,27 @@
 # Pin to Fedora f43 runc-1.5.3 for CVE-2026-119101: https://src.fedoraproject.org/rpms/runc/c/91f6075d19f4a737fdab58d7c720bba7b2bac2b7
+# overlays/0004-update-to-1.5.4.overlay.toml moves this f43 spec to upstream 1.5.4.
 [components.runc]
 spec = { type = "upstream", upstream-commit = "91f6075d19f4a737fdab58d7c720bba7b2bac2b7" }
+
+# Sources for the 1.5.4 update overlay; drop them together with it once Fedora ships 1.5.4 or newer.
+# The GitHub tag archive (the spec's %{gosource}) gave the same SHA512 from github.com/archive and
+# codeload.github.com, and its tree is identical to the signed release tarball runc-1.5.4.tar.xz
+# (Good signature from Kir Kolyshkin, key C2428CD75720FACDCF76B6EA17DE5ECB75A1100E from runc.keyring).
+[[components.runc.source-files]]
+filename = "runc-1.5.4.tar.gz"
+hash = "9799ec33e892b6647b2dba0343279cff18fbd385d7371d906fee00193faa2fa891a6242a2b20749a58acf60ae7ed0d174e18c22143e698be3be9fa22f424b040"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/opencontainers/runc/archive/v1.5.4/runc-1.5.4.tar.gz" }
+
+# Generated: the vendor archive (Source1). Fedora's runc-1.5.3-vendor.tar.bz2 holds exactly the
+# tag's vendor/, go.mod and go.sum, so the script takes the same files from the 1.5.4 tag
+# archive. azldev cannot write .tar.bz2, so the overlay renames Source1 to .tar.gz.
+# The hash was reproduced by three comp prep-sources runs.
+[[components.runc.source-files]]
+filename = "runc-1.5.4-vendor.tar.gz"
+hash = "bba5c27ed4ab2c62190af898c244e5aad9cf461fd15a6c868d0b0e0468a7c3e24d40ee79d6212bfb2e773c9cbf1f2bab4f75f38f43a30b1de455b341ad491698"
+hash-type = "SHA512"
+origin.type = "custom"
+origin.script = "generate_vendor_tarball.sh"
+origin.mock-packages = ["tar", "gzip"]
+origin.inputs = ["runc-1.5.4.tar.gz"]
