@@ -68,12 +68,11 @@ Patch12:        CVE-2025-71490.patch
 Patch13:        CVE-2025-71491.patch
 Patch14:        CVE-2025-71492.patch
 Patch15:        CVE-2025-71493.patch
-Patch16:        CVE-2025-71494.patch
-Patch17:        CVE-2025-71495.patch
-Patch18:        CVE-2025-71496.patch
-Patch19:        CVE-2025-71498.patch
-Patch20:        CVE-2025-71499.patch
-Patch21:        CVE-2025-71500.patch
+Patch16:        CVE-2025-71495.patch
+Patch17:        CVE-2025-71496.patch
+Patch18:        CVE-2025-71498.patch
+Patch19:        CVE-2025-71499.patch
+Patch20:        CVE-2025-71500.patch
 BuildRequires:  autoconf
 BuildRequires:  automake
 BuildRequires:  bison
@@ -542,7 +541,7 @@ php --no-php-ini \
 
 %changelog
 * Fri Dec 18 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.42.4-14
-- Patch for CVE-2025-71500, CVE-2025-71499, CVE-2025-71498, CVE-2025-71496, CVE-2025-71495, CVE-2025-71494, CVE-2025-71493, CVE-2025-71492, CVE-2025-71491, CVE-2025-71490, CVE-2025-71489, CVE-2025-71488, CVE-2025-71486, CVE-2025-71485, CVE-2025-71484, CVE-2025-71483, CVE-2025-71482, CVE-2023-54428
+- Patch for CVE-2025-71500, CVE-2025-71499, CVE-2025-71498, CVE-2025-71496, CVE-2025-71495, CVE-2025-71493, CVE-2025-71492, CVE-2025-71491, CVE-2025-71490, CVE-2025-71489, CVE-2025-71488, CVE-2025-71486, CVE-2025-71485, CVE-2025-71484, CVE-2025-71483, CVE-2025-71482, CVE-2023-54428
 
 * Mon Aug 18 2025 Durga Jagadeesh Palli <v-dpalli@microsoft.com> - 2.42.4-13
 - add pdf support for the graphviz
