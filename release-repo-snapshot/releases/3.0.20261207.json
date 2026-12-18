@@ -1,0 +1,7 @@
+{
+  "repo_snapshot_timestamp": 1796880725,
+  "azurelinux_release": "3.0.20261207",
+  "package_versions": {
+    "dcgm": "4.7.0-2"
+  }
+}
