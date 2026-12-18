@@ -5,7 +5,7 @@
 Name:           perl-Storable
 Epoch:          1
 Version:        3.37
-Release: 524%{?dist}
+Release: 525%{?dist}
 Summary:        Persistence for Perl data structures
 # Storable.pm:  GPL+ or Artistic
 License:        GPL-1.0-or-later OR Artistic-1.0-Perl
@@ -15,6 +15,7 @@ Source0:        https://cpan.metacpan.org/authors/id/N/NW/NWCLARK/Storable-%{bas
 Patch0:         Storable-3.25-Upgrade-to-3.32.patch
 # Unbundled from perl 5.42.0
 Patch1:         Storable-3.32-Upgrade-to-3.37.patch
+Patch2: perl-Storable-3.37-CVE-2026-57433.patch
 BuildRequires:  coreutils
 BuildRequires:  gcc
 BuildRequires:  make
