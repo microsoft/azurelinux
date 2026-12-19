@@ -3,7 +3,7 @@
 
 Name:           hiredis
 Version:        1.2.0
-Release: 10%{?dist}
+Release: 11%{?dist}
 Summary:        Minimalistic C client library for Redis
 # Automatically converted from old format: BSD - review is highly recommended.
 License:        LicenseRef-Callaway-BSD
@@ -12,6 +12,7 @@ Source0:        https://github.com/redis/hiredis/archive/v%{version}/%{name}-%{v
 # Make test.sh use REDIS_SERVER everywhere
 # https://github.com/redis/hiredis/pull/1276
 Patch0:         hiredis-envvar.patch
+Patch1: CVE-2026-88382.patch
 BuildRequires:  gcc
 BuildRequires:  make
 BuildRequires:  openssl-devel
