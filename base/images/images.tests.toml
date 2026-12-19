@@ -331,7 +331,7 @@ required-capabilities = ["machine-bootable"]
 
 [tests.acl-image-smoke.ado-pipeline]
 ref    = "refs/heads/user/gmileka/acl-test"
-commit = "7a7009d90a43ff437ff14a2b68214bcf036907cd"
+commit = "adc01d67170e9e81a030f08cd560a7e7c8daa7e0"
 
 # ---- VM base test groups -------------------------------------------------
 
