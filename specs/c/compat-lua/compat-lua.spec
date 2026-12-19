@@ -3,7 +3,7 @@
 
 Name:           compat-lua
 Version:        5.1.5
-Release: 32%{?dist}
+Release: 33%{?dist}
 Summary:        Powerful light-weight programming language (compat version)
 License:        MIT
 URL:            http://www.lua.org/
@@ -12,6 +12,8 @@ Patch0:         lua-5.1.4-autotoolize.patch
 Patch1:         lua-5.1.4-lunatic.patch
 Patch2:         lua-5.1.4-idsize.patch
 Patch3:         lua-5.1.4-pc-compat.patch
+Patch4: CVE-2025-46817.patch
+Patch5: CVE-2025-46819.patch
 BuildRequires:  readline-devel ncurses-devel libtool
 BuildRequires: make
 Requires:       %{name}-libs%{?_isa} = %{version}-%{release}
@@ -54,6 +56,10 @@ chmod u+x autogen.sh config.guess config.sub configure depcomp install-sh missin
 # Avoid make doing auto-reconf itself, killing our rpath removal in the process
 autoreconf -i -f
 
+
+%patch -P4 -p1
+
+%patch -P5 -p1
 
 %build
 %configure --with-readline
