@@ -1,0 +1,8 @@
+[components.jline]
+
+# Remove this source together with the version overlay once Fedora ships 3.30.15 or newer.
+[[components.jline.source-files]]
+filename = "jline-3.30.15.tar.gz"
+hash = "6fbf4030d9557afe868cabb4071b929c5210a4a06d4b958d6777cf3a81a24f1d97ed7394370b522764eba04ce30e1a9276af4f4e838ea096f5c1215ff4a71650"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/jline/jline3/archive/refs/tags/jline-3.30.15.tar.gz" }
