@@ -155,7 +155,7 @@ Version: %{glibcversion}
 # - It allows using the Release number without the %%dist tag in the dependency
 #   generator to make the generated requires interchangeable between Rawhide
 #   and ELN (.elnYY < .fcXX).
-%global baserelease 18
+%global baserelease 19
 Release: %{baserelease}%{?dist}
 
 # Licenses:
@@ -344,6 +344,8 @@ Patch13: glibc-fedora-localedata-rh61908.patch
 Patch17: glibc-cs-path.patch
 Patch23: glibc-python3.patch
 Patch24: glibc-rh2432405.patch
+Patch25: CVE-2026-146838.patch
+Patch26: CVE-2026-136270.patch
 # https://bugs.winehq.org/show_bug.cgi?id=58523
 # revert 3d3572f59059e2b19b8541ea648a6172136ec42e to fix wine build
 # applied with PP powers as we really need to build wine to fix scriptlet problems
@@ -2392,6 +2394,9 @@ update_gconv_modules_cache ()
 %endif
 
 %changelog
+* Sat Dec 12 2026 Azure Linux Security Agent <azl-security-agent@microsoft.com> - 2.42-19
+- Backport upstream fixes for CVE-2026-146838 and CVE-2026-136270.
+
 * Tue Nov 03 2026 Dan Streetman <ddstreet@ieee.org> - 2.42-18
 - Use Azure Linux sysroot package names and paths.
 
