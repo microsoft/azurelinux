@@ -2,8 +2,8 @@
 # Do not edit manually; changes may be overwritten.
 
 Name:           libslirp
-Version:        4.9.1
-Release: 5%{?dist}
+Version: 4.9.7
+Release: 6%{?dist}
 Summary:        A general purpose TCP-IP emulator
 
 # check the SPDX tags in source files for details
@@ -16,6 +16,7 @@ BuildRequires:  meson
 BuildRequires:  gcc
 BuildRequires:  glib2-devel
 
+Patch0: libslirp-tftp-blksize-fits-one-packet.patch
 %description
 A general purpose TCP-IP emulator used by virtual machine hypervisors
 to provide virtual networking services.
