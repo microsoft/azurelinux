@@ -9,7 +9,7 @@
 Summary: Utilities from the general purpose cryptography library with TLS implementation
 Name: openssl
 Version: 3.3.7
-Release: 9%{?dist}
+Release: 10%{?dist}
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 Source: https://github.com/openssl/openssl/releases/download/openssl-%{version}/openssl-%{version}.tar.gz
@@ -111,6 +111,10 @@ Patch136: CVE-2026-88822.patch
 Patch137: CVE-2026-88823.patch
 Patch138: CVE-2026-95692.patch
 Patch139: CVE-2026-107493.patch
+Patch140: CVE-2026-84785.patch
+Patch141: CVE-2026-84786.patch
+Patch142: CVE-2026-95690.patch
+Patch143: CVE-2026-120666.patch
 License: Apache-2.0
 URL: http://www.openssl.org/
 
@@ -406,6 +410,9 @@ install -m644 %{SOURCE9} \
 %ldconfig_scriptlets libs
 
 %changelog
+* Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.3.7-10
+- Patch for CVE-2026-84786, CVE-2026-84785, CVE-2026-95690, CVE-2026-120666
+
 * Mon Nov 23 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.3.7-9
 - Patch for CVE-2026-107493
 
