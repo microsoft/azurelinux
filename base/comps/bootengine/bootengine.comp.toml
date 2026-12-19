@@ -1,0 +1,23 @@
+# Flatcar bootengine provides the dracut modules used by Azure Container Linux
+# during Ignition and immutable-root setup. Azure Linux 4.0 does not otherwise
+# provide this package.
+[components.bootengine]
+spec = { type = "local", path = "bootengine.spec" }
+
+[[components.bootengine.source-files]]
+filename = "bootengine-0.0.38.tar.gz"
+hash = "24e9aa5b503771b155b9b112df2bc210a5c172da91b5c18436a64b80e796e03d"
+hash-type = "SHA256"
+origin = { type = "download", uri = "https://github.com/flatcar/bootengine/archive/daf43bf9c1ca45bf1a43566c3a6f96ec0cb44a36.tar.gz" }
+
+[[components.bootengine.source-files]]
+filename = "0001-modify-tests.patch"
+hash = "024140a505c41c0b3007abd51b0ee292f67a5499d5cbeab3fff7be7a99f9f565191d11fe57503b83af55e09c676ae25954d2241bb9cdb8182568ff85632a2911"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://raw.githubusercontent.com/microsoft/azurelinux/42b1364d2d543b08375a721f65a0c30e43e3eaf2/SPECS/bootengine/0001-modify-tests.patch" }
+
+[[components.bootengine.source-files]]
+filename = "0002-delete-UKI-firstboot-addon-after-Ignition.patch"
+hash = "626280b8322d3d03d34379dd11366c25581b2533d8360e34361c62d133e9714c305a640ae52a3dad4bf1b740d03de770b7b71571e72a6ece3e12e0a92589e6d5"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://raw.githubusercontent.com/microsoft/azurelinux/42b1364d2d543b08375a721f65a0c30e43e3eaf2/SPECS/bootengine/0002-delete-UKI-firstboot-addon-after-Ignition.patch" }
