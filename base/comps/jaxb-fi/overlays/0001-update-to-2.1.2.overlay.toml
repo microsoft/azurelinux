@@ -1,0 +1,16 @@
+# Fedora 43 packages jaxb-fi 2.1.1. Remove this overlay once Fedora packages 2.1.2 or newer.
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update to upstream 2.1.2 to fix CVE-2026-148633"
+type = "spec-update-tag"
+tag = "Version"
+value = "2.1.2"
+
+[[overlays]]
+description = "Remove the obsolete jaxb-fi-2.1.1.tar.gz source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(jaxb-fi-2\.1\.1\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'
