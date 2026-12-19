@@ -5,8 +5,8 @@
 # check. For each configured deployment, it calls Control Tower 'prcheck'
 # (which uploads the changed components' missing lookaside sources). PROD then
 # submits a *scratch* Control Tower build of those components and WAITS for it
-# to finish; DEVCS and STAGING skip package builds. PROD API failures fail the
-# check, while DEVCS and STAGING prcheck failures are non-blocking. Deployment
+# to finish; DEVCS and STAGING skip package builds. PROD failures fail the
+# check, while DEVCS and STAGING job failures are non-blocking. Deployment
 # jobs run independently in parallel. Package builds run in Control Tower's own
 # sandbox; checkout-controlled pipeline helpers still run on CI agents under
 # the deployment-specific service connections.
