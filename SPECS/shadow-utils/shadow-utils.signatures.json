@@ -12,6 +12,6 @@
     "system-password": "644e12cde448e732edde812abef10f4e16ef0f8d41c0cdf60e3ad30adf37cdeb",
     "system-session": "48bec4f01054f6821e8da1e9aa884220325ea6816751a9a9229088a52e04fba9",
     "useradd-default": "b239b5620f0c23ef901ea19172e60e38322abbe366e04c94d03ca08f5b936125",
-    "shadow-4.14.9.tar.xz": "a1399dd85ad1eec690949d17cac9e07cd67e39a7691858a8c39eb81366378c76"
+    "shadow-4.14.9.tar.gz": "a1399dd85ad1eec690949d17cac9e07cd67e39a7691858a8c39eb81366378c76"
   }
 }
