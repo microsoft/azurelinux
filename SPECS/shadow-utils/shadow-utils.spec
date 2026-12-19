@@ -1,7 +1,7 @@
 Summary:        Programs for handling passwords in a secure way
 Name:           shadow-utils
 Version:        4.14.3
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        BSD
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -20,6 +20,7 @@ Source10:       system-password
 Source11:       system-session
 Source12:       useradd-default
 Source13:       login-defs
+Patch0:         CVE-2026-135901.patch
 BuildRequires:  autoconf
 BuildRequires:  audit-devel
 BuildRequires:  automake
@@ -66,7 +67,7 @@ Requires:       %{name}-subid = %{version}-%{release}
 Libraries and headers for libsubid
 
 %prep
-%setup -q -n shadow-%{version}
+%autosetup -p1 -n shadow-%{version}
 
 autoreconf -fiv
 
@@ -181,6 +182,9 @@ rm -rf %{buildroot}/*
 %{_libdir}/libsubid.so
 
 %changelog
+* Sat Dec 05 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 4.14.3-3
+- Patch for CVE-2026-135901
+
 * Mon Jun 10 2024 Tobias Brick <tobiasb@microsoft.com> - 4.14.3-2
 - Enable user groups for useradd
 
