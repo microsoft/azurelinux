@@ -7,7 +7,7 @@ Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 Group:          Applications/System
 URL:            https://github.com/shadow-maint/shadow/
-Source0:        https://github.com/shadow-maint/shadow/archive/refs/tags/%{version}.tar.gz#/shadow-%{version}.tar.gz
+Source0:        https://github.com/shadow-maint/shadow/releases/download/%{version}/shadow-%{version}.tar.xz
 Source1:        chage
 Source2:        chpasswd
 Source3:        login
@@ -183,7 +183,6 @@ rm -rf %{buildroot}/*
 %changelog
 * Sat Dec 19 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 4.14.9-1
 - Auto-upgrade to 4.14.9 - for CVE-2026-150246
-- Use the upstream tag archive as Source0, 4.14.9 has no release tarball
 - Fix the groups.1 man page removal for automake's multi-entry man_MANS lines
 
 * Mon Jun 10 2024 Tobias Brick <tobiasb@microsoft.com> - 4.14.3-2
