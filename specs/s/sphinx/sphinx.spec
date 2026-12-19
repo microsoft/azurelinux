@@ -23,7 +23,7 @@
 
 Name:		sphinx
 Version:	2.2.11
-Release: 37%{?dist}
+Release: 38%{?dist}
 Summary:	Free open-source SQL full-text search engine
 # Automatically converted from old format: GPLv2+ - review is highly recommended.
 License:	GPL-2.0-or-later
@@ -35,6 +35,7 @@ Patch0:		%{name}-2.0.3-fix_static.patch
 Patch1:		listen_local.patch
 Patch2:		sphinx-configure-c99.patch
 Patch3:		sphinx-c99.patch
+Patch4: CVE-2020-29050.patch
 
 BuildRequires: make
 BuildRequires:  gcc gcc-c++
@@ -142,6 +143,8 @@ cat >sphinx.sysusers.conf <<EOF
 g sphinx -
 u sphinx - 'Sphinx Search' %{sphinx_home} /bin/bash
 EOF
+
+%patch -P4 -p1
 
 %build
 %if %{__isa_bits} == 64
