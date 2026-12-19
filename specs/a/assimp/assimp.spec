@@ -5,7 +5,7 @@
 
 Name:           assimp
 Version:        6.0.6
-Release: 6%{?dist}
+Release: 7%{?dist}
 Summary:        Library to import various 3D model formats into applications
 
 # Assimp is BSD
@@ -38,6 +38,11 @@ Patch3:         %{name}-docs.patch
 Patch4:         %{name}-tests.patch
 # https://github.com/assimp/assimp/pull/6885
 Patch5:        CVE-2026-19967.patch
+Patch6: CVE-2026-138382.patch
+Patch7: CVE-2026-136170.patch
+Patch8: CVE-2026-134861.patch
+Patch9: CVE-2026-134859.patch
+Patch10: CVE-2026-136172.patch
 
 
 BuildRequires:  boost-devel
