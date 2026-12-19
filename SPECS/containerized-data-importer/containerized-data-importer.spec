@@ -18,7 +18,7 @@
 Summary:        Container native virtualization
 Name:           containerized-data-importer
 Version:        1.62.0
-Release:        14%{?dist}
+Release:        15%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -46,6 +46,7 @@ Patch16:        CVE-2026-116587.patch
 Patch17:        CVE-2026-133879.patch
 Patch18:        CVE-2026-97044.patch
 Patch19:        CVE-2026-97047.patch
+Patch20:        CVE-2026-126533.patch
 BuildRequires:  golang
 BuildRequires:  golang-packaging
 BuildRequires:  libnbd-devel
@@ -242,6 +243,9 @@ install -m 0644 _out/manifests/release/cdi-cr.yaml %{buildroot}%{_datadir}/cdi/m
 %{_datadir}/cdi/manifests
 
 %changelog
+* Fri Dec 18 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.62.0-15
+- Patch for CVE-2026-126533
+
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.62.0-14
 - Patch for CVE-2026-97047, CVE-2026-97044
 
