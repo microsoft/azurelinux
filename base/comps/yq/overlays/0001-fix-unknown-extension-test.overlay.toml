@@ -1,0 +1,12 @@
+# yq 4.53.4 changed FormatStringFromFilename to default to yaml for unknown
+# extensions (#2785) but left the old expectation in test/format_test.go, so
+# %check fails. Drop this overlay once the pinned version is 4.54.1 or newer.
+[metadata]
+category = "upstream-backport"
+upstream-status = "upstreamed"
+commits = [{ url = "https://github.com/mikefarah/yq/commit/8b5af0694bb82b41d4ae180fac9972029066f90a" }]
+
+[[overlays]]
+description = "Backport yq 8b5af0694b to fix the TestFormatStringFromFilename expectation"
+type = "patch-add"
+source = "../yq-4.53.4-test-unknown-extension-yaml.patch"
