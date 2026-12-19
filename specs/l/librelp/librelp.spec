@@ -4,11 +4,12 @@
 Summary: The Reliable Event Logging Protocol library
 Name: librelp
 Version: 1.12.0
-Release: 5%{?dist}
+Release: 6%{?dist}
 License: GPL-3.0-or-later
 URL: http://www.rsyslog.com/
 Source0: http://download.rsyslog.com/%{name}/%{name}-%{version}.tar.gz
 
+Patch0: CVE-2026-146709.patch
 %description
 Librelp is an easy to use library for the RELP protocol. RELP (stands
 for Reliable Event Logging Protocol) is a general-purpose, extensible
