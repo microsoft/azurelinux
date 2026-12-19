@@ -16,8 +16,8 @@
 %global regenerate_xs 0
 
 Name:           mod_perl
-Version: 2.0.14
-Release: 15%{?dist}
+Version:        2.0.14
+Release: 6%{?dist}
 Summary:        An embedded Perl interpreter for the Apache HTTP Server
 # other files:                  ASL 2.0
 ## Not in binary packages
@@ -45,7 +45,7 @@ BuildRequires:  coreutils
 BuildRequires:  findutils
 BuildRequires:  gcc
 BuildRequires:  gdbm-devel
-BuildRequires:  gnupg2
+BuildRequires:  openpgpverify
 BuildRequires:  httpd
 BuildRequires:  httpd-devel >= 2.4.0
 BuildRequires:  make
@@ -181,7 +181,7 @@ This mod_perl extension allows to reload Perl modules that changed on the disk.
 
 
 %prep
-%{gpgverify} --keyring='%{SOURCE2}' --signature='%{SOURCE1}' --data='%{SOURCE0}'
+%{openpgpverify} --keyring='%{SOURCE2}' --signature='%{SOURCE1}' --data='%{SOURCE0}'
 %autosetup -p 1
 
 # Remove docs/os. It's only win32 info with non-ASL-2.0 license. Bug #1199044.
@@ -300,14 +300,11 @@ fi
 %dir %{perl_vendorarch}/Apache/
 %{perl_vendorarch}/Apache/SizeLimit*
 %{perl_vendorarch}/Apache2/
-%exclude %{perl_vendorarch}/Apache2/Reload.pm
 %{perl_vendorarch}/Bundle/
 %{perl_vendorarch}/APR/
 %{perl_vendorarch}/ModPerl/
 %{perl_vendorarch}/*.pm
 %{_mandir}/man3/*.3*
-%exclude %{_mandir}/man3/Apache::Reload.3pm*
-%exclude %{_mandir}/man3/Apache2::Reload.3pm*
 
 %files devel -f devel.files
 %{_includedir}/httpd/*
@@ -325,6 +322,21 @@ fi
 %endif
 
 %changelog
+* Fri Nov 27 2026 Andrew Bauer <zonexpertconsulting@outlook.com> - 2.0.14-1
+- 2.0.14 Release RHBZ#2581361
+
+* Sat Oct 31 2026 Jakub Jelen <jjelen@redhat.com> - 2.0.13-15
+- Verify upstream source signatures with openpgpverify
+
+* Wed Jul 22 2026 Jitka Plesnikova <jplesnik@redhat.com> - 2.0.13-14
+- Perl 5.44 rebuild
+
+* Thu Jul 16 2026 Fedora Release Engineering <releng@fedoraproject.org> - 2.0.13-13
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_45_Mass_Rebuild
+
+* Fri Jan 16 2026 Fedora Release Engineering <releng@fedoraproject.org> - 2.0.13-12
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_44_Mass_Rebuild
+
 * Thu Jul 24 2025 Fedora Release Engineering <releng@fedoraproject.org> - 2.0.13-11
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_43_Mass_Rebuild
 
