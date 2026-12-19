@@ -16,7 +16,7 @@
 
 Name:           python-dns
 Version:        2.8.0
-Release: 5%{?dist}
+Release: 6%{?dist}
 Summary:        DNS toolkit for Python
 
 # The entire package is licensed with both licenses, see LICENSE file
@@ -42,6 +42,8 @@ class, and return an answer set. The low level classes allow direct
 manipulation of DNS zones, messages, names, and records.
 }
 
+Patch0: CVE-2026-114605.patch
+Patch1: CVE-2026-128089.patch
 %description %_description
 %package -n python3-dns
 Summary:        %{summary}
