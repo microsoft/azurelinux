@@ -51,7 +51,7 @@
 
 Name:           suitesparse
 Version:        7.11.0
-Release: 4%{?dist}
+Release: 5%{?dist}
 Summary:        A collection of sparse matrix libraries
 
 # See LICENSE.txt for a breakdown of all licenses:
@@ -113,6 +113,8 @@ Obsoletes:      umfpack <= 5.0.1
 Obsoletes:      ufsparse <= 2.1.1
 Provides:       ufsparse = %{version}-%{release}
 
+Patch0: CVE-2021-3520.patch
+Patch1: CVE-2022-45494.patch
 %description
 suitesparse is a collection of libraries for computations involving sparse
 matrices.  The package includes the following libraries:
@@ -273,6 +275,10 @@ cp -al SuiteSparse-%{version} SuiteSparse64_-%{version}
 
 # hardlink duplicate documentation files
 hardlink -cv Licenses/
+
+%patch -P0 -p1
+
+%patch -P1 -p1
 
 %build
 # FindSuiteSparse_config looks for "build"
