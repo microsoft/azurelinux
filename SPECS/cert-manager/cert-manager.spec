@@ -1,7 +1,7 @@
 Summary:        Automatically provision and manage TLS certificates in Kubernetes
 Name:           cert-manager
 Version:        1.12.15
-Release:        17%{?dist}
+Release:        18%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -46,6 +46,9 @@ Patch29:        CVE-2026-116591.patch
 Patch30:        CVE-2026-78661.patch
 Patch31:        CVE-2026-97045.patch
 Patch32:        CVE-2026-128085.patch
+Patch33:        CVE-2026-97047.patch
+Patch34:        CVE-2026-97044.patch
+Patch35:        CVE-2026-126533.patch
 
 BuildRequires:  golang >= 1.26
 Requires:       %{name}-acmesolver
@@ -137,6 +140,9 @@ install -D -m0755 bin/webhook %{buildroot}%{_bindir}/
 %{_bindir}/webhook
 
 %changelog
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.12.15-18
+- Patch for CVE-2026-97047, CVE-2026-97044, CVE-2026-126533
+
 * Wed Nov 25 2026 vijayender Putta <v-vijputta@microsoft.com> - 1.12.15-17
 - Fix CVE-2026-128085 and CVE-2026-128086 with OpenTelemetry v1.47.0
 - Upgrade the controller and webhook SDK, regenerate vendor-v4, and require Go 1.26
