@@ -154,9 +154,6 @@ chmod 000 %{_sysconfdir}/shadow
 %postun
 /sbin/ldconfig
 
-%clean
-rm -rf %{buildroot}/*
-
 %files -f shadow.lang
 %defattr(-,root,root)
 %license COPYING
@@ -184,6 +181,7 @@ rm -rf %{buildroot}/*
 * Sat Dec 19 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 4.14.9-1
 - Auto-upgrade to 4.14.9 - for CVE-2026-150246
 - Fix the groups.1 man page removal for automake's multi-entry man_MANS lines
+- Remove the obsolete %clean section
 
 * Mon Jun 10 2024 Tobias Brick <tobiasb@microsoft.com> - 4.14.3-2
 - Enable user groups for useradd
