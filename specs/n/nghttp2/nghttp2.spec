@@ -10,7 +10,7 @@
 Summary: Experimental HTTP/2 client, server and proxy
 Name: nghttp2
 Version: 1.66.0
-Release: 9%{?dist}
+Release: 10%{?dist}
 
 # Parts of ruby bindings are additionally under GPL-2.0-or-later, MIT and
 # HPND-Kevlin-Henney but they are NOT shipped.
@@ -23,6 +23,7 @@ Source2: tatsuhiro-t.pgp
 
 # fix HTTP Request/Response Smuggling and Response-Queue Poisoning via ambiguous HTTP/1.1 Upgrade requests (CVE-2026-58055)
 Patch001: 0001-nghttp2-1.66.0-CVE-2026-58055.patch
+Patch2: CVE-2026-27135.patch
 
 BuildRequires: CUnit-devel
 BuildRequires: c-ares-devel
