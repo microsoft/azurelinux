@@ -50,14 +50,15 @@ stages:
       - ${{ each deployment in parameters.deployments }}:
           - job: PRCheckCT_${{ deployment.key }}
             displayName: "PR Control Tower check (${{ deployment.key }})"
-            # Fail-loud: a failed submission, an immediate Control Tower
-            # rejection, or a build that fails (or never reaches a terminal
-            # state) turns the PR check red unless that deployment explicitly
-            # allows prcheck errors. Deployment jobs run independently in
-            # parallel, and any failed job fails the stage. The build runs in
-            # Control Tower's own sandbox -- NOT on this agent -- but this
-            # pipeline WAITS for it to finish. Size the timeout to cover the
-            # FULL build: it must exceed pollTimeoutSeconds (6h default).
+            continueOnError: ${{ deployment.value.continueOnError }}
+            # A failed job turns the PR check red unless that deployment is
+            # explicitly non-blocking. Job-level handling covers setup,
+            # checkout, dependency installation, and API/build failures;
+            # task-level settings are retained below where useful. Deployment
+            # jobs run independently in parallel. The build runs in Control
+            # Tower's own sandbox -- NOT on this agent -- but this pipeline
+            # WAITS for it to finish. Size the timeout to cover the FULL build:
+            # it must exceed pollTimeoutSeconds (6h default).
             timeoutInMinutes: ${{ parameters.timeoutInMinutes }}
             pool:
               type: ${{ parameters.poolType }}
