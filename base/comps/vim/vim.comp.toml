@@ -3,3 +3,15 @@
 # (default ON when fedora is set); flip it off via build.without.
 [components.vim]
 build.without = ["gpm"]
+
+# The Fedora 43 spec is at 9.2.1129; remove this source with the 9.2.1346 overlay.
+# The upstream tag archive replaces the FTP tarball and has a different root directory.
+[[components.vim.source-files]]
+filename = "vim-9.2.1346.tar.gz"
+hash = "ba67c3c8dd9ea461f969260a81993d4f6fcf3306a9946e35c493641c8ffefbca031e765ae2a3b2ff92edb1b388b2b25d3b90f67640a346e149bef0b1d96deec2"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/vim/vim/archive/refs/tags/v9.2.1346.tar.gz" }
+
+# Fedora's original Release: 6%{?dist}; restart at 1 for the new version.
+[components.vim.release]
+calculation = "manual"

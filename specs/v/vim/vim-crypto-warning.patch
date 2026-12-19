@@ -1,7 +1,7 @@
 diff -up vim91/src/config.h.in.fips-warning vim91/src/config.h.in
 --- vim91/src/config.h.in.fips-warning	2025-10-31 08:12:59.598267544 +0100
 +++ vim91/src/config.h.in	2025-10-31 08:14:45.661859595 +0100
-@@ -526,5 +526,14 @@
+@@ -526,8 +526,17 @@
  /* Define if _SC_SIGSTKSZ is available via sysconf() */
  #undef HAVE_SYSCONF_SIGSTKSZ
  
@@ -16,6 +16,10 @@ diff -up vim91/src/config.h.in.fips-warning vim91/src/config.h.in
 +
  /* Define if you want to load libgpm dynamically */
  #undef DYNAMIC_GPM
+-
++
+ /* Define if pixman library is available */
+ #undef HAVE_PIXMAN
 diff -up vim91/src/configure.ac.fips-warning vim91/src/configure.ac
 --- vim91/src/configure.ac.fips-warning	2025-10-31 08:12:59.596711911 +0100
 +++ vim91/src/configure.ac	2025-10-31 08:12:59.598566242 +0100

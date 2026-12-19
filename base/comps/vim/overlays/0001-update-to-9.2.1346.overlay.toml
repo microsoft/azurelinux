@@ -1,0 +1,66 @@
+# Fedora 43 ships Vim 9.2.1129. Remove this overlay once Fedora packages 9.2.1346 or newer.
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update Vim to upstream 9.2.1346"
+type = "spec-update-tag"
+tag = "Version"
+value = "9.2.1346"
+
+[[overlays]]
+description = "Keep the Fedora patchlevel macro consistent with Vim 9.2.1346"
+type = "spec-search-replace"
+regex = '^%define patchlevel 1129$'
+replacement = "%define patchlevel 1346"
+
+[[overlays]]
+description = "Restart the Fedora Release at 1 for Vim 9.2.1346"
+type = "spec-update-tag"
+tag = "Release"
+value = "1%{?dist}"
+
+[[overlays]]
+description = "Fetch the upstream 9.2.1346 tag archive in place of the unavailable FTP tarball"
+type = "spec-update-tag"
+tag = "Source0"
+value = "https://github.com/vim/vim/archive/refs/tags/v9.2.1346.tar.gz#/vim-9.2.1346.tar.gz"
+
+[[overlays]]
+description = "Unpack the upstream tag archive's vim-9.2.1346 directory"
+type = "spec-search-replace"
+section = "%prep"
+regex = '^%setup -q -b 0 -n %\{vimdir\}$'
+replacement = "%setup -q -b 0 -n vim-%{version}"
+
+[[overlays]]
+description = "Extend Fedora's FIPS patch context to include the upstream pixman definitions"
+type = "file-search-replace"
+file = "vim-crypto-warning.patch"
+regex = '(?m)^@@ -526,5 \+526,14 @@$'
+replacement = "@@ -526,8 +526,17 @@"
+
+[[overlays]]
+description = "Match the pixman definitions now following the FIPS patch hunk"
+type = "file-search-replace"
+file = "vim-crypto-warning.patch"
+regex = '(?m)^ /\* Define if you want to load libgpm dynamically \*/\r?\n #undef DYNAMIC_GPM\r?\ndiff -up vim91/src/configure\.ac'
+replacement = " /* Define if you want to load libgpm dynamically */\n #undef DYNAMIC_GPM\n-\n+\n /* Define if pixman library is available */\n #undef HAVE_PIXMAN\ndiff -up vim91/src/configure.ac"
+
+[[overlays]]
+description = "Remove the obsolete Vim 9.2.1129 archive checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(vim-9\.2-1129\.tar\.bz2\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Record the 9.2.1346 upgrade in Fedora's manual changelog"
+type = "spec-prepend-lines"
+section = "%changelog"
+lines = [
+  "* Thu Dec 17 2026 Azure Linux Security Agent <azl-security-agent@microsoft.com> - 2:9.2.1346-1",
+  "- Upgrade to 9.2.1346; fix command execution in filetype helpers,",
+  "  unsafe client/server sockets, and crafted spell-file memory reads.",
+  "",
+]
