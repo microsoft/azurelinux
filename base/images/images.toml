@@ -244,7 +244,10 @@ openssl-fips-provider = "symcrypt"
 description = "Minimal OS Image"
 definition = { type = "kiwi", path = "AzureLinux.kiwi", profile = "minimal-os" }
 architectures = ["x86_64", "aarch64"]
-tests.tests = [{ name = "static-image-checks" }]
+tests.tests = [
+    { name = "static-image-checks" },
+    { name = "acl-image-smoke", sku-groups = ["acl-smoke-amd64", "acl-smoke-arm64"] },
+]
 
 [images.minimal-os.capabilities]
 machine-bootable = true
