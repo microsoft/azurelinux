@@ -1,0 +1,17 @@
+# pgjdbc 42.7.9 (commit 62c9805e, PR #3897) made PGXAConnection.prepare() return
+# XA_RDONLY on read-only connections after it has already run PREPARE TRANSACTION.
+# A transaction manager skips phase two for XA_RDONLY branches, so each such branch
+# leaves an orphaned prepared transaction on the server (locks held, VACUUM held
+# back, max_prepared_transactions used up). Return XA_OK after a successful prepare,
+# as 42.7.8 did, and fix the upstream test that expected XA_RDONLY.
+# Not fixed or reported upstream yet (pgjdbc master 49f22f9e still returns XA_RDONLY).
+# Drop this overlay once upstream fixes the regression.
+# https://github.com/pgjdbc/pgjdbc/commit/62c9805ef8606f3d38273ac69f64b14e936a0bfa
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Return XA_OK from PGXAConnection.prepare() on read-only connections"
+type = "patch-add"
+source = "../postgresql-jdbc-xa-readonly-prepare-xa-ok.patch"
