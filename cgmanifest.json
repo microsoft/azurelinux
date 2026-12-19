@@ -28366,8 +28366,8 @@
         "type": "other",
         "other": {
           "name": "shadow-utils",
-          "version": "4.14.3",
-          "downloadUrl": "https://github.com/shadow-maint/shadow/releases/download/4.14.3/shadow-4.14.3.tar.xz"
+          "version": "4.14.9",
+          "downloadUrl": "https://github.com/shadow-maint/shadow/archive/refs/tags/4.14.9.tar.gz"
         }
       }
     },

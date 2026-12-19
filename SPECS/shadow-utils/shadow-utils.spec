@@ -1,7 +1,7 @@
 Summary:        Programs for handling passwords in a secure way
 Name:           shadow-utils
-Version:        4.14.3
-Release:        2%{?dist}
+Version:        4.14.9
+Release:        1%{?dist}
 License:        BSD
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -181,6 +181,9 @@ rm -rf %{buildroot}/*
 %{_libdir}/libsubid.so
 
 %changelog
+* Sat Dec 19 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 4.14.9-1
+- Auto-upgrade to 4.14.9 - for CVE-2026-150246
+
 * Mon Jun 10 2024 Tobias Brick <tobiasb@microsoft.com> - 4.14.3-2
 - Enable user groups for useradd
 
