@@ -1,3 +1,5 @@
+[components.python-anyio]
+
 [components.python-anyio.build]
 # Reuse upstream's pytest 8.3.5 compatibility path until AZL provides pytest >= 8.4.
 defines = { fc43 = "1" }
