@@ -22,7 +22,7 @@
 #
 # Declarative metadata on [tests.X]:
 #   description           : human-readable summary
-#   type                  : "pytest" | "tmt" | "lisa"
+#   type                  : "pytest" | "tmt" | "lisa" | "ado-pipeline"
 #   kind                  : "functional" | "performance"
 #   long-running          : boolean; omit unless the test may run for hours
 #   required-capabilities : capability tokens the image must declare
@@ -73,6 +73,23 @@ vm-sizes = [
   "Standard_L8s_v2",
   "Standard_L16s_v4",
   "Standard_L16as_v3",
+]
+
+# Two sizes per architecture for the minimal-os acl-image-smoke ADO pipeline test.
+[sku-groups.acl-smoke-amd64]
+description = "Azure x86-64 VM sizes for the ACL image smoke ADO pipeline test"
+arch = "amd64"
+vm-sizes = [
+  "Standard_DS3_v2",
+  "Standard_DS2_v2",
+]
+
+[sku-groups.acl-smoke-arm64]
+description = "Azure Arm64 VM sizes for the ACL image smoke ADO pipeline test"
+arch = "arm64"
+vm-sizes = [
+  "Standard_D64plds_v5",
+  "Standard_D16ps_v5",
 ]
 
 # =============================================================================
