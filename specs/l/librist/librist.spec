@@ -8,7 +8,7 @@
 
 Name:           librist
 Version:        0.2.7
-Release: 13%{?dist}
+Release: 14%{?dist}
 Summary:        Library for Reliable Internet Stream Transport (RIST) protocol
 
 # Everything used is BSD-2-Clause except getopt-shim, which is ISC as well
@@ -19,6 +19,7 @@ Source0:        %{url}/-/archive/v%{version}/librist-v%{version}.tar.gz
 # Backport from upstream
 ## From: https://code.videolan.org/rist/librist/-/commit/809390b3b75a259a704079d0fb4d8f1b5f7fa956
 Patch0001:      0001-meson.build-fix-reference-to-libcjson-pc-file.patch
+Patch2: CVE-2026-10728.patch
 
 BuildRequires:  gcc
 BuildRequires:  meson
