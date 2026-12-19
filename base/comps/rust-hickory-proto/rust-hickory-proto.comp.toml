@@ -1,0 +1,8 @@
+[components.rust-hickory-proto]
+
+# Drop this source with the version overlay once Fedora packages 0.26.4 or newer.
+[[components.rust-hickory-proto.source-files]]
+filename = "hickory-proto-0.26.4.crate"
+hash = "a6483696e8c5232e3ec1e94b366f62676e2cd1a22f1cbaf212829ee7211c602d6883651ce8b2a796d7c504e4fccc5cd5e72ac18d30fbf7453985d0741cc9b6b1"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://static.crates.io/crates/hickory-proto/hickory-proto-0.26.4.crate" }
