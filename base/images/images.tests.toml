@@ -321,10 +321,10 @@ criteria = { testcase-names = ["verify_azurelinux_wsl_sanity"] }
 # Azure DevOps pipeline tests
 # =============================================================================
 
-# Run by the validation service's ado_pipeline runner, which maps the test
+# Run by the validation service's ado-pipeline runner, which maps the test
 # name to an Azure DevOps pipeline, ref, and commit.
 [tests.acl-image-smoke]
-type                  = "ado_pipeline"
+type                  = "ado-pipeline"
 description           = "ACL image smoke validation run by an Azure DevOps pipeline"
 kind                  = "functional"
 required-capabilities = ["machine-bootable"]
