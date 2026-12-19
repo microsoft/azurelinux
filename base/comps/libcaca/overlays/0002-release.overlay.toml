@@ -1,0 +1,9 @@
+[metadata]
+category = "azl-release-management"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Bump the manually managed release for the CVE-2026-42046 backport"
+type = "spec-update-tag"
+tag = "Release"
+value = "0.81.%{beta}%{?dist}"
