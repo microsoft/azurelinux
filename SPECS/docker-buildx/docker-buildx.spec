@@ -30,7 +30,12 @@ Patch14:        CVE-2026-116591.patch
 Patch15:        CVE-2026-78661.patch
 Patch16:        CVE-2026-97045.patch
 Patch17:        CVE-2026-121520.patch
+<<<<<<< HEAD
 Patch18:        CVE-2026-128085.patch
+=======
+Patch18:        CVE-2026-97044.patch
+Patch19:        CVE-2026-97047.patch
+>>>>>>> d6c2d2cead ([AutoPR- Security] Patch docker-buildx for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21012))
 
 BuildRequires: bash
 BuildRequires: golang >= 1.26
@@ -67,9 +72,14 @@ install -m 755 buildx "%{buildroot}%{_libexecdir}/docker/cli-plugins/docker-buil
 %{_libexecdir}/docker/cli-plugins/docker-buildx
 
 %changelog
+<<<<<<< HEAD
 * Wed Nov 25 2026 Sumit Jena <v-sumitjena@microsoft.com> - 0.14.0-22
 - Patch for CVE-2026-128085 and CVE-2026-128086
 - Rebase CVE-2026-81870 patch: drop the sdk/trace hunks already present in otel/sdk v1.47.0
+=======
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.14.0-22
+- Patch for CVE-2026-97047, CVE-2026-97044
+>>>>>>> d6c2d2cead ([AutoPR- Security] Patch docker-buildx for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21012))
 
 * Wed Nov 11 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.14.0-21
 - Patch for CVE-2026-121520
