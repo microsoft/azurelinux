@@ -4,7 +4,8 @@ Summary:        A Docker CLI plugin for extended build capabilities with BuildKi
 Name:           docker-buildx
 # update "commit_hash" above when upgrading version
 Version:        0.14.0
-Release:        22%{?dist}
+Release:        23%{?dist}
+
 License:        ASL 2.0
 Group:          Tools/Container
 Vendor:         Microsoft Corporation
@@ -30,15 +31,13 @@ Patch14:        CVE-2026-116591.patch
 Patch15:        CVE-2026-78661.patch
 Patch16:        CVE-2026-97045.patch
 Patch17:        CVE-2026-121520.patch
-<<<<<<< HEAD
-Patch18:        CVE-2026-128085.patch
-=======
 Patch18:        CVE-2026-97044.patch
 Patch19:        CVE-2026-97047.patch
->>>>>>> d6c2d2cead ([AutoPR- Security] Patch docker-buildx for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21012))
+Patch20:        CVE-2026-128085.patch
 
 BuildRequires: bash
 BuildRequires: golang >= 1.26
+
 
 # conflicting packages
 Conflicts: docker-ce
@@ -72,17 +71,21 @@ install -m 755 buildx "%{buildroot}%{_libexecdir}/docker/cli-plugins/docker-buil
 %{_libexecdir}/docker/cli-plugins/docker-buildx
 
 %changelog
-<<<<<<< HEAD
-* Wed Nov 25 2026 Sumit Jena <v-sumitjena@microsoft.com> - 0.14.0-22
+* Sat Dec 19 2026 Sumit Jena <v-sumitjena@microsoft.com> - 0.14.0-23
 - Patch for CVE-2026-128085 and CVE-2026-128086
 - Rebase CVE-2026-81870 patch: drop the sdk/trace hunks already present in otel/sdk v1.47.0
-=======
+
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.14.0-22
 - Patch for CVE-2026-97047, CVE-2026-97044
->>>>>>> d6c2d2cead ([AutoPR- Security] Patch docker-buildx for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21012))
 
 * Wed Nov 11 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.14.0-21
 - Patch for CVE-2026-121520
+
+* Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.14.0-20
+- Patch for CVE-2026-97045, CVE-2026-78661, CVE-2026-116591
+
+* Tue Oct 13 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.14.0-19
+
 
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.14.0-20
 - Patch for CVE-2026-97045, CVE-2026-78661, CVE-2026-116591
