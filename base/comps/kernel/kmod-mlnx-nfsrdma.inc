@@ -5,9 +5,9 @@
 # file from kernel.spec.
 #
 # Requires these defines/sources in kernel.spec:
-#   ofa_version  — source tag (e.g. 26.04)
-#   ofa_release  — vendor release stamp (e.g. OFED.26.04.0.8.5.1)
-#   SOURCE6100   — MLNX_OFED_SRC-%{ofa_bundle_version}-%{ofa_vendor_release}.tgz bundle
+#   ofa_version  — inner source version
+#   ofa_release  — vendor release stamp
+#   SOURCE6100   — %{ofa_bundle_dir}.tgz bundle
 
 # =========================================================================
 # Phase: package — subpackage declaration
@@ -20,6 +20,7 @@
 
 %package -n mlnx-nfsrdma
 Summary:        Mellanox NFS/RDMA kernel modules
+License:        GPL-2.0-only
 Version:        %{ofa_version}
 Release:        %{ofa_release}.%{_azl_kver}.%{_azl_krel}
 %global version %{_azl_kver}
@@ -50,14 +51,14 @@ Mellanox NFS/RDMA kernel modules built from mlnx-nfsrdma %{ofa_version}
 %ifarch x86_64 aarch64
 pushd %{_builddir}
 tar -xf %{SOURCE6100}
-_nfsrdma_srpm=$(find MLNX_OFED_SRC-* -path '*/SRPMS/mlnx-nfsrdma-*.src.rpm' -print -quit)
+_nfsrdma_srpm=$(find %{ofa_bundle_dir} -name 'mlnx-nfsrdma-%{ofa_version}-%{ofa_srpm_release}.src.rpm' -print -quit)
 if [ -z "$_nfsrdma_srpm" ]; then
     echo "ERROR: mlnx-nfsrdma SRPM not found inside %{SOURCE6100}" >&2
     exit 1
 fi
-rpm2cpio "$_nfsrdma_srpm" | cpio -idm '*mlnx-nfsrdma-%{ofa_version}.tgz'
-tar -xf mlnx-nfsrdma-%{ofa_version}.tgz
-rm -rf MLNX_OFED_SRC-* mlnx-nfsrdma-%{ofa_version}.tgz
+rpm2cpio "$_nfsrdma_srpm" | cpio -idm '*mlnx-nfsrdma-%{ofa_version}.tar.gz'
+tar -xf mlnx-nfsrdma-%{ofa_version}.tar.gz
+rm -rf %{ofa_bundle_dir} mlnx-nfsrdma-%{ofa_version}.tar.gz
 popd
 %endif
 
@@ -96,6 +97,10 @@ export KVER=%{KVERREL}
 export OFA_DIR=%{_builddir}/mlnx-ofa_kernel-%{ofa_version}/obj/default
 make install KERNELRELEASE=%{KVERREL}
 popd
+
+# AZL: the mlnx-nfsrdma tarball has no license file; ship the OFED GPL text.
+install -D -m 0644 %{_builddir}/mlnx-ofa_kernel-%{ofa_version}/source/COPYING \
+    %{buildroot}%{_datadir}/licenses/mlnx-nfsrdma-%{KVERREL}/COPYING
 
 # Prefer these modules over the OFED dummy modules selected by zz01.
 install -d %{buildroot}%{_sysconfdir}/depmod.d
@@ -140,6 +145,7 @@ if [ -e /lib/modules/%{KVERREL}/vmlinuz ]; then
 fi
 
 %files -n mlnx-nfsrdma
+%license %{_datadir}/licenses/mlnx-nfsrdma-%{KVERREL}/COPYING
 /lib/modules/%{KVERREL}/extra/mlnx-nfsrdma/
 %config(noreplace) %{_sysconfdir}/depmod.d/zz02-mlnx-nfsrdma-%{KVERREL}.conf
 
