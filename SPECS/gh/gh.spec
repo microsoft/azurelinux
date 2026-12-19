@@ -1,7 +1,7 @@
 Summary:        GitHub official command line tool
 Name:           gh
 Version:        2.105.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -15,6 +15,8 @@ Source1:        %{name}-%{version}-vendor.tar.gz
 
 Patch0:         0001-Fix-false-negative-in-TestMigrationWriteErrors-when-.patch
 Patch8:         CVE-2026-77299.patch
+Patch9:         CVE-2026-97044.patch
+Patch10:        CVE-2026-97047.patch
 
 BuildRequires:  golang
 BuildRequires:  git
@@ -61,6 +63,9 @@ make test
 %{_datadir}/zsh/site-functions/_gh
 
 %changelog
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.105.0-3
+- Patch for CVE-2026-97047, CVE-2026-97044
+
 * Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 2.105.0-2
 - Remove 'BuildRequires: golang >= 1.27.0' pin; the default Go toolchain satisfies it.
 
