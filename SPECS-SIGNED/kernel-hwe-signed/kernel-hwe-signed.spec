@@ -118,12 +118,6 @@ echo "initrd of kernel %{uname_r} removed" >&2
 * Thu Dec 10 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.66.2-1
 - Auto-upgrade to 6.18.66.2
 
-* Sat Oct 17 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.57.1-1
-- Auto-upgrade to 6.18.57.1
-
-* Wed Sep 30 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.54.1-1
-- Auto-upgrade to 6.18.54.1
-
 * Sun Dec 06 2026 Suresh Thelkar <sthelkar@microsoft.com> - 6.18.66.1-2
 - Bump release to match kernel-hwe.
 

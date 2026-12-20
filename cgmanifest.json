@@ -21373,8 +21373,8 @@
         "type": "other",
         "other": {
           "name": "php",
-          "version": "8.3.37",
-          "downloadUrl": "https://www.php.net/distributions/php-8.3.37.tar.xz"
+          "version": "8.3.38",
+          "downloadUrl": "https://www.php.net/distributions/php-8.3.38.tar.xz"
         }
       }
     },
@@ -28376,8 +28376,8 @@
         "type": "other",
         "other": {
           "name": "shadow-utils",
-          "version": "4.14.3",
-          "downloadUrl": "https://github.com/shadow-maint/shadow/releases/download/4.14.3/shadow-4.14.3.tar.xz"
+          "version": "4.14.9",
+          "downloadUrl": "https://github.com/shadow-maint/shadow/releases/download/4.14.9/shadow-4.14.9.tar.xz"
         }
       }
     },
