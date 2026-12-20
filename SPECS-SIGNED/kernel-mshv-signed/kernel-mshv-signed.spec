@@ -160,12 +160,6 @@ echo "initrd of kernel %{uname_r} removed" >&2
 * Tue Dec 15 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.58.mshv5-1
 - Auto-upgrade to 6.18.58.mshv5
 
-* Wed Nov 04 2026 Jocelyn Berrendonner <jocelynb@microsoft.com> - 6.18.58.mshv2-2
-- Bump release to match kernel-mshv
-
-* Tue Nov 03 2026 Saul Paredes <saulparedes@microsoft.com> - 6.18.58.mshv2-1
-- Upgrade to 6.18.58.mshv2, which blocks vPCI IRQ affinity changes on the nested root
-
 * Tue Nov 24 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.58.mshv2-3
 - Bump release to match kernel-mshv
 

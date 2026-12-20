@@ -283,8 +283,6 @@ echo "initrd of kernel %{uname_r} removed" >&2
 
 * Tue Dec 15 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.58.mshv5-1
 - Auto-upgrade to 6.18.58.mshv5
-
-* Wed Nov 04 2026 Jocelyn Berrendonner <jocelynb@microsoft.com> - 6.18.58.mshv2-2
 - Remove the obsolete KVM MMU context reset patch.
 
 * Tue Nov 24 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.58.mshv2-3

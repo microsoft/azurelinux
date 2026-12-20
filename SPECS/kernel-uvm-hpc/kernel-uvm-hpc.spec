@@ -19,7 +19,7 @@
 
 Summary:        Linux Kernel for Kata UVMs running GPU and HPC workloads
 Name:           kernel-uvm-hpc
-Version:        6.18.58.mshv3
+Version:        6.18.58.mshv4
 Release:        1%{?dist}
 License:        GPL-2.0-only
 Vendor:         Microsoft Corporation
@@ -178,6 +178,9 @@ find %{buildroot}/lib/modules -name '*.ko' -exec chmod u+x {} +
 %{_prefix}/src/linux-headers-%{uname_r}
 
 %changelog
+* Fri Dec 18 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.58.mshv4-1
+- Auto-upgrade to 6.18.58.mshv4
+
 * Tue Dec 15 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.58.mshv3-1
 - Auto-upgrade to 6.18.58.mshv3
 

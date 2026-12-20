@@ -1,7 +1,7 @@
 Summary:        C implementation of the Git core methods as a library with a solid API
 Name:           libgit2
 Version:        1.7.2
-Release:        4%{?dist}
+Release:        5%{?dist}
 License:        GPLv2 with exceptions
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -13,6 +13,8 @@ Patch2:         CVE-2026-53585.patch
 Patch3:         CVE-2026-53586.patch
 Patch4:         CVE-2026-53587.patch
 Patch5:         CVE-2026-105437.patch
+Patch6:         CVE-2026-154428.patch
+Patch7:         CVE-2026-154429.patch
 
 BuildRequires:  cmake >= 3.5.1
 BuildRequires:  gcc
@@ -92,6 +94,9 @@ mv examples/COPYING COPYING.examples
 %{_bindir}/git2
 
 %changelog
+* Thu Dec 17 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.7.2-5
+- Patch for CVE-2026-154428, CVE-2026-154429
+
 * Tue Nov 17 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.7.2-4
 - Patch for CVE-2026-105437
 - Fixed the license issue
