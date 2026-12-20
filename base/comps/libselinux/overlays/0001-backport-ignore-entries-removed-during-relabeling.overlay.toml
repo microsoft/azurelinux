@@ -1,0 +1,23 @@
+[metadata]
+category = "upstream-backport"
+upstream-status = "upstreamed"
+commits = [
+  { url = "https://github.com/SELinuxProject/selinux/commit/54c79a74f5b9154762abaadf8194665598b24115" },
+  { url = "https://github.com/SELinuxProject/selinux/commit/6be1ec3792c11040fd7a3ecb1135e54418eb0d57" },
+]
+
+# With ignore_noent set (restorecon -i, SELINUX_RESTORECON_IGNORE_NOENTRY),
+# libselinux 3.9 still fails a recursive relabel when a file or directory is
+# removed after restorecon has read its parent directory, for example hash
+# links that update-ca-trust rewrites while an image is relabeled. Upstream
+# fixed files in 3.10 and directories in 3.11. Both commits apply unmodified
+# to 3.9. Drop these once libselinux is 3.11 or later.
+[[overlays]]
+description = "Backport upstream 54c79a74 ('libselinux: Ignore files removed during relabeling')"
+type = "patch-add"
+source = "../libselinux-0001-libselinux-Ignore-files-removed-during-relabeling.patch"
+
+[[overlays]]
+description = "Backport upstream 6be1ec37 ('libselinux: Ignore directories removed during relabeling')"
+type = "patch-add"
+source = "../libselinux-0002-libselinux-Ignore-directories-removed-during-relabeling.patch"
