@@ -1,0 +1,4 @@
+# libselinux 3.9 from Fedora 43. restorecon -i (ignore_noent) doesn't skip
+# files or directories removed during a recursive relabel until 3.10 and 3.11;
+# overlays/0001 backports both fixes.
+[components.libselinux]
