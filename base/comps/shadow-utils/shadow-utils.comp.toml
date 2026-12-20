@@ -1,0 +1,14 @@
+[components.shadow-utils]
+
+# Official release tarball verified with the upstream release signing key.
+[[components.shadow-utils.source-files]]
+filename = "shadow-4.18.1.tar.xz"
+hash = "0becf0322f30198403e6e196ac788cc916fd36231a5be82a6e3a3732611fa7db7570c1e2b067e52e0fcab1baf12aa8aff19ef16d0fed5c7fab9d1037e2ce2650"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/shadow-maint/shadow/releases/download/4.18.1/shadow-4.18.1.tar.xz" }
+
+[[components.shadow-utils.source-files]]
+filename = "shadow-4.18.1.tar.xz.asc"
+hash = "df8c0674c3acc219046354cc37bf69647dc0b17cbddd3139a9099a3e4d5a46b5b818373a357b0c23cc71c1b0e8f2ab23013e2432dfd8e465abe30b4ccd205cd2"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/shadow-maint/shadow/releases/download/4.18.1/shadow-4.18.1.tar.xz.asc" }
