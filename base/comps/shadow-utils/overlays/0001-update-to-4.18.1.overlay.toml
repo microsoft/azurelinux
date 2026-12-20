@@ -1,0 +1,52 @@
+# Update the Fedora 43 import to upstream 4.18.1 for CVE-2026-150246.
+# Remove this overlay once the imported spec packages 4.18.1 or newer.
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update to upstream 4.18.1"
+type = "spec-update-tag"
+tag = "Version"
+value = "4.18.1"
+
+[[overlays]]
+description = "Use the tarball for the current upstream version"
+type = "spec-update-tag"
+tag = "Source0"
+value = "https://github.com/shadow-maint/shadow/releases/download/%{version}/shadow-%{version}.tar.xz"
+
+[[overlays]]
+description = "Use the detached signature for the current upstream version"
+type = "spec-update-tag"
+tag = "Source1"
+value = "https://github.com/shadow-maint/shadow/releases/download/%{version}/shadow-%{version}.tar.xz.asc"
+
+[[overlays]]
+description = "Unpack the source directory for the current upstream version"
+type = "spec-search-replace"
+section = "%prep"
+regex = '^%autosetup -p 1 -S git -n shadow-4\.18\.0$'
+replacement = "%autosetup -p 1 -S git -n shadow-%{version}"
+
+[[overlays]]
+description = "Remove the account-tools setuid patch for 4.18.0"
+type = "patch-remove"
+file = "shadow-4.18.0-account-tools-setuid.patch"
+
+[[overlays]]
+description = "Preserve the account-tools setuid configuration with the 4.18.1 option parser"
+type = "patch-add"
+source = "../shadow-4.18.1-account-tools-setuid.patch"
+
+[[overlays]]
+description = "Remove the obsolete 4.18.0 tarball checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(shadow-4\.18\.0\.tar\.xz\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Remove the obsolete 4.18.0 signature checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(shadow-4\.18\.0\.tar\.xz\.asc\) = [0-9a-f]+(?:\r?\n|$)'

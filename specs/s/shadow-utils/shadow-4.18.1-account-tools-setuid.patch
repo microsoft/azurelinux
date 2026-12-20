@@ -1,0 +1,355 @@
+diff --git pristine/src/chpasswd.c rebased/src/chpasswd.c
+index b40df179e7..30559e162e 100644
+--- pristine/src/chpasswd.c
++++ rebased/src/chpasswd.c
+@@ -448,9 +448,11 @@ int main (int argc, char **argv)
+ 	char *newpwd;
+ 	const char *salt;
+
++#ifdef ACCT_TOOLS_SETUID
+ #ifdef USE_PAM
+ 	bool use_pam = true;
+ #endif				/* USE_PAM */
++#endif /* ACCT_TOOLS_SETUID */
+
+ 	bool errors = false;
+ 	intmax_t line = 0;
+@@ -474,19 +476,23 @@ int main (int argc, char **argv)
+ 	prefix = process_prefix_flag(argc, argv, short_opts, long_options);
+ 	salt = get_salt();
+
++#ifdef ACCT_TOOLS_SETUID
+ #ifdef USE_PAM
+ 	if (md5flg || eflg || cflg || prefix[0]) {
+ 		use_pam = false;
+ 	}
+ #endif				/* USE_PAM */
++#endif /* ACCT_TOOLS_SETUID */
+
+ 	OPENLOG (Prog);
+
+ 	check_perms ();
+
++#ifdef ACCT_TOOLS_SETUID
+ #ifdef USE_PAM
+ 	if (!use_pam)
+ #endif				/* USE_PAM */
++#endif /* ACCT_TOOLS_SETUID */
+ 	{
+ 		is_shadow_pwd = spw_file_present ();
+
+@@ -543,6 +549,7 @@ int main (int argc, char **argv)
+ 		}
+ 		newpwd = cp;
+
++#ifdef ACCT_TOOLS_SETUID
+ #ifdef USE_PAM
+ 		if (use_pam) {
+ 			if (do_pam_passwd_non_interactive (Prog, name, newpwd) != 0) {
+@@ -553,6 +560,7 @@ int main (int argc, char **argv)
+ 			}
+ 		} else
+ #endif				/* USE_PAM */
++#endif /* ACCT_TOOLS_SETUID */
+ 		{
+ 		const struct spwd *sp;
+ 		struct spwd newsp;
+@@ -672,9 +680,11 @@ int main (int argc, char **argv)
+ 	 * password database.
+ 	 */
+ 	if (errors) {
++#ifdef ACCT_TOOLS_SETUID
+ #ifdef USE_PAM
+ 		if (!use_pam)
+ #endif				/* USE_PAM */
++#endif /* ACCT_TOOLS_SETUID */
+ 		{
+ 			fprintf (stderr,
+ 			         _("%s: error detected, changes ignored\n"),
+@@ -683,9 +693,11 @@ int main (int argc, char **argv)
+ 		fail_exit (1);
+ 	}
+
++#ifdef ACCT_TOOLS_SETUID
+ #ifdef USE_PAM
+ 	if (!use_pam)
+ #endif				/* USE_PAM */
++#endif /* ACCT_TOOLS_SETUID */
+ 	{
+ 	/* Save the changes */
+ 		close_files ();
+diff --git pristine/src/groupmems.c rebased/src/groupmems.c
+index c09428f9ab..7fb6db4b15 100644
+--- pristine/src/groupmems.c
++++ rebased/src/groupmems.c
+@@ -14,9 +14,11 @@
+ #include <grp.h>
+ #include <stdio.h>
+ #include <sys/types.h>
++#ifdef ACCT_TOOLS_SETUID
+ #ifdef USE_PAM
+ #include "pam_defs.h"
+ #endif				/* USE_PAM */
++#endif /* ACCT_TOOLS_SETUID */
+ #include <pwd.h>
+
+ #include "alloc/x/xmalloc.h"
+@@ -414,6 +416,7 @@ static void process_flags (int argc, char **argv)
+ static void check_perms (void)
+ {
+ 	if (!list) {
++#ifdef ACCT_TOOLS_SETUID
+ #ifdef USE_PAM
+ 		pam_handle_t *pamh = NULL;
+ 		int retval;
+@@ -447,7 +450,8 @@ static void check_perms (void)
+ 			fail_exit (1);
+ 		}
+ 		(void) pam_end (pamh, retval);
+-#endif
++#endif /* USE_PAM */
++#endif /* ACCT_TOOLS_SETUID */
+ 	}
+ }
+
+diff --git pristine/src/newusers.c rebased/src/newusers.c
+index dfcf81e2d6..25bfbcdaf8 100644
+--- pristine/src/newusers.c
++++ rebased/src/newusers.c
+@@ -64,7 +64,7 @@
+ static const char Prog[] = "newusers";
+
+ static const char           short_opts[] = "bhrR:"
+-#ifndef USE_PAM
++#if !defined(ACCT_TOOLS_SETUID) && !defined(USE_PAM)
+                                                   "c:"
+ # if defined(USE_SHA_CRYPT) || defined(USE_BCRYPT) || defined(USE_YESCRYPT)
+                                                       "s:"
+@@ -76,7 +76,7 @@ static const struct option  long_options[] = {
+ 	{"help",         no_argument,       NULL, 'h'},
+ 	{"system",       no_argument,       NULL, 'r'},
+ 	{"root",         required_argument, NULL, 'R'},
+-#ifndef USE_PAM
++#if !defined(ACCT_TOOLS_SETUID) && !defined(USE_PAM)
+ 	{"crypt-method", required_argument, NULL, 'c'},
+ # if defined(USE_SHA_CRYPT) || defined(USE_BCRYPT) || defined(USE_YESCRYPT)
+ 	{"sha-rounds",   required_argument, NULL, 's'},
+@@ -86,6 +86,7 @@ static const struct option  long_options[] = {
+ };
+
+ static bool rflg = false;	/* create a system account */
++#ifndef ACCT_TOOLS_SETUID
+ #ifndef USE_PAM
+ static /*@null@*//*@observer@*/char *crypt_method = NULL;
+ #define cflg (NULL != crypt_method)
+@@ -102,6 +103,7 @@ static long bcrypt_rounds = 13;
+ static long yescrypt_cost = 5;
+ #endif				/* USE_YESCRYPT */
+ #endif				/* !USE_PAM */
++#endif /* !ACCT_TOOLS_SETUID */
+
+ static bool is_shadow;
+ #ifdef SHADOWGRP
+@@ -124,9 +126,11 @@ NORETURN static void fail_exit (int);
+ static int add_group (const char *, const char *, gid_t *, gid_t);
+ static int get_user_id (const char *, uid_t *);
+ static int add_user (const char *, uid_t, gid_t);
++#ifndef ACCT_TOOLS_SETUID
+ #ifndef USE_PAM
+ static int update_passwd (struct passwd *, const char *);
+ #endif				/* !USE_PAM */
++#endif /* !ACCT_TOOLS_SETUID */
+ static int add_passwd (struct passwd *, const char *);
+ static void process_flags (int argc, char **argv);
+ static void check_flags (void);
+@@ -148,6 +152,7 @@ static void usage (int status)
+ 	                  "Options:\n"),
+ 	                Prog);
+ 	(void) fputs (_("  -b, --badname                 allow bad names\n"), usageout);
++#ifndef ACCT_TOOLS_SETUID
+ #ifndef USE_PAM
+ 	(void) fprintf (usageout,
+ 	                _("  -c, --crypt-method METHOD     the crypt method (one of %s)\n"),
+@@ -163,9 +168,11 @@ static void usage (int status)
+ #endif
+ 	               );
+ #endif				/* !USE_PAM */
++#endif /* !ACCT_TOOLS_SETUID */
+ 	(void) fputs (_("  -h, --help                    display this help message and exit\n"), usageout);
+ 	(void) fputs (_("  -r, --system                  create system accounts\n"), usageout);
+ 	(void) fputs (_("  -R, --root CHROOT_DIR         directory to chroot into\n"), usageout);
++#ifndef ACCT_TOOLS_SETUID
+ #ifndef USE_PAM
+ #if defined(USE_SHA_CRYPT) || defined(USE_BCRYPT) || defined(USE_YESCRYPT)
+ 	(void) fputs (_("  -s, --sha-rounds              number of rounds for the SHA, BCRYPT\n"
+@@ -173,6 +180,7 @@ static void usage (int status)
+ 	              usageout);
+ #endif				/* USE_SHA_CRYPT || USE_BCRYPT || USE_YESCRYPT */
+ #endif				/* !USE_PAM */
++#endif /* !ACCT_TOOLS_SETUID */
+ 	(void) fputs ("\n", usageout);
+
+ 	exit (status);
+@@ -438,6 +446,7 @@ static int add_user (const char *name, uid_t uid, gid_t gid)
+ 	return (pw_update (&pwent) == 0) ? -1 : 0;
+ }
+
++#ifndef ACCT_TOOLS_SETUID
+ #ifndef USE_PAM
+ /*
+  * update_passwd - update the password in the passwd entry
+@@ -490,6 +499,7 @@ static int update_passwd (struct passwd *pwd, const char *password)
+ 	return 0;
+ }
+ #endif				/* !USE_PAM */
++#endif /* !ACCT_TOOLS_SETUID */
+
+ /*
+  * add_passwd - add or update the encrypted password
+@@ -498,10 +508,13 @@ static int add_passwd (struct passwd *pwd, const char *password)
+ {
+ 	const struct spwd *sp;
+ 	struct spwd spent;
++#ifndef ACCT_TOOLS_SETUID
+ #ifndef USE_PAM
+ 	char *cp;
+ #endif				/* !USE_PAM */
++#endif /* !ACCT_TOOLS_SETUID */
+
++#ifndef ACCT_TOOLS_SETUID
+ #ifndef USE_PAM
+ 	void *crypt_arg = NULL;
+ 	if (NULL != crypt_method) {
+@@ -539,13 +552,14 @@ static int add_passwd (struct passwd *pwd, const char *password)
+ 		return update_passwd (pwd, password);
+ 	}
+ #endif				/* USE_PAM */
++#endif /* !ACCT_TOOLS_SETUID */
+
+ 	/*
+ 	 * Do the first and easiest shadow file case. The user already
+ 	 * exists in the shadow password file.
+ 	 */
+ 	sp = spw_locate (pwd->pw_name);
+-#ifndef USE_PAM
++#if !defined(ACCT_TOOLS_SETUID) && !defined(USE_PAM)
+ 	if (NULL != sp) {
+ 		spent = *sp;
+ 		if (   (NULL != crypt_method)
+@@ -582,7 +596,7 @@ static int add_passwd (struct passwd *pwd, const char *password)
+ 	if (!streq(pwd->pw_passwd, "x")) {
+ 		return update_passwd (pwd, password);
+ 	}
+-#else				/* USE_PAM */
++#else				/* !ACCT_TOOLS_SETUID && !USE_PAM */
+ 	/*
+ 	 * If there is already a shadow entry, do not touch it.
+ 	 * If there is already a passwd entry with a password, do not
+@@ -593,14 +607,14 @@ static int add_passwd (struct passwd *pwd, const char *password)
+ 	    || !streq(pwd->pw_passwd, "x")) {
+ 		return 0;
+ 	}
+-#endif				/* USE_PAM */
++#endif				/* !ACCT_TOOLS_SETUID && !USE_PAM */
+
+ 	/*
+ 	 * Now the really hard case - I need to create an entirely new
+ 	 * shadow password file entry.
+ 	 */
+ 	spent.sp_namp = pwd->pw_name;
+-#ifndef USE_PAM
++#if !defined(ACCT_TOOLS_SETUID) && !defined(USE_PAM)
+ 	if ((crypt_method != NULL) && streq(crypt_method, "NONE")) {
+ 		spent.sp_pwdp = (char *)password;
+ 	} else {
+@@ -645,10 +659,10 @@ static int add_passwd (struct passwd *pwd, const char *password)
+ static void process_flags (int argc, char **argv)
+ {
+ 	int c;
+-#ifndef USE_PAM
+-#if defined(USE_SHA_CRYPT) || defined(USE_BCRYPT) || defined(USE_YESCRYPT)
++#if !defined(ACCT_TOOLS_SETUID) && !defined(USE_PAM)
++# if defined(USE_SHA_CRYPT) || defined(USE_BCRYPT) || defined(USE_YESCRYPT)
+ 	int bad_s;
+-#endif
++# endif
+ #endif
+
+ 	while (-1 != (c = getopt_long(argc, argv, short_opts, long_options, NULL)))
+@@ -665,12 +679,10 @@ static void process_flags (int argc, char **argv)
+ 			break;
+ 		case 'R':  // no-op, handled in process_root_flag()
+ 			break;
+-#ifndef USE_PAM
++#if !defined(ACCT_TOOLS_SETUID) && !defined(USE_PAM)
+ 		case 'c':
+ 			crypt_method = optarg;
+ 			break;
+-#endif
+-#ifndef USE_PAM
+ # if defined(USE_SHA_CRYPT) || defined(USE_BCRYPT) || defined(USE_YESCRYPT)
+ 		case 's':
+ 			sflg = true;
+@@ -741,6 +753,7 @@ static void process_flags (int argc, char **argv)
+  */
+ static void check_flags (void)
+ {
++#ifndef ACCT_TOOLS_SETUID
+ #ifndef USE_PAM
+ #if defined(USE_SHA_CRYPT) || defined(USE_BCRYPT) || defined(USE_YESCRYPT)
+ 	if (sflg && !cflg) {
+@@ -773,6 +786,7 @@ static void check_flags (void)
+ 		}
+ 	}
+ #endif				/* !USE_PAM */
++#endif /* !ACCT_TOOLS_SETUID */
+ }
+
+ /*
+@@ -1061,12 +1075,14 @@ int main (int argc, char **argv)
+ 	intmax_t line = 0;
+ 	uid_t uid;
+ 	gid_t gid;
++#ifdef ACCT_TOOLS_SETUID
+ #ifdef USE_PAM
+ 	intmax_t *lines = NULL;
+ 	char **usernames = NULL;
+ 	char **passwords = NULL;
+ 	size_t nusers = 0;
+ #endif				/* USE_PAM */
++#endif /* ACCT_TOOLS_SETUID */
+
+ 	log_set_progname(Prog);
+ 	log_set_logfd(stderr);
+@@ -1186,6 +1202,7 @@ int main (int argc, char **argv)
+ 		}
+ 		newpw = *pw;
+
++#ifdef ACCT_TOOLS_SETUID
+ #ifdef USE_PAM
+ 		/* keep the list of user/password for later update by PAM */
+ 		nusers++;
+@@ -1202,6 +1219,7 @@ int main (int argc, char **argv)
+ 		usernames[nusers-1] = xstrdup(fields[0]);
+ 		passwords[nusers-1] = xstrdup(fields[1]);
+ #endif				/* USE_PAM */
++#endif /* ACCT_TOOLS_SETUID */
+ 		if (add_passwd (&newpw, fields[1]) != 0) {
+ 			fprintf (stderr,
+ 			         _("%s: line %jd: can't update password\n"),
+@@ -1318,6 +1336,7 @@ int main (int argc, char **argv)
+ 	nscd_flush_cache ("group");
+ 	sssd_flush_cache (SSSD_DB_PASSWD | SSSD_DB_GROUP);
+
++#ifdef ACCT_TOOLS_SETUID
+ #ifdef USE_PAM
+ 	/* Now update the passwords using PAM */
+ 	for (size_t i = 0; i < nusers; i++) {
+@@ -1329,6 +1348,7 @@ int main (int argc, char **argv)
+ 		}
+ 	}
+ #endif				/* USE_PAM */
++#endif /* ACCT_TOOLS_SETUID */
+
+ 	exit (EXIT_SUCCESS);
+ }
