@@ -245,7 +245,7 @@ This repo includes a [Copilot plugin manifest](.github/plugin/plugin.json) that 
 
 ```bash
 # One-time install — skills persist across sessions
-copilot plugin install --plugin-dir /path/to/azurelinux
+copilot plugin install /path/to/azurelinux
 
 # Or load for a single session
 copilot --plugin-dir /path/to/azurelinux
@@ -253,7 +253,9 @@ copilot --plugin-dir /path/to/azurelinux
 
 After installing, all skills are available regardless of your current directory. Use `/skills` to list them.
 
-> **Note:** Remote install via `copilot plugin install microsoft/azurelinux` will work once this branch (`4.0`) becomes the repo's default branch on GitHub. Until then, use the local path.
+To install from GitHub without a local clone, run `copilot plugin install microsoft/azurelinux`.
+Copilot CLI uses the repository's default branch. Direct installs from GitHub or
+a local path are deprecated and unavailable when a marketplace allowlist applies.
 
 ### Dockerized Batch Triage
 
