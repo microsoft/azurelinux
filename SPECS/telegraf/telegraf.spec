@@ -70,6 +70,7 @@ Patch53:        CVE-2026-135393.patch
 Patch54:        CVE-2026-135844.patch
 Patch55:        CVE-2026-97044.patch
 Patch56:        CVE-2026-97047.patch
+Patch57:        CVE-2026-73521.patch
 
 BuildRequires:  golang
 BuildRequires:  systemd-devel
@@ -135,7 +136,7 @@ fi
 
 %changelog
 * Tue Dec 15 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.31.0-40
-- Patch for CVE-2026-97047, CVE-2026-97044
+- Patch for CVE-2026-97047, CVE-2026-97044, CVE-2026-73521
 
 * Thu Dec 03 2026 Akhila Guruju <v-guakhila@microsoft.com> - 1.31.0-39
 - Patch for CVE-2026-135388, CVE-2026-135392, CVE-2026-135391, CVE-2026-135393, CVE-2026-135844
