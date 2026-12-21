@@ -48,7 +48,7 @@ Patch8:         CVE-2026-97032.patch
 Patch9:         CVE-2026-97044.patch
 Patch10:        CVE-2026-97047.patch
 Patch11:        CVE-2026-126533.patch
-Patch12:         CVE-2026-81870.patch
+Patch12:        CVE-2026-81870.patch
 Patch13:        CVE-2026-128085.patch
 BuildRequires:  golang >= 1.26
 
