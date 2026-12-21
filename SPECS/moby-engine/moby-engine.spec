@@ -52,6 +52,7 @@ Patch25: CVE-2026-93322.patch
 Patch26: CVE-2026-93326.patch
 Patch27: CVE-2026-135124.patch
 Patch28: CVE-2026-135844.patch
+Patch29: CVE-2026-154489.patch
 
 %{?systemd_requires}
 
@@ -152,7 +153,7 @@ fi
 
 %changelog
 * Sat Dec 05 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 25.0.18-5
-- Patch for CVE-2026-135844, CVE-2026-135124
+- Patch for CVE-2026-135844, CVE-2026-135124, CVE-2026-154489
 
 * Tue Dec 15 2026 Aditya Singh <v-aditysing@microsoft.com> - 25.0.18-4
 - Created and added vendor tarball in Source1.
