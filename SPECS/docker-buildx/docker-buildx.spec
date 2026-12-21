@@ -4,7 +4,7 @@ Summary:        A Docker CLI plugin for extended build capabilities with BuildKi
 Name:           docker-buildx
 # update "commit_hash" above when upgrading version
 Version:        0.14.0
-Release:        22%{?dist}
+Release:        23%{?dist}
 License:        ASL 2.0
 Group:          Tools/Container
 Vendor:         Microsoft Corporation
@@ -31,6 +31,7 @@ Patch15:        CVE-2026-78661.patch
 Patch16:        CVE-2026-97045.patch
 Patch17:        CVE-2026-121520.patch
 Patch18:        CVE-2026-128085.patch
+Patch19:        CVE-2026-154489.patch
 
 BuildRequires: bash
 BuildRequires: golang >= 1.26
@@ -67,6 +68,9 @@ install -m 755 buildx "%{buildroot}%{_libexecdir}/docker/cli-plugins/docker-buil
 %{_libexecdir}/docker/cli-plugins/docker-buildx
 
 %changelog
+* Mon Dec 21 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.14.0-23
+- Patch for CVE-2026-154489
+
 * Wed Nov 25 2026 Sumit Jena <v-sumitjena@microsoft.com> - 0.14.0-22
 - Patch for CVE-2026-128085 and CVE-2026-128086
 - Rebase CVE-2026-81870 patch: drop the sdk/trace hunks already present in otel/sdk v1.47.0
