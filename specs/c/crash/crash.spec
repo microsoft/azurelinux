@@ -7,7 +7,7 @@
 Summary: Kernel analysis utility for live systems, netdump, diskdump, kdump, LKCD or mcore dumpfiles
 Name: crash
 Version: 9.0.1
-Release: 5%{?dist}
+Release: 6%{?dist}
 License: GPL-3.0-only
 Source0: https://github.com/crash-utility/crash/archive/crash-%{version}.tar.gz
 Source1: http://ftp.gnu.org/gnu/gdb/gdb-16.2.tar.gz
@@ -22,6 +22,7 @@ Provides: bundled(libiberty)
 Provides: bundled(gdb) = 16.2
 Patch0: lzo_snappy_zstd.patch
 Patch1: crash-9.0.1_build.patch
+Patch2: CVE-2026-13732.patch
 
 %description
 The core analysis suite is a self-contained tool that can be used to
@@ -43,6 +44,8 @@ offered by Mission Critical Linux, or the LKCD kernel patch.
 %setup -n %{name}-%{version} -q
 %patch -P 0 -p1 -b lzo_snappy_zstd.patch
 %patch -P 1 -p1
+
+%patch -P2 -p1
 
 %build
 
