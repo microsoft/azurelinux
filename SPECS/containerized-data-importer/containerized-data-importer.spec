@@ -47,6 +47,7 @@ Patch17:        CVE-2026-133879.patch
 Patch18:        CVE-2026-97044.patch
 Patch19:        CVE-2026-97047.patch
 Patch20:        CVE-2026-126533.patch
+Patch21:        CVE-2026-135844.patch
 BuildRequires:  golang
 BuildRequires:  golang-packaging
 BuildRequires:  libnbd-devel
@@ -244,7 +245,7 @@ install -m 0644 _out/manifests/release/cdi-cr.yaml %{buildroot}%{_datadir}/cdi/m
 
 %changelog
 * Fri Dec 18 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.62.0-15
-- Patch for CVE-2026-126533
+- Patch for CVE-2026-126533, CVE-2026-135844
 
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.62.0-14
 - Patch for CVE-2026-97047, CVE-2026-97044
