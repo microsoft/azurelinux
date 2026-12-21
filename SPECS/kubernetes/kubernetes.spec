@@ -80,6 +80,7 @@ Patch29:        CVE-2026-97047.patch
 Patch30:        CVE-2026-128085.patch
 Patch31:        CVE-2026-124275.patch
 Patch32:        CVE-2026-126533.patch
+Patch33:        CVE-2026-135844.patch
 
 BuildRequires:  flex-devel
 BuildRequires:  glibc-static >= 2.38-21%{?dist}
@@ -339,7 +340,7 @@ fi
 
 %changelog
 * Wed Dec 16 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.30.10-37
-- Patch for CVE-2026-126533, CVE-2026-124275
+- Patch for CVE-2026-126533, CVE-2026-124275, CVE-2026-135844
 
 * Mon Dec 14 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 1.30.10-36
 - Patch for CVE-2026-128085 and CVE-2026-128086
