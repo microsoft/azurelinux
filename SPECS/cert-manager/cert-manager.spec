@@ -49,6 +49,7 @@ Patch32:        CVE-2026-128085.patch
 Patch33:        CVE-2026-97047.patch
 Patch34:        CVE-2026-97044.patch
 Patch35:        CVE-2026-126533.patch
+Patch36:        CVE-2026-154489.patch
 
 BuildRequires:  golang >= 1.26
 Requires:       %{name}-acmesolver
@@ -141,7 +142,7 @@ install -D -m0755 bin/webhook %{buildroot}%{_bindir}/
 
 %changelog
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.12.15-18
-- Patch for CVE-2026-97047, CVE-2026-97044, CVE-2026-126533
+- Patch for CVE-2026-97047, CVE-2026-97044, CVE-2026-126533, CVE-2026-154489
 
 * Wed Nov 25 2026 vijayender Putta <v-vijputta@microsoft.com> - 1.12.15-17
 - Fix CVE-2026-128085 and CVE-2026-128086 with OpenTelemetry v1.47.0
