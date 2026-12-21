@@ -60,6 +60,7 @@ Patch10:        CVE-2026-128085.patch
 Patch11:        CVE-2025-11395.patch
 Patch12:        CVE-2026-97044.patch
 Patch13:        CVE-2026-97047.patch
+Patch14:        CVE-2026-135844.patch
 
 %global debug_package %{nil}
 %define our_gopath %{_topdir}/.gopath
@@ -102,7 +103,7 @@ make test-unit-local
 
 %changelog
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.14.4-19
-- Patch for CVE-2026-97047, CVE-2026-97044
+- Patch for CVE-2026-97047, CVE-2026-97044, CVE-2026-135844
 - Patch for CVE-2025-11395 by upgrading vendored go.podman.io/image/v5 to v5.39.3 and go.podman.io/storage to v1.62.1
 - Drop patches CVE-2022-2879, CVE-2024-6104, CVE-2024-9676, CVE-2025-27144, CVE-2025-58058, CVE-2025-58183, CVE-2025-11065, CVE-2026-24117, CVE-2026-32288, CVE-2026-107324, CVE-2026-107325
 
