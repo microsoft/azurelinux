@@ -51,6 +51,7 @@ Patch32:      CVE-2026-123613.patch
 Patch33:      CVE-2026-123611.patch
 Patch34:      CVE-2026-97044.patch
 Patch35:      CVE-2026-97047.patch
+Patch36:      CVE-2026-135844.patch
 ExclusiveArch: x86_64
 
 BuildRequires:  azurelinux-release
@@ -191,7 +192,7 @@ fi
 
 %changelog
 * Thu Dec 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.15.0.aks0-25
-- Patch for CVE-2026-124851, CVE-2026-123613, CVE-2026-123609, CVE-2026-123611, CVE-2026-97047, CVE-2026-97044
+- Patch for CVE-2026-124851, CVE-2026-123613, CVE-2026-123609, CVE-2026-123611, CVE-2026-97047, CVE-2026-97044, CVE-2026-135844
 
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.15.0.aks0-24
 - Patch for CVE-2026-95838, CVE-2026-116591
