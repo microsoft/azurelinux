@@ -15,6 +15,7 @@ Patch3:         CVE-2026-82474.patch
 Patch4:         CVE-2026-96512.patch
 Patch5:         CVE-2026-149763.patch
 Patch6:         CVE-2026-150135.patch
+Patch7:         CVE-2026-155025.patch
 BuildRequires:  audit-devel
 BuildRequires:  man-db
 BuildRequires:  openssl-devel
@@ -108,7 +109,7 @@ fi
 
 %changelog
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.9.17-5
-- Patch for CVE-2026-150135, CVE-2026-149763
+- Patch for CVE-2026-150135, CVE-2026-149763, CVE-2026-155025
 
 * Mon Sep 28 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.9.17-4
 - Patch for CVE-2026-96512
