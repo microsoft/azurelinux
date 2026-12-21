@@ -1,0 +1,1276 @@
+Backport: https://github.com/microsoft/kata-containers/pull/604
+Source: ca8bc6082d81d025bb1bee018c29038b86f8c905
+
+Prepare virtio-blk devices in the guest before hot-unplug and retry
+failed cleanup. Includes the agent RPC and policy updates. Refreshed
+against msft-main after the switch to native VMDK.
+
+diff --git a/src/agent/policy/src/policy.rs b/src/agent/policy/src/policy.rs
+index ae7ee856b8..59db3c1a23 100644
+--- a/src/agent/policy/src/policy.rs
++++ b/src/agent/policy/src/policy.rs
+@@ -356,6 +356,35 @@ mod tests {
+ 
+     use protocols::agent::CopyFileRequest;
+ 
++    #[tokio::test]
++    async fn test_block_device_removal_policy_requires_opt_in() {
++        let rules = include_str!("../../../tools/genpolicy/rules.rego");
++        for (defaults, expected) in [
++            ("{}", false),
++            (r#"{"PrepareBlockDeviceRemovalRequest": false}"#, false),
++            (r#"{"PrepareBlockDeviceRemovalRequest": true}"#, true),
++        ] {
++            let mut policy = AgentPolicy::new();
++            policy
++                .set_policy(&format!(
++                    "{rules}\npolicy_data := {{\"request_defaults\": {defaults}}}\n"
++                ))
++                .await
++                .unwrap();
++            assert_eq!(
++                policy
++                    .allow_request(
++                        "PrepareBlockDeviceRemovalRequest",
++                        r#"{"pci_path":"01/00"}"#
++                    )
++                    .await
++                    .unwrap()
++                    .0,
++                expected
++            );
++        }
++    }
++
+     struct TestCase {
+         name: String,
+         input: CopyFileRequest,
+diff --git a/src/agent/src/device/block_device_removal.rs b/src/agent/src/device/block_device_removal.rs
+new file mode 100644
+index 0000000000..a9d76fc63d
+--- /dev/null
++++ b/src/agent/src/device/block_device_removal.rs
+@@ -0,0 +1,354 @@
++// Copyright (c) Microsoft Corporation
++//
++// SPDX-License-Identifier: Apache-2.0
++//
++
++use anyhow::{anyhow, bail, Context, Result};
++use std::fs::{self, File, OpenOptions};
++use std::io::ErrorKind;
++use std::os::unix::fs::{FileTypeExt, OpenOptionsExt};
++use std::path::{Path, PathBuf};
++use std::time::{Duration, Instant};
++
++use crate::device::pcipath_to_sysfs;
++use crate::linux_abi::{create_pci_root_bus_path, pcipath_from_dev_tree_path, SYSFS_DIR};
++
++const DISK_RELEASE_TIMEOUT: Duration = Duration::from_secs(2);
++const DISK_RELEASE_POLL_INTERVAL: Duration = Duration::from_millis(20);
++
++#[derive(Debug, thiserror::Error)]
++#[error("block device {device} is still held by {holder}")]
++struct BlockDeviceBusy {
++    device: String,
++    holder: String,
++}
++
++pub fn prepare_block_device_removal(pci_path: &str) -> Result<()> {
++    let (root_complex, path) = pcipath_from_dev_tree_path(pci_path)?;
++    let root = PathBuf::from(format!(
++        "{}{}",
++        SYSFS_DIR,
++        create_pci_root_bus_path(root_complex)
++    ));
++    let relative = pcipath_to_sysfs(root.to_str().context("invalid PCI sysfs root")?, &path)?;
++    let pci_device = root.join(relative.trim_start_matches('/'));
++    let virtio_device = find_virtio_block_device(&pci_device)?;
++    prepare_virtio_block_device(&virtio_device, Path::new("/dev"))
++        .with_context(|| format!("preparing block device at PCI path {pci_path}"))
++}
++
++fn find_virtio_block_device(pci_device: &Path) -> Result<PathBuf> {
++    let mut devices = Vec::new();
++    for entry in fs::read_dir(pci_device).context("reading PCI device")? {
++        let entry = entry?;
++        if !entry.file_name().as_encoded_bytes().starts_with(b"virtio") {
++            continue;
++        }
++        // VIRTIO_ID_BLOCK is 2. Do not unbind a different virtio device.
++        if fs::read_to_string(entry.path().join("device"))?.trim() == "0x0002" {
++            devices.push(entry.path());
++        }
++    }
++    if devices.len() != 1 {
++        bail!("expected one virtio block device, found {}", devices.len());
++    }
++    Ok(devices.remove(0))
++}
++
++fn prepare_virtio_block_device(virtio_device: &Path, dev_root: &Path) -> Result<()> {
++    let driver = virtio_device.join("driver");
++    let driver_path = match fs::canonicalize(&driver) {
++        Ok(path) => path,
++        Err(e) if e.kind() == ErrorKind::NotFound => {
++            // Retrying after successful unbind but failed host removal is safe.
++            if !virtio_device.join("block").try_exists()? {
++                return Ok(());
++            }
++            bail!("unbound virtio device still has block disks");
++        }
++        Err(e) => return Err(e).context("resolving virtio block driver"),
++    };
++    if driver_path.file_name() != Some(std::ffi::OsStr::new("virtio_blk")) {
++        bail!("unexpected virtio block driver {}", driver_path.display());
++    }
++
++    let disks = fs::read_dir(virtio_device.join("block"))?
++        .map(|entry| entry.map(|e| e.path()))
++        .collect::<std::io::Result<Vec<_>>>()?;
++    if disks.len() != 1 {
++        bail!("expected one block disk, found {}", disks.len());
++    }
++    let disk = &disks[0];
++    let name = disk.file_name().context("missing block disk name")?;
++    let device_path = dev_root.join(name);
++    // A whole-disk exclusive claim also rejects mounted/claimed partitions.
++    // Keep the claim until unbind finishes, preventing new mounts in between.
++    let device = wait_for_disk_release(DISK_RELEASE_TIMEOUT, || {
++        ensure_disk_has_no_holders(disk)?;
++        open_exclusive_disk(&device_path)
++    })?;
++    device.sync_all().context("flushing block disk")?;
++
++    let virtio_name = virtio_device
++        .file_name()
++        .context("missing virtio device name")?;
++    fs::write(driver_path.join("unbind"), virtio_name.as_encoded_bytes())
++        .context("unbinding virtio_blk while the backend is available")?;
++
++    if driver.try_exists()? || virtio_device.join("block").try_exists()? {
++        bail!("virtio block driver teardown did not complete");
++    }
++    drop(device);
++    Ok(())
++}
++
++fn wait_for_disk_release<T>(
++    timeout: Duration,
++    mut operation: impl FnMut() -> Result<T>,
++) -> Result<T> {
++    let start = Instant::now();
++    loop {
++        match operation() {
++            Ok(value) => return Ok(value),
++            Err(err)
++                if err.downcast_ref::<BlockDeviceBusy>().is_some()
++                    || err
++                        .downcast_ref::<std::io::Error>()
++                        .is_some_and(|e| e.raw_os_error() == Some(libc::EBUSY)) =>
++            {
++                let remaining = timeout.saturating_sub(start.elapsed());
++                if remaining.is_zero() {
++                    return Err(err)
++                        .context("timed out waiting for block device users to release it");
++                }
++                // Deferred dm removal can return before its backing device is released.
++                std::thread::sleep(DISK_RELEASE_POLL_INTERVAL.min(remaining));
++            }
++            Err(err) => return Err(err),
++        }
++    }
++}
++
++fn ensure_disk_has_no_holders(disk: &Path) -> Result<()> {
++    ensure_no_holders(disk)?;
++    for entry in
++        fs::read_dir(disk).with_context(|| format!("reading block disk {}", disk.display()))?
++    {
++        let entry = entry?;
++        if entry.file_type()?.is_dir() && entry.path().join("partition").try_exists()? {
++            ensure_no_holders(&entry.path())?;
++        }
++    }
++    Ok(())
++}
++
++fn ensure_no_holders(device: &Path) -> Result<()> {
++    if let Some(entry) = fs::read_dir(device.join("holders"))?.next() {
++        return Err(BlockDeviceBusy {
++            device: device.display().to_string(),
++            holder: entry?.file_name().to_string_lossy().into_owned(),
++        }
++        .into());
++    }
++    Ok(())
++}
++
++fn open_exclusive_disk(path: &Path) -> Result<File> {
++    let device = OpenOptions::new()
++        .read(true)
++        .custom_flags(libc::O_EXCL | libc::O_CLOEXEC)
++        .open(path)
++        .with_context(|| format!("claiming unused block disk {}", path.display()))?;
++    if !device.metadata()?.file_type().is_block_device() {
++        return Err(anyhow!("{} is not a block device", path.display()));
++    }
++    Ok(device)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::os::unix::fs::symlink;
++    use tempfile::tempdir;
++
++    #[test]
++    fn resolves_only_virtio_block_devices() {
++        let dir = tempdir().unwrap();
++        assert!(find_virtio_block_device(dir.path()).is_err());
++        for (name, id) in [("virtio0", "0x0001\n"), ("virtio1", "0x0002\n")] {
++            fs::create_dir(dir.path().join(name)).unwrap();
++            fs::write(dir.path().join(name).join("device"), id).unwrap();
++        }
++        assert_eq!(
++            find_virtio_block_device(dir.path()).unwrap(),
++            dir.path().join("virtio1")
++        );
++        fs::create_dir(dir.path().join("virtio2")).unwrap();
++        fs::write(dir.path().join("virtio2/device"), "0x0002\n").unwrap();
++        assert!(find_virtio_block_device(dir.path()).is_err());
++    }
++
++    #[test]
++    fn retry_requires_disk_teardown() {
++        let dir = tempdir().unwrap();
++        assert!(prepare_virtio_block_device(dir.path(), dir.path()).is_ok());
++        fs::create_dir(dir.path().join("block")).unwrap();
++        assert!(prepare_virtio_block_device(dir.path(), dir.path()).is_err());
++    }
++
++    #[test]
++    fn rejects_other_drivers() {
++        let dir = tempdir().unwrap();
++        let driver = dir.path().join("other_driver");
++        fs::create_dir(&driver).unwrap();
++        symlink(driver, dir.path().join("driver")).unwrap();
++        assert!(prepare_virtio_block_device(dir.path(), dir.path())
++            .unwrap_err()
++            .to_string()
++            .contains("unexpected virtio block driver"));
++    }
++
++    #[test]
++    fn rejects_holders_and_missing_holder_information() {
++        let dir = tempdir().unwrap();
++        assert!(ensure_no_holders(dir.path()).is_err());
++        let holders = dir.path().join("holders");
++        fs::create_dir(&holders).unwrap();
++        assert!(ensure_no_holders(dir.path()).is_ok());
++        fs::write(holders.join("dm-0"), "").unwrap();
++        assert!(ensure_no_holders(dir.path()).is_err());
++    }
++
++    #[test]
++    fn scans_disk_with_sysfs_attributes_directories_and_symlinks() {
++        let dir = tempdir().unwrap();
++        let disk = dir.path().join("vda");
++        for name in ["holders", "queue", "power", "vda1/holders"] {
++            fs::create_dir_all(disk.join(name)).unwrap();
++        }
++        for name in ["dev", "size", "stat", "uevent"] {
++            fs::write(disk.join(name), "0\n").unwrap();
++        }
++        fs::write(disk.join("vda1/partition"), "1\n").unwrap();
++        symlink(dir.path(), disk.join("device")).unwrap();
++
++        ensure_disk_has_no_holders(&disk).unwrap();
++
++        fs::write(disk.join("vda1/holders/dm-0"), "").unwrap();
++        let err = ensure_disk_has_no_holders(&disk).unwrap_err();
++        assert!(err.to_string().contains("still held by dm-0"));
++    }
++
++    #[test]
++    fn rejects_disk_and_partition_holders_before_unbinding() {
++        for partition_holder in [false, true] {
++            let dir = tempdir().unwrap();
++            let virtio = dir.path().join("virtio0");
++            let disk = virtio.join("block/vda");
++            let driver = dir.path().join("virtio_blk");
++            fs::create_dir_all(disk.join("holders")).unwrap();
++            fs::create_dir(&driver).unwrap();
++            fs::write(driver.join("unbind"), "").unwrap();
++            symlink(&driver, virtio.join("driver")).unwrap();
++            let held = if partition_holder {
++                let partition = disk.join("vda1");
++                fs::create_dir_all(partition.join("holders")).unwrap();
++                fs::write(partition.join("partition"), "1\n").unwrap();
++                partition
++            } else {
++                disk
++            };
++            fs::write(held.join("holders/dm-0"), "").unwrap();
++            let start = Instant::now();
++            let err = prepare_virtio_block_device(&virtio, dir.path()).unwrap_err();
++            assert!(start.elapsed() >= DISK_RELEASE_TIMEOUT);
++            assert!(err.to_string().contains("timed out"));
++            assert!(format!("{err:#}").contains("still held by dm-0"));
++            assert_eq!(fs::read_to_string(driver.join("unbind")).unwrap(), "");
++        }
++    }
++
++    #[test]
++    fn waits_for_deferred_partition_holder_release() {
++        let dir = tempdir().unwrap();
++        let disk = dir.path().join("vda");
++        fs::create_dir_all(disk.join("holders")).unwrap();
++        fs::create_dir_all(disk.join("vda1/holders")).unwrap();
++        fs::write(disk.join("vda1/partition"), "1\n").unwrap();
++        let holder = disk.join("vda1/holders/dm-0");
++        fs::write(&holder, "").unwrap();
++        let mut attempts = 0;
++
++        wait_for_disk_release(DISK_RELEASE_TIMEOUT, || {
++            attempts += 1;
++            let result = ensure_disk_has_no_holders(&disk);
++            if attempts == 1 {
++                fs::remove_file(&holder).unwrap();
++            }
++            result
++        })
++        .unwrap();
++        assert_eq!(attempts, 2);
++    }
++
++    #[test]
++    fn retries_exclusive_claim_busy_but_not_other_io_errors() {
++        let mut attempts = 0;
++        wait_for_disk_release(DISK_RELEASE_TIMEOUT, || {
++            attempts += 1;
++            if attempts == 1 {
++                return Err(std::io::Error::from_raw_os_error(libc::EBUSY).into());
++            }
++            Ok(())
++        })
++        .unwrap();
++        assert_eq!(attempts, 2);
++
++        attempts = 0;
++        let result: Result<()> = wait_for_disk_release(DISK_RELEASE_TIMEOUT, || {
++            attempts += 1;
++            Err(std::io::Error::from_raw_os_error(libc::ENOTDIR).into())
++        });
++        assert_eq!(attempts, 1);
++        assert_eq!(
++            result
++                .unwrap_err()
++                .downcast_ref::<std::io::Error>()
++                .unwrap()
++                .raw_os_error(),
++            Some(libc::ENOTDIR)
++        );
++    }
++
++    #[test]
++    fn persistent_holders_and_busy_claims_time_out() {
++        let dir = tempdir().unwrap();
++        fs::create_dir(dir.path().join("holders")).unwrap();
++        fs::write(dir.path().join("holders/dm-0"), "").unwrap();
++        let err =
++            wait_for_disk_release(Duration::ZERO, || ensure_no_holders(dir.path())).unwrap_err();
++        assert!(err.to_string().contains("timed out"));
++        assert!(format!("{err:#}").contains("still held by dm-0"));
++
++        let result: Result<()> = wait_for_disk_release(Duration::ZERO, || {
++            Err(std::io::Error::from_raw_os_error(libc::EBUSY).into())
++        });
++        assert!(result.unwrap_err().to_string().contains("timed out"));
++    }
++
++    #[test]
++    fn rejects_non_block_devices() {
++        let dir = tempdir().unwrap();
++        let path = dir.path().join("disk");
++        fs::write(&path, "").unwrap();
++        assert!(open_exclusive_disk(&path).is_err());
++        assert!(open_exclusive_disk(&dir.path().join("missing")).is_err());
++    }
++
++    #[test]
++    fn rejects_invalid_pci_paths() {
++        for path in ["", "../", "/sys", "xx", "00/../../"] {
++            assert!(prepare_block_device_removal(path).is_err());
++        }
++    }
++}
+diff --git a/src/agent/src/device/mod.rs b/src/agent/src/device/mod.rs
+index 07745725d7..2dc30a46cb 100644
+--- a/src/agent/src/device/mod.rs
++++ b/src/agent/src/device/mod.rs
+@@ -36,6 +36,7 @@ use tokio::time::Duration;
+ use tracing::instrument;
+ 
+ pub mod block_device_handler;
++pub mod block_device_removal;
+ pub mod network_device_handler;
+ pub mod nvdimm_device_handler;
+ pub mod scsi_device_handler;
+diff --git a/src/agent/src/rpc.rs b/src/agent/src/rpc.rs
+index 6f1480f4dd..81d8d69300 100644
+--- a/src/agent/src/rpc.rs
++++ b/src/agent/src/rpc.rs
+@@ -1205,6 +1205,25 @@ impl agent_ttrpc::AgentService for AgentService {
+         Ok(Empty::new())
+     }
+ 
++    async fn prepare_block_device_removal(
++        &self,
++        ctx: &TtrpcContext,
++        req: protocols::agent::PrepareBlockDeviceRemovalRequest,
++    ) -> ttrpc::Result<Empty> {
++        trace_rpc_call!(ctx, "prepare_block_device_removal", req);
++        is_allowed(&req).await?;
++        let sandbox = self.sandbox.clone().lock_owned().await;
++        tokio::task::spawn_blocking(move || {
++            let _sandbox = sandbox;
++            crate::device::block_device_removal::prepare_block_device_removal(&req.pci_path)
++        })
++        .await
++        .map_ttrpc_err(same)?
++        .map_ttrpc_err(same)?;
++        info!(sl(), "guest block device prepared for host removal");
++        Ok(Empty::new())
++    }
++
+     async fn write_stdin(
+         &self,
+         _ctx: &TtrpcContext,
+diff --git a/src/kata-opa/allow-all-except-exec-process.rego b/src/kata-opa/allow-all-except-exec-process.rego
+index a005b16971..79b0cd4cbb 100644
+--- a/src/kata-opa/allow-all-except-exec-process.rego
++++ b/src/kata-opa/allow-all-except-exec-process.rego
+@@ -22,6 +22,7 @@ default MemAgentMemcgConfig := true
+ default MemHotplugByProbeRequest := true
+ default OnlineCPUMemRequest := true
+ default PauseContainerRequest := true
++default PrepareBlockDeviceRemovalRequest := true
+ default PrepareGuestMountRequest := true
+ default PullImageRequest := true
+ default ReadStreamRequest := true
+diff --git a/src/kata-opa/allow-all.rego b/src/kata-opa/allow-all.rego
+index 65cd558123..25c075fca0 100644
+--- a/src/kata-opa/allow-all.rego
++++ b/src/kata-opa/allow-all.rego
+@@ -24,6 +24,7 @@ default MemAgentMemcgConfig := true
+ default MemHotplugByProbeRequest := true
+ default OnlineCPUMemRequest := true
+ default PauseContainerRequest := true
++default PrepareBlockDeviceRemovalRequest := true
+ default PrepareGuestMountRequest := true
+ default PullImageRequest := true
+ default ReadStreamRequest := true
+diff --git a/src/libs/protocols/protos/agent.proto b/src/libs/protocols/protos/agent.proto
+index 76e00719c0..a1fbcef9d0 100644
+--- a/src/libs/protocols/protos/agent.proto
++++ b/src/libs/protocols/protos/agent.proto
+@@ -76,6 +76,10 @@ service AgentService {
+ 	rpc GetOOMEvent(GetOOMEventRequest) returns (OOMEvent);
+ 	rpc AddSwap(AddSwapRequest) returns (google.protobuf.Empty);
+ 	rpc AddSwapPath(AddSwapPathRequest) returns (google.protobuf.Empty);
++	// Drain and unbind a virtio-blk PCI disk while its backend is still available.
++	// Call only after all consumers (including mounts and device-mapper) are gone.
++	// A successful response permits host-side PCI removal; errors must prevent it.
++	rpc PrepareBlockDeviceRemoval(PrepareBlockDeviceRemovalRequest) returns (google.protobuf.Empty);
+ 	rpc GetVolumeStats(VolumeStatsRequest) returns (VolumeStatsResponse);
+ 	rpc ResizeVolume(ResizeVolumeRequest) returns (google.protobuf.Empty);
+ 	rpc SetPolicy(SetPolicyRequest) returns (google.protobuf.Empty);
+@@ -125,6 +129,11 @@ message StartContainerRequest {
+ 	string container_id = 1;
+ }
+ 
++message PrepareBlockDeviceRemovalRequest {
++	// Guest PCI topology path, in the same format as a "blk" Storage source.
++	string pci_path = 1;
++}
++
+ message RemoveContainerRequest {
+ 	string container_id = 1;
+ 
+diff --git a/src/runtime-rs/README.md b/src/runtime-rs/README.md
+index 8889aac0cc..70fb0ade51 100644
+--- a/src/runtime-rs/README.md
++++ b/src/runtime-rs/README.md
+@@ -85,6 +85,52 @@ The built-in VMM mode (Dragonball) is recommended for production, offering super
+ 
+ Communication with guest OS agent via ttRPC. Supports `KataAgent` for full container lifecycle management.
+ 
++#### Preparing virtio-blk PCI disks for removal
++
++Before unplugging the final reference to a virtio-blk PCI disk, the shared
++device manager sends `PrepareBlockDeviceRemoval` to the guest agent. This applies
++to container rootfs disks (including EROFS snapshotter images) and block volumes,
++independently of the VMM, so it can be tested with QEMU as well as OpenVMM.
++Other block transports retain their existing removal behavior.
++
++The container must first be stopped and its storage unmounted, including
++device-mapper/verity mappings. The agent resolves the disk by its PCI topology
++path, checks the disk and partition holders, exclusively claims the whole disk,
++flushes it, and synchronously unbinds `virtio_blk`. Linux tears down the block
++device and virtqueues **while the backend can still complete I/O**. Only then
++does runtime-rs request VMM removal. The PCI transport stays bound, allowing
++QEMU's normal ACPI eject handshake to proceed; OpenVMM can surprise-remove the
++now-unused PCI function.
++
++Deferred dm-verity removal may return before the kernel releases its backing
++partitions. Preparation waits up to two seconds for holders and exclusive
++claims to clear, polling every 20 milliseconds. Only busy conditions are retried;
++other errors fail immediately. A disk that remains busy is never unbound or
++unplugged.
++
++Preparation errors, including busy disks, policy denial, timeouts, and an agent
++that does not implement the RPC, prevent unplug and index reuse. If host removal
++fails after preparation, retrying preparation recognizes the already-unbound
++disk. The disk cannot be used again after preparation; removal must be retried
++or the sandbox stopped. Once preparation is attempted, the runtime blocks new
++attachments to that disk, since a timed-out RPC may still complete in the guest.
++Shared disks are prepared only on their final reference.
++
++Deploy the updated runtime **and** agent (rebuild the guest image/initrd), and
++start a new sandbox. Agent-policy deployments must explicitly authorize
++`PrepareBlockDeviceRemovalRequest` in their policy (with genpolicy, set
++`request_defaults.PrepareBlockDeviceRemovalRequest` to `true` and regenerate);
++existing policies do not automatically allow the new operation.
++This is not a replacement for the Linux
++virtio-blk surprise-removal fix, and it does not make arbitrary active raw-device
++users safe: callers must release all consumers before requesting removal.
++
++For an integration check, run a restarting pod with an EROFS-backed image on
++each VMM. Verify `guest block device prepared for host removal` precedes host
++unplug in the logs, repeated restarts do not hang, and another container in the
++same sandbox remains functional. Also try preparation with a mounted partition
++or live dm-verity mapping: it must fail without host unplug.
++
+ ### persist
+ 
+ State serialization to disk for sandbox recovery after restart. Stores `state.json` under `/run/kata/<sandbox-id>/`.
+diff --git a/src/runtime-rs/crates/agent/src/kata/agent.rs b/src/runtime-rs/crates/agent/src/kata/agent.rs
+index f0c8acbb1a..f35c2ad66a 100644
+--- a/src/runtime-rs/crates/agent/src/kata/agent.rs
++++ b/src/runtime-rs/crates/agent/src/kata/agent.rs
+@@ -288,6 +288,7 @@ impl_agent!(
+     get_guest_details | crate::GetGuestDetailsRequest | crate::GuestDetailsResponse | None,
+     add_swap | crate::AddSwapRequest | crate::Empty | None,
+     add_swap_path | crate::AddSwapPathRequest | crate::Empty | None,
++    prepare_block_device_removal | crate::PrepareBlockDeviceRemovalRequest | crate::Empty | None,
+     set_policy | crate::SetPolicyRequest | crate::Empty | None,
+     get_diagnostic_data | crate::GetDiagnosticDataRequest | crate::GetDiagnosticDataResponse | None
+ );
+diff --git a/src/runtime-rs/crates/agent/src/kata/trans.rs b/src/runtime-rs/crates/agent/src/kata/trans.rs
+index e856a26c19..2094330298 100644
+--- a/src/runtime-rs/crates/agent/src/kata/trans.rs
++++ b/src/runtime-rs/crates/agent/src/kata/trans.rs
+@@ -36,6 +36,15 @@ fn trans_vec<F: Sized + Clone, T: From<F>>(from: Vec<F>) -> Vec<T> {
+     from.into_iter().map(|f| f.into()).collect()
+ }
+ 
++impl From<crate::PrepareBlockDeviceRemovalRequest> for agent::PrepareBlockDeviceRemovalRequest {
++    fn from(from: crate::PrepareBlockDeviceRemovalRequest) -> Self {
++        Self {
++            pci_path: from.pci_path,
++            ..Default::default()
++        }
++    }
++}
++
+ fn from_option<F: Sized, T: From<F>>(from: Option<F>) -> protobuf::MessageField<T> {
+     match from {
+         Some(f) => protobuf::MessageField::from_option(Some(T::from(f))),
+diff --git a/src/runtime-rs/crates/agent/src/lib.rs b/src/runtime-rs/crates/agent/src/lib.rs
+index 7ae989305f..e0ad03c8e0 100644
+--- a/src/runtime-rs/crates/agent/src/lib.rs
++++ b/src/runtime-rs/crates/agent/src/lib.rs
+@@ -13,6 +13,7 @@ pub mod kata;
+ mod log_forwarder;
+ mod sock;
+ pub mod types;
++pub use types::PrepareBlockDeviceRemovalRequest;
+ pub use types::{
+     ARPNeighbor, ARPNeighbors, AddArpNeighborRequest, AddSwapPathRequest, AddSwapRequest,
+     BlkioStatsEntry, CheckRequest, CloseStdinRequest, ContainerID, ContainerProcessID,
+@@ -126,6 +127,10 @@ pub trait Agent: AgentManager + HealthService + Send + Sync {
+     async fn get_guest_details(&self, req: GetGuestDetailsRequest) -> Result<GuestDetailsResponse>;
+     async fn add_swap(&self, req: AddSwapRequest) -> Result<Empty>;
+     async fn add_swap_path(&self, req: AddSwapPathRequest) -> Result<Empty>;
++    async fn prepare_block_device_removal(
++        &self,
++        req: PrepareBlockDeviceRemovalRequest,
++    ) -> Result<Empty>;
+     async fn set_policy(&self, req: SetPolicyRequest) -> Result<Empty>;
+ 
+     // diagnostics
+diff --git a/src/runtime-rs/crates/agent/src/types.rs b/src/runtime-rs/crates/agent/src/types.rs
+index a73a97f24f..358b6f13ef 100644
+--- a/src/runtime-rs/crates/agent/src/types.rs
++++ b/src/runtime-rs/crates/agent/src/types.rs
+@@ -13,6 +13,11 @@ use oci_spec::runtime as oci;
+ 
+ pub const DEFAULT_REMOVE_CONTAINER_REQUEST_TIMEOUT: u32 = 10;
+ 
++#[derive(Debug, PartialEq, Clone, Default)]
++pub struct PrepareBlockDeviceRemovalRequest {
++    pub pci_path: String,
++}
++
+ #[derive(PartialEq, Clone, Default)]
+ pub struct Empty {}
+ 
+diff --git a/src/runtime-rs/crates/hypervisor/src/device/device_manager.rs b/src/runtime-rs/crates/hypervisor/src/device/device_manager.rs
+index 3b88b4d24f..9235de1378 100644
+--- a/src/runtime-rs/crates/hypervisor/src/device/device_manager.rs
++++ b/src/runtime-rs/crates/hypervisor/src/device/device_manager.rs
+@@ -5,7 +5,7 @@
+ //
+ 
+ use std::{
+-    collections::HashMap,
++    collections::{HashMap, HashSet},
+     path::{Path, PathBuf},
+     sync::Arc,
+ };
+@@ -35,6 +35,11 @@ use super::{
+ 
+ pub type ArcMutexDevice = Arc<Mutex<dyn Device>>;
+ 
++#[async_trait::async_trait]
++pub trait BlockDeviceRemoval: std::fmt::Debug + Send + Sync {
++    async fn prepare(&self, config: &BlockConfigModern) -> Result<()>;
++}
++
+ macro_rules! declare_index {
+     ($self:ident, $index:ident, $released_index:ident) => {{
+         let current_index = if let Some(index) = $self.$released_index.pop() {
+@@ -105,6 +110,8 @@ pub struct DeviceManager {
+     hypervisor: Arc<dyn Hypervisor>,
+     shared_info: SharedInfo,
+     pcie_topology: Option<PCIeTopology>,
++    block_device_removal: Option<Arc<dyn BlockDeviceRemoval>>,
++    pending_block_removals: HashSet<String>,
+ }
+ 
+ impl DeviceManager {
+@@ -118,9 +125,15 @@ impl DeviceManager {
+             hypervisor,
+             shared_info: SharedInfo::new().await,
+             pcie_topology: PCIeTopology::new(topo_config),
++            block_device_removal: None,
++            pending_block_removals: HashSet::new(),
+         })
+     }
+ 
++    pub fn set_block_device_removal(&mut self, handler: Arc<dyn BlockDeviceRemoval>) {
++        self.block_device_removal = Some(handler);
++    }
++
+     pub fn get_pcie_topology(&self) -> Option<PCIeTopology> {
+         self.pcie_topology.clone()
+     }
+@@ -134,6 +147,11 @@ impl DeviceManager {
+     }
+ 
+     async fn try_add_device(&mut self, device_id: &str) -> Result<()> {
++        if self.pending_block_removals.contains(device_id) {
++            return Err(anyhow!(
++                "block device {device_id} has pending guest removal"
++            ));
++        }
+         // find the device
+         let device = self
+             .devices
+@@ -185,6 +203,21 @@ impl DeviceManager {
+     pub async fn try_remove_device(&mut self, device_id: &str) -> Result<()> {
+         if let Some(dev) = self.devices.get(device_id) {
+             let mut device_guard = dev.lock().await;
++            let mut shared_block = false;
++            if let DeviceType::BlockModern(block) = device_guard.get_device_info().await {
++                let block = block.lock().await;
++                shared_block = block.attach_count > 1;
++                if block.attach_count == 1 && block.config.driver_option == KATA_BLK_DEV_TYPE {
++                    if let Some(handler) = &self.block_device_removal {
++                        // A timed-out RPC may still finish unbinding in the guest.
++                        self.pending_block_removals.insert(device_id.to_string());
++                        handler
++                            .prepare(&block.config)
++                            .await
++                            .context("preparing guest block device for removal")?;
++                    }
++                }
++            }
+             let result = match device_guard
+                 .detach(&mut self.pcie_topology.as_mut(), self.hypervisor.as_ref())
+                 .await
+@@ -206,9 +239,10 @@ impl DeviceManager {
+             };
+ 
+             // if detach success, remove it from device manager
+-            if result.is_ok() {
++            if result.is_ok() && !shared_block {
+                 drop(device_guard);
+                 self.devices.remove(device_id);
++                self.pending_block_removals.remove(device_id);
+             }
+ 
+             return result;
+@@ -691,7 +725,7 @@ pub async fn find_cold_plugged_vfio_ap(
+ 
+ #[cfg(test)]
+ mod tests {
+-    use super::DeviceManager;
++    use super::{BlockDeviceRemoval, DeviceManager};
+     use crate::{
+         device::{device_manager::get_block_device_info, DeviceConfig, DeviceType},
+         qemu::Qemu,
+@@ -703,6 +737,119 @@ mod tests {
+     use tests_utils::load_test_config;
+     use tokio::sync::RwLock;
+ 
++    #[derive(Debug)]
++    struct RemovalPreparation {
++        calls: Arc<std::sync::atomic::AtomicUsize>,
++        fail: bool,
++    }
++
++    #[async_trait::async_trait]
++    impl BlockDeviceRemoval for RemovalPreparation {
++        async fn prepare(&self, _config: &BlockConfigModern) -> Result<()> {
++            self.calls.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
++            if self.fail {
++                return Err(anyhow!("guest disk is busy"));
++            }
++            Ok(())
++        }
++    }
++
++    async fn removal_test_manager(
++        count: u64,
++        driver: &str,
++        fail: bool,
++    ) -> (
++        DeviceManager,
++        Arc<std::sync::atomic::AtomicUsize>,
++        Arc<tokio::sync::Mutex<crate::BlockDeviceModern>>,
++    ) {
++        let mut dm = DeviceManager::new(Arc::new(Qemu::new()), None)
++            .await
++            .unwrap();
++        let mut handle = crate::BlockDeviceModernHandle::new(
++            "disk".to_string(),
++            BlockConfigModern {
++                driver_option: driver.to_string(),
++                index: 7,
++                ..Default::default()
++            },
++        );
++        use crate::device::Device;
++        for _ in 0..count {
++            handle.increase_attach_count().await.unwrap();
++        }
++        let block = handle.arc();
++        dm.devices.insert(
++            "disk".to_string(),
++            Arc::new(tokio::sync::Mutex::new(handle)),
++        );
++        let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
++        dm.set_block_device_removal(Arc::new(RemovalPreparation {
++            calls: calls.clone(),
++            fail,
++        }));
++        (dm, calls, block)
++    }
++
++    #[tokio::test]
++    async fn shared_block_is_retained_and_not_prepared() {
++        let (mut dm, calls, block) = removal_test_manager(2, KATA_BLK_DEV_TYPE, true).await;
++        dm.try_remove_device("disk").await.unwrap();
++        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
++        assert_eq!(block.lock().await.attach_count, 1);
++        assert!(dm.devices.contains_key("disk"));
++        assert!(dm.shared_info.released_block_index.is_empty());
++
++        assert!(dm.try_remove_device("disk").await.is_err());
++        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
++        assert_eq!(block.lock().await.attach_count, 1);
++    }
++
++    #[tokio::test]
++    async fn preparation_failure_prevents_detach_and_index_reuse() {
++        let (mut dm, calls, block) = removal_test_manager(1, KATA_BLK_DEV_TYPE, true).await;
++        let err = dm.try_remove_device("disk").await.unwrap_err();
++        assert!(format!("{err:#}").contains("guest disk is busy"));
++        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 1);
++        assert_eq!(block.lock().await.attach_count, 1);
++        assert!(dm.devices.contains_key("disk"));
++        assert!(dm.shared_info.released_block_index.is_empty());
++        assert!(dm.try_add_device("disk").await.is_err());
++        assert!(dm.devices.contains_key("disk"));
++        assert_eq!(block.lock().await.attach_count, 1);
++    }
++
++    #[tokio::test]
++    async fn host_failure_after_preparation_is_retryable() {
++        let (mut dm, calls, block) = removal_test_manager(1, KATA_BLK_DEV_TYPE, false).await;
++        for expected_calls in 1..=2 {
++            // QEMU has no QMP connection, so host unplug must fail after preparation.
++            let err = dm.try_remove_device("disk").await.unwrap_err();
++            assert!(format!("{err:#}").contains("QMP not initialized"));
++            assert_eq!(
++                calls.load(std::sync::atomic::Ordering::SeqCst),
++                expected_calls
++            );
++            assert_eq!(block.lock().await.attach_count, 1);
++            assert!(dm.devices.contains_key("disk"));
++            assert!(dm.shared_info.released_block_index.is_empty());
++        }
++    }
++
++    #[tokio::test]
++    async fn other_block_transports_are_not_prepared() {
++        for driver in [
++            crate::KATA_SCSI_DEV_TYPE,
++            crate::KATA_MMIO_BLK_DEV_TYPE,
++            crate::KATA_CCW_DEV_TYPE,
++            crate::KATA_NVDIMM_DEV_TYPE,
++        ] {
++            let (mut dm, calls, _) = removal_test_manager(1, driver, true).await;
++            assert!(dm.try_remove_device("disk").await.is_err());
++            assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 0);
++        }
++    }
++
+     async fn new_device_manager() -> Result<Arc<RwLock<DeviceManager>>> {
+         let hypervisor_name: &str = "qemu";
+         let toml_config = load_test_config(hypervisor_name.to_owned())?;
+diff --git a/src/runtime-rs/crates/hypervisor/src/qemu/qmp.rs b/src/runtime-rs/crates/hypervisor/src/qemu/qmp.rs
+index 72528a3f5e..17d9e45d29 100644
+--- a/src/runtime-rs/crates/hypervisor/src/qemu/qmp.rs
++++ b/src/runtime-rs/crates/hypervisor/src/qemu/qmp.rs
+@@ -1415,6 +1415,11 @@ impl Qmp {
+ 
+     /// Hotunplug block device.
+     pub fn hotunplug_block_device(&mut self, block_driver: &str, index: u64) -> Result<()> {
++        warn!(
++            sl!(),
++            "hotunplug_block_device: block_driver = {block_driver} , index = {index}"
++        );
++
+         let node_name = block_node_name(index);
+ 
+         let result = (|| -> Result<()> {
+diff --git a/src/runtime-rs/crates/resource/src/block_device.rs b/src/runtime-rs/crates/resource/src/block_device.rs
+index e64715a451..fdac0ba85b 100644
+--- a/src/runtime-rs/crates/resource/src/block_device.rs
++++ b/src/runtime-rs/crates/resource/src/block_device.rs
+@@ -3,11 +3,35 @@
+ // SPDX-License-Identifier: Apache-2.0
+ //
+ 
+-use anyhow::{anyhow, Result};
++use agent::{Agent, PrepareBlockDeviceRemovalRequest};
++use anyhow::{anyhow, Context, Result};
++use async_trait::async_trait;
++use hypervisor::device::device_manager::BlockDeviceRemoval;
+ use hypervisor::{
+     BlockConfigModern, KATA_BLK_DEV_TYPE, KATA_CCW_DEV_TYPE, KATA_MMIO_BLK_DEV_TYPE,
+     KATA_NVDIMM_DEV_TYPE, KATA_SCSI_DEV_TYPE,
+ };
++use std::sync::Arc;
++
++pub(crate) struct GuestBlockDeviceRemoval(pub Arc<dyn Agent>);
++
++impl std::fmt::Debug for GuestBlockDeviceRemoval {
++    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        f.write_str("GuestBlockDeviceRemoval")
++    }
++}
++
++#[async_trait]
++impl BlockDeviceRemoval for GuestBlockDeviceRemoval {
++    async fn prepare(&self, config: &BlockConfigModern) -> Result<()> {
++        let pci_path = agent_storage_source_from_block_config(config)?;
++        self.0
++            .prepare_block_device_removal(PrepareBlockDeviceRemovalRequest { pci_path })
++            .await
++            .context("agent prepare block device removal")?;
++        Ok(())
++    }
++}
+ 
+ /// Return the source value to pass to the agent for a hypervisor block device.
+ pub(crate) fn agent_storage_source_from_block_config(config: &BlockConfigModern) -> Result<String> {
+diff --git a/src/runtime-rs/crates/resource/src/manager_inner.rs b/src/runtime-rs/crates/resource/src/manager_inner.rs
+index 570290d9fc..5b3ed89d15 100644
+--- a/src/runtime-rs/crates/resource/src/manager_inner.rs
++++ b/src/runtime-rs/crates/resource/src/manager_inner.rs
+@@ -35,6 +35,7 @@ use std::path::{Path, PathBuf};
+ use tokio::{runtime, sync::RwLock};
+ 
+ use crate::{
++    block_device::GuestBlockDeviceRemoval,
+     cdi_devices::{sort_options_by_pcipath, ContainerDevice, DeviceInfo},
+     cgroups::{CgroupArgs, CgroupsResource},
+     cpu_mem::{
+@@ -77,9 +78,10 @@ impl ResourceManagerInner {
+     ) -> Result<Self> {
+         let topo_config = TopologyConfigInfo::new(&toml_config);
+         // create device manager
+-        let dev_manager = DeviceManager::new(hypervisor.clone(), topo_config.as_ref())
++        let mut dev_manager = DeviceManager::new(hypervisor.clone(), topo_config.as_ref())
+             .await
+             .context("failed to create device manager")?;
++        dev_manager.set_block_device_removal(Arc::new(GuestBlockDeviceRemoval(agent.clone())));
+         let device_manager = Arc::new(RwLock::new(dev_manager));
+ 
+         let cgroups_resource = CgroupsResource::new(sid, &toml_config)?;
+@@ -1195,9 +1197,12 @@ impl Persist for ResourceManagerInner {
+         let topo_config = TopologyConfigInfo::new(&args.config);
+ 
+         let mem_resource = MemResource::default();
+-        let device_manager = Arc::new(RwLock::new(
+-            DeviceManager::new(resource_args.hypervisor.clone(), topo_config.as_ref()).await?,
+-        ));
++        let mut dev_manager =
++            DeviceManager::new(resource_args.hypervisor.clone(), topo_config.as_ref()).await?;
++        dev_manager.set_block_device_removal(Arc::new(GuestBlockDeviceRemoval(
++            resource_args.agent.clone(),
++        )));
++        let device_manager = Arc::new(RwLock::new(dev_manager));
+ 
+         let swap_resource = if resource_args
+             .hypervisor
+diff --git a/src/runtime-rs/crates/resource/src/rootfs/erofs_rootfs.rs b/src/runtime-rs/crates/resource/src/rootfs/erofs_rootfs.rs
+index bebc3e81a7..bb87171c43 100644
+--- a/src/runtime-rs/crates/resource/src/rootfs/erofs_rootfs.rs
++++ b/src/runtime-rs/crates/resource/src/rootfs/erofs_rootfs.rs
+@@ -41,7 +41,7 @@ use std::io::{BufWriter, Write};
+ use std::path::{Component, Path, PathBuf};
+ use std::sync::Arc;
+ use tempfile::NamedTempFile;
+-use tokio::sync::RwLock;
++use tokio::sync::{Mutex, RwLock};
+ 
+ /// EROFS rootfs type identifier
+ pub(crate) const EROFS_ROOTFS_TYPE: &str = "erofs";
+@@ -499,7 +499,7 @@ pub(crate) struct ErofsMultiLayerRootfs {
+     cri_name: String,
+     container_id: String,
+     guest_path: String,
+-    device_ids: Vec<String>,
++    device_ids: Mutex<Vec<String>>,
+     // Writable layer storage (upper layer), typically ext4 and optional when
+     // the agent creates a /run-backed upper.
+     rwlayer_storage: Option<Storage>,
+@@ -1026,7 +1026,7 @@ impl ErofsMultiLayerRootfs {
+             cri_name: cri_name.to_string(),
+             container_id: cid.to_string(),
+             guest_path: container_path,
+-            device_ids,
++            device_ids: Mutex::new(device_ids),
+             rwlayer_storage,
+             erofs_storages,
+             vmdk_path,
+@@ -1288,7 +1288,7 @@ impl Rootfs for ErofsMultiLayerRootfs {
+     }
+ 
+     async fn get_device_id(&self) -> Result<Option<String>> {
+-        Ok(self.device_ids.first().cloned())
++        Ok(self.device_ids.lock().await.first().cloned())
+     }
+ 
+     async fn snapshot_host_id(&self) -> Option<String> {
+@@ -1315,8 +1315,10 @@ impl Rootfs for ErofsMultiLayerRootfs {
+         };
+ 
+         let mut dm = device_manager.write().await;
+-        for device_id in &self.device_ids {
++        let mut device_ids = self.device_ids.lock().await;
++        while let Some(device_id) = device_ids.first() {
+             dm.try_remove_device(device_id).await?;
++            device_ids.remove(0);
+         }
+ 
+         // Clean up generated VMDK descriptor file if it exists.
+@@ -1659,7 +1661,7 @@ mod tests {
+             cri_name: "workload".to_string(),
+             container_id: "host-workload-id".to_string(),
+             guest_path: "/run/kata-containers/workload/rootfs".to_string(),
+-            device_ids: Vec::new(),
++            device_ids: Mutex::new(Vec::new()),
+             rwlayer_storage: None,
+             erofs_storages: Vec::new(),
+             vmdk_path: Some(live_vmdk.clone()),
+@@ -1767,7 +1769,7 @@ mod tests {
+             cri_name: "workload".to_string(),
+             container_id: "host-workload-id".to_string(),
+             guest_path: "/run/kata-containers/workload/rootfs".to_string(),
+-            device_ids: Vec::new(),
++            device_ids: Mutex::new(Vec::new()),
+             rwlayer_storage: None,
+             erofs_storages: Vec::new(),
+             vmdk_path: Some(live_vmdk.clone()),
+diff --git a/src/runtime-rs/crates/runtimes/virt_container/src/container_manager/container_inner.rs b/src/runtime-rs/crates/runtimes/virt_container/src/container_manager/container_inner.rs
+index 140867f9c8..e7a17f64fa 100644
+--- a/src/runtime-rs/crates/runtimes/virt_container/src/container_manager/container_inner.rs
++++ b/src/runtime-rs/crates/runtimes/virt_container/src/container_manager/container_inner.rs
+@@ -37,6 +37,7 @@ pub struct ContainerInner {
+     pub(crate) rootfs: Vec<Arc<dyn Rootfs>>,
+     pub(crate) volumes: Vec<Arc<dyn Volume>>,
+     pub(crate) linux_resources: Option<LinuxResources>,
++    guest_removed: bool,
+ }
+ 
+ impl ContainerInner {
+@@ -54,6 +55,7 @@ impl ContainerInner {
+             rootfs: vec![],
+             volumes: vec![],
+             linux_resources,
++            guest_removed: false,
+         }
+     }
+ 
+@@ -203,24 +205,22 @@ impl ContainerInner {
+         let exit_status = self.get_exit_status().await;
+         let _locked_exit_status = exit_status.read().await;
+         info!(self.logger, "container terminated");
+-        let remove_request = agent::RemoveContainerRequest {
+-            container_id: guest_id.to_string(),
+-            ..Default::default()
+-        };
+-        self.agent
+-            .remove_container(remove_request)
+-            .await
+-            .or_else(|e| {
+-                if force {
++        if !self.guest_removed {
++            let remove_request = agent::RemoveContainerRequest {
++                container_id: guest_id.to_string(),
++                ..Default::default()
++            };
++            match self.agent.remove_container(remove_request).await {
++                Ok(_) => self.guest_removed = true,
++                Err(e) if force => {
+                     warn!(
+                         self.logger,
+                         "stop container: agent remove container failed: {}", e
+                     );
+-                    Ok(agent::Empty::new())
+-                } else {
+-                    Err(e)
+                 }
+-            })?;
++                Err(e) => return Err(e),
++            }
++        }
+ 
+         // close the exit channel to wakeup wait service
+         // send to notify watchers who are waiting for the process exit
+@@ -379,6 +379,7 @@ impl ContainerInner {
+ 
+     async fn clean_volumes(&mut self, device_manager: &RwLock<DeviceManager>) -> Result<()> {
+         let mut unhandled = Vec::new();
++        let mut first_error = None;
+         for v in self.volumes.iter() {
+             if let Err(err) = v.cleanup(device_manager).await {
+                 unhandled.push(Arc::clone(v));
+@@ -388,16 +389,19 @@ impl ContainerInner {
+                     v.get_volume_mount(),
+                     err
+                 );
++                first_error.get_or_insert(err);
+             }
+         }
+-        if !unhandled.is_empty() {
+-            self.volumes = unhandled;
++        self.volumes = unhandled;
++        if let Some(err) = first_error {
++            return Err(err).context("failed to clean container volumes");
+         }
+         Ok(())
+     }
+ 
+     async fn clean_rootfs(&mut self, device_manager: &RwLock<DeviceManager>) -> Result<()> {
+         let mut unhandled = Vec::new();
++        let mut first_error = None;
+         for rootfs in self.rootfs.iter() {
+             if let Err(err) = rootfs.cleanup(device_manager).await {
+                 unhandled.push(Arc::clone(rootfs));
+@@ -407,11 +411,92 @@ impl ContainerInner {
+                     self.container_id(),
+                     err
+                 );
++                first_error.get_or_insert(err);
+             }
+         }
+-        if !unhandled.is_empty() {
+-            self.rootfs = unhandled;
++        self.rootfs = unhandled;
++        if let Some(err) = first_error {
++            return Err(err).context("failed to clean container rootfs");
+         }
+         Ok(())
+     }
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
++
++    struct RetryRootfs {
++        fail: AtomicBool,
++        calls: AtomicUsize,
++    }
++
++    #[async_trait::async_trait]
++    impl Rootfs for RetryRootfs {
++        async fn get_guest_rootfs_path(&self) -> Result<String> {
++            Ok(String::new())
++        }
++
++        async fn get_rootfs_mount(&self) -> Result<Vec<oci_spec::runtime::Mount>> {
++            Ok(Vec::new())
++        }
++
++        async fn get_storage(&self) -> Option<Vec<agent::Storage>> {
++            None
++        }
++
++        async fn get_device_id(&self) -> Result<Option<String>> {
++            Ok(None)
++        }
++
++        async fn cleanup(&self, _device_manager: &RwLock<DeviceManager>) -> Result<()> {
++            self.calls.fetch_add(1, Ordering::SeqCst);
++            if self.fail.swap(false, Ordering::SeqCst) {
++                return Err(anyhow!("guest disk is busy"));
++            }
++            Ok(())
++        }
++    }
++
++    #[tokio::test]
++    async fn rootfs_cleanup_propagates_errors_and_retains_only_failed_resources() {
++        let process = ContainerProcess::new("test-container", "").unwrap();
++        let process = Process::new(&process, 0, "", None, None, None, false);
++        let mut inner = ContainerInner::new(
++            Arc::new(agent::kata::KataAgent::new(Default::default())),
++            process,
++            slog::Logger::root(slog::Discard, slog::o!()),
++            None,
++        );
++        let successful = Arc::new(RetryRootfs {
++            fail: AtomicBool::new(false),
++            calls: AtomicUsize::new(0),
++        });
++        let retry = Arc::new(RetryRootfs {
++            fail: AtomicBool::new(true),
++            calls: AtomicUsize::new(0),
++        });
++        inner.rootfs = vec![successful.clone(), retry.clone()];
++        let dm = RwLock::new(
++            DeviceManager::new(Arc::new(hypervisor::qemu::Qemu::new()), None)
++                .await
++                .unwrap(),
++        );
++
++        let err = inner.clean_rootfs(&dm).await.unwrap_err();
++        assert!(format!("{err:#}").contains("guest disk is busy"));
++        assert_eq!(inner.rootfs.len(), 1);
++        inner.clean_rootfs(&dm).await.unwrap();
++        assert!(inner.rootfs.is_empty());
++        assert_eq!(successful.calls.load(Ordering::SeqCst), 1);
++        assert_eq!(retry.calls.load(Ordering::SeqCst), 2);
++
++        // A host cleanup retry must not repeat a successful guest RemoveContainer.
++        inner.guest_removed = true;
++        inner
++            .cleanup_container("test-container", "test-container", false, &dm)
++            .await
++            .unwrap();
++    }
++}
+diff --git a/src/tools/genpolicy/genpolicy-settings.json b/src/tools/genpolicy/genpolicy-settings.json
+index 5b6beed298..4081429d5a 100644
+--- a/src/tools/genpolicy/genpolicy-settings.json
++++ b/src/tools/genpolicy/genpolicy-settings.json
+@@ -409,6 +409,7 @@
+         },
+         "CloseStdinRequest": false,
+         "GetDiagnosticDataRequest": false,
++        "PrepareBlockDeviceRemovalRequest": true,
+         "ReadStreamRequest": false,
+         "UpdateEphemeralMountsRequest": false,
+         "WriteStreamRequest": false
+diff --git a/src/tools/genpolicy/rules.rego b/src/tools/genpolicy/rules.rego
+index 83196d3e45..215a4ab29d 100644
+--- a/src/tools/genpolicy/rules.rego
++++ b/src/tools/genpolicy/rules.rego
+@@ -33,6 +33,7 @@ default MemAgentMemcgConfig := false
+ default MemHotplugByProbeRequest := false
+ default OnlineCPUMemRequest := true
+ default PauseContainerRequest := false
++default PrepareBlockDeviceRemovalRequest := false
+ default PrepareGuestMountRequest := false
+ default ReadStreamRequest := false
+ default RemoveContainerRequest := true
+@@ -1799,6 +1800,10 @@ GetDiagnosticDataRequest if {
+     policy_data.request_defaults.GetDiagnosticDataRequest == true
+ }
+ 
++PrepareBlockDeviceRemovalRequest if {
++    policy_data.request_defaults.PrepareBlockDeviceRemovalRequest == true
++}
++
+ RemoveContainerRequest:= {"ops": ops, "allowed": true} if {
+     print("RemoveContainerRequest: input =", input)
+ 
+diff --git a/src/tools/genpolicy/src/policy.rs b/src/tools/genpolicy/src/policy.rs
+index 414d4ac7be..22e069d46b 100644
+--- a/src/tools/genpolicy/src/policy.rs
++++ b/src/tools/genpolicy/src/policy.rs
+@@ -416,6 +416,10 @@ pub struct RequestDefaults {
+ 
+     /// Allow Host to retrieve diagnostic data from the Guest.
+     pub GetDiagnosticDataRequest: bool,
++
++    /// Allow Host to unbind unused virtio-blk disks before PCI removal.
++    #[serde(default)]
++    pub PrepareBlockDeviceRemovalRequest: bool,
+ }
+ 
+ /// Struct used to read data from the settings file and copy that data into the policy.
+@@ -1389,6 +1393,24 @@ pub fn get_kata_namespaces(
+ mod tests {
+     use super::*;
+ 
++    #[test]
++    fn block_device_removal_policy_requires_opt_in() {
++        let settings: serde_json::Value =
++            serde_json::from_str(include_str!("../genpolicy-settings.json")).unwrap();
++        let mut defaults = settings["request_defaults"].clone();
++        let parsed: RequestDefaults = serde_json::from_value(defaults.clone()).unwrap();
++        assert!(!parsed.PrepareBlockDeviceRemovalRequest);
++        defaults
++            .as_object_mut()
++            .unwrap()
++            .remove("PrepareBlockDeviceRemovalRequest");
++        let parsed: RequestDefaults = serde_json::from_value(defaults.clone()).unwrap();
++        assert!(!parsed.PrepareBlockDeviceRemovalRequest);
++        defaults["PrepareBlockDeviceRemovalRequest"] = serde_json::Value::Bool(true);
++        let parsed: RequestDefaults = serde_json::from_value(defaults).unwrap();
++        assert!(parsed.PrepareBlockDeviceRemovalRequest);
++    }
++
+     fn pod_security_context(yaml: &str) -> pod::PodSecurityContext {
+         serde_yaml::from_str(yaml).unwrap()
+     }

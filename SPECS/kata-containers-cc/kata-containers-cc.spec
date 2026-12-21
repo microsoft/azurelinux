@@ -1,11 +1,11 @@
 %global debug_package %{nil}
 %define sourceName kata-containers
-%global kata_commit 7f7541ff35b78284f86d92ac41ab7e9e1f0d94f8
+%global kata_commit ef6464e8a870e876d0aa678b3cf2d7cfcef18937
 %global kata_source_dir %{sourceName}-%{kata_commit}
 
 Name:         kata-containers-cc
 Version:      4.1.0.kata3
-Release:      4%{?dist}
+Release:      5%{?dist}
 Summary:      Kata Confidential Containers package developed for Confidential Containers on AKS
 License:      ASL 2.0
 URL:          https://github.com/microsoft/kata-containers
@@ -34,9 +34,8 @@ Patch16:      CVE-2026-48586.patch
 Patch17:      CVE-2026-55969.patch
 Patch18:      CVE-2026-63772.patch
 Patch19:      CVE-2026-94637.patch
-# Backport https://github.com/microsoft/kata-containers/pull/603.
-Patch20:      0021-agent-verify-initdata-binding.patch
-Patch21:      0022-tests-verify-initdata-binding.patch
+# Backport https://github.com/microsoft/kata-containers/pull/604.
+Patch20:      0021-prepare-virtio-blk-before-hot-unplug.patch
 ExclusiveArch: x86_64
 
 BuildRequires:  azurelinux-release
@@ -157,6 +156,10 @@ popd
 %{tools_pkg}/tools/osbuilder/node-builder/azure-linux/agent-install/usr/lib/systemd/system/kata-agent.service
 
 %changelog
+* Mon Dec 21 2026 Nikola Bojanic <nbojanic@microsoft.com> - 4.1.0.kata3-5
+- Refresh Kata sources to include native VMDK and initdata verification
+- Backport guest-assisted virtio-blk hot-unplug and retryable container cleanup
+
 * Wed Dec 16 2026 Nikola Bojanic <nbojanic@microsoft.com> - 4.1.0.kata3-4
 - Verify initdata against the launch digest and require extended SNP guest requests
 
