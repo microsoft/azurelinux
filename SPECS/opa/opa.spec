@@ -49,6 +49,7 @@ Source1:        %{name}-%{version}-vendor-v1.tar.gz
 Patch0:         0001-Make-telemetry-opt-out.patch
 # Skip tests requiring network
 Patch1:         0001-Skip-tests-requiring-network.patch
+<<<<<<< HEAD
 Patch2:         CVE-2025-46569.patch
 Patch3:         CVE-2025-11065.patch
 Patch4:         CVE-2026-39821.patch
@@ -60,6 +61,22 @@ Patch9:         CVE-2026-78663.patch
 Patch10:        CVE-2026-97032.patch
 Patch11:        CVE-2026-116591.patch
 Patch12:        CVE-2026-128086.patch
+=======
+Patch2:         CVE-2023-45288.patch
+Patch3:         CVE-2025-46569.patch
+Patch4:         CVE-2025-11065.patch
+Patch5:         CVE-2026-39821.patch
+Patch6:         CVE-2026-56852.patch
+Patch7:         CVE-2026-78659.patch
+Patch8:         CVE-2026-78660.patch
+Patch9:         CVE-2026-78669.patch
+Patch10:        CVE-2026-78663.patch
+Patch11:        CVE-2026-97032.patch
+Patch12:        CVE-2026-81869.patch
+Patch13:        CVE-2026-116591.patch
+Patch14:        CVE-2026-97044.patch
+Patch15:        CVE-2026-97047.patch
+>>>>>>> 9479713934 ([AutoPR- Security] Patch opa for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21040))
 # Warn users about WebAssembly missing
 BuildRequires:  golang >= 1.26.0
 BuildRequires:  make
@@ -93,10 +110,15 @@ install -D -p -m 0644 man/*             %{buildroot}%{_mandir}/man1/
 %{_bindir}/*
 
 %changelog
+<<<<<<< HEAD
 * Mon Nov 23 2026 Sushil Sati <v-Sushil.sati@microsoft.com> - 0.63.0-8
 - Patch for CVE-2026-128086 by upgrading vendored go.opentelemetry.io/otel to v1.47.0
 - Drop CVE-2023-45288.patch, CVE-2026-81869.patch
 - Modified CVE-2026-78660.patch, CVE-2026-78663.patch, CVE-2026-78669.patch
+=======
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.63.0-8
+- Patch for CVE-2026-97047, CVE-2026-97044
+>>>>>>> 9479713934 ([AutoPR- Security] Patch opa for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21040))
 
 * Wed Nov 04 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.63.0-7
 - Patch for CVE-2026-116591
