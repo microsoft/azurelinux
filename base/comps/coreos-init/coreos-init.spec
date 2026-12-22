@@ -27,6 +27,7 @@ Requires:       coreos-cloudinit
 Requires:       gdisk
 Requires:       logrotate
 Requires:       parted
+Requires:       rsync
 Requires:       systemd >= 207
 
 %if %{with tests}

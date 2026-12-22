@@ -9,9 +9,11 @@ URL:            https://github.com/flatcar/coreos-cloudinit
 %global shortcommit %(echo %{commit} | cut -c1-7)
 
 Source0:        https://github.com/flatcar/coreos-cloudinit/archive/%{commit}.tar.gz#/%{name}-%{version}-%{shortcommit}.tar.gz
+Source1:        test_systemd_scriptlets.py
 Patch0:         0001-skipped-TestWriteEnvFilePermFailure-test.patch
 BuildRequires:  azurelinux-rpm-config
 BuildRequires:  golang
+BuildRequires:  python3
 BuildRequires:  systemd-rpm-macros
 Requires:       shadow-utils >= 4.1.5.1
 
@@ -34,6 +36,8 @@ export GOFLAGS="-mod=vendor"
 # The upstream VMware datasource tests are only supported on amd64.
 sed -i '/package vmware/i\/\/go:build amd64\n' datasource/vmware/vmware_test.go
 go test ./...
+rpmspec -P %{_specdir}/%{name}.spec > %{name}.expanded.spec
+python3 %{SOURCE1} %{name}.expanded.spec %{buildroot}%{_unitdir}
 
 %install
 install -D -m 0755 %{name} %{buildroot}%{_bindir}/%{name}
@@ -52,21 +56,24 @@ if [ -d units ]; then
     done
 
     install -d %{buildroot}%{_unitdir}/multi-user.target.wants
-    for u in system-config.service user-config.target; do
-        if [ -f "%{buildroot}%{_unitdir}/$u" ]; then
-            ln -sf ../$u %{buildroot}%{_unitdir}/multi-user.target.wants/$u
-        fi
-    done
+    ln -sf ../user-config.target %{buildroot}%{_unitdir}/multi-user.target.wants/user-config.target
 fi
 
 %post
-%systemd_post system-config.service
+%systemd_post system-config.target user-config.target
 
 %preun
-%systemd_preun system-config.service
+if [ "$1" -eq 0 ] && [ -d /run/systemd/system ]; then
+    # Stop watchers before their services so they cannot reactivate a removed binary.
+    systemctl stop 'user-cloudinit@*.path' || :
+    systemctl stop 'user-cloudinit@*.service' 'system-cloudinit@*.service' \
+        user-cloudinit-proc-cmdline.service user-config-ovfenv.service \
+        user-configdrive.service user-configvirtfs.service || :
+fi
+%systemd_preun system-config.target user-config.target
 
 %postun
-%systemd_postun system-config.service
+%systemd_postun system-config.target user-config.target
 
 %files
 %license LICENSE NOTICE

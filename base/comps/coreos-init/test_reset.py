@@ -19,7 +19,13 @@ class ResetTests(unittest.TestCase):
     """Check reset markers are published only after restoring the UKI addon."""
 
     def run_reset(
-        self, *, uki: bool = True, template: bool = True, copy_fails: bool = False, stop: bool = False
+        self,
+        *,
+        uki: bool = True,
+        template: bool = True,
+        copy_fails: bool = False,
+        stop: bool = False,
+        options: tuple[str, ...] = (),
     ) -> tuple[subprocess.CompletedProcess[str], dict[str, str]]:
         """Redirect mutable paths and bypass only the root identity guard."""
         with tempfile.TemporaryDirectory() as temporary:
@@ -27,6 +33,15 @@ class ResetTests(unittest.TestCase):
             addon_dir = root / "boot/EFI/Linux/vmlinuz-test-kernel.efi.extra.d"
             first_boot = root / "boot/flatcar/first_boot"
             first_boot.parent.mkdir(parents=True)
+            if options:
+                oem = root / "oem"
+                oem.mkdir()
+                (oem / "grub.cfg").write_text("original grub\n")
+                (oem / "config.ign").write_text("original config\n")
+                backup = root / "flatcar-backup"
+                backup.mkdir()
+                (backup / "sentinel").write_text("original backup\n")
+                (root / "machine-id").write_text("0123456789abcdef0123456789abcdef\n")
             if uki:
                 addon_dir.mkdir(parents=True)
             if template:
@@ -37,6 +52,8 @@ class ResetTests(unittest.TestCase):
             commands.mkdir()
             (commands / "uname").write_text("#!/bin/sh\nprintf '%s\\n' test-kernel\n")
             (commands / "uname").chmod(0o755)
+            (commands / "unshare").write_text("#!/bin/sh\necho 'unexpected namespace operation' >&2\nexit 1\n")
+            (commands / "unshare").chmod(0o755)
             if copy_fails:
                 (commands / "cp").write_text("#!/bin/sh\necho 'test copy failure' >&2\nexit 1\n")
                 (commands / "cp").chmod(0o755)
@@ -48,9 +65,10 @@ class ResetTests(unittest.TestCase):
             script = RESET.replace('"$EUID" = "0"', '"0" = "0"')
             for path in ("/selective-os-reset", "/boot/", "/oem/", "/flatcar-backup"):
                 script = script.replace(path, f"{root}{path}")
+            script = script.replace("/etc/machine-id", str(root / "machine-id"))
             (root / "reset").write_text(script)
             result = subprocess.run(
-                ["bash", str(root / "reset"), *(["--stop"] if stop else [])],
+                ["bash", str(root / "reset"), *options, *(["--stop"] if stop else [])],
                 env={**os.environ, "PATH": f"{commands}:" + os.environ["PATH"]},
                 capture_output=True,
                 text=True,
@@ -62,6 +80,9 @@ class ResetTests(unittest.TestCase):
                     "reset": root / "selective-os-reset",
                     "first_boot": first_boot,
                     "addon": addon_dir / "firstboot.addon.efi",
+                    "grub": root / "oem/grub.cfg",
+                    "config": root / "oem/config.ign",
+                    "backup": root / "flatcar-backup/sentinel",
                 }.items()
                 if path.is_file()
             }
@@ -95,6 +116,34 @@ class ResetTests(unittest.TestCase):
         result, state = self.run_reset(stop=True)
         assert result.returncode == 0, result.stderr
         assert state == {}
+
+    def test_uki_rejects_grub_options_before_changing_state(self) -> None:
+        """Unsupported options preserve existing provisioning and backup files."""
+        for option in (("--ignition-url", "https://example.invalid/config.ign"), ("--keep-machine-id",)):
+            for backup in ((), ("--backup",)):
+                with self.subTest(option=option, backup=backup):
+                    result, state = self.run_reset(options=(*backup, *option))
+                    assert result.returncode != 0
+                    assert "not supported in UKI mode" in result.stderr
+                    assert state == {
+                        "grub": "original grub\n",
+                        "config": "original config\n",
+                        "backup": "original backup\n",
+                    }
+
+    def test_legacy_boot_still_accepts_grub_options(self) -> None:
+        """GRUB reset options continue to set the requested kernel parameters."""
+        for option, parameter in (
+            (("--ignition-url", "https://example.invalid/config.ign"), "ignition.config.url=https://example.invalid/"),
+            (("--keep-machine-id",), "systemd.machine_id=0123456789abcdef0123456789abcdef"),
+        ):
+            with self.subTest(option=option):
+                result, state = self.run_reset(uki=False, template=False, options=option)
+                assert result.returncode == 0, result.stderr
+                assert parameter in state["grub"]
+                assert "reset" in state
+                assert "first_boot" in state
+                assert state["backup"] == "original backup\n"
 
 
 if __name__ == "__main__":
