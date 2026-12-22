@@ -10,7 +10,7 @@
 Summary:        Signed MSHV-enabled Linux Kernel for %{buildarch} systems
 Name:           kernel-mshv-signed-%{buildarch}
 Version:        6.18.58.mshv6
-Release:        1%{?dist}
+Release:        3%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -147,15 +147,15 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %exclude /lib/modules/%{uname_r}/build
 
 %changelog
-* Fri Dec 18 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.58.mshv6-1
-- Auto-upgrade to 6.18.58.mshv6
-
-* Fri Dec 18 2026 Siddharth Chintamaneni <siddharthc@microsoft.com> - 6.18.58.mshv5-3
+* Fri Dec 18 2026 Siddharth Chintamaneni <siddharthc@microsoft.com> - 6.18.58.mshv6-3
 - Bump release to match kernel-mshv
 
-* Wed Dec 16 2026 Saul Paredes <saulparedes@microsoft.com> - 6.18.58.mshv5-2
+* Fri Dec 18 2026 Saul Paredes <saulparedes@microsoft.com> - 6.18.58.mshv6-2
 - Bump release to match kernel-mshv
 - Recalculate the vmlinuz hmac files for FIPS on the signed kernel binary
+
+* Fri Dec 18 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.58.mshv6-1
+- Auto-upgrade to 6.18.58.mshv6
 
 * Tue Dec 15 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.58.mshv5-1
 - Auto-upgrade to 6.18.58.mshv5
