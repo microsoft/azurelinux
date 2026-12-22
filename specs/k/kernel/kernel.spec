@@ -20,7 +20,7 @@
 # When rebuilding without a version change, bump azl_pkgrelease (manual release).
 # This corresponds to upstream Fedora's %{pkgrelease} macro; we use it in the
 # %{specrelease} macro below instead of a hardcoded value.
-%define azl_pkgrelease 1
+%define azl_pkgrelease 2
 # NVIDIA open GPU kernel module version (built as a kmod subpackage).
 %define nvidia_open_version 610.43.02
 %define gdrcopy_version 2.6
@@ -4480,6 +4480,9 @@ fi\
 
 # AZL-KMOD-FILES-ANCHOR — do not remove (kmod overlays chain here)
 %changelog
+* Thu Dec 17 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.66-2.2
+- Enable opt-in DAMON monitoring on x86_64 and aarch64.
+
 * Fri Dec 11 2026 Azure Linux Automation <41898282+github-actions[bot]@users.noreply.github.com> - 6.18.66-2.1
 - Update kernel and kernel-headers to 6.18.66.2.
 
