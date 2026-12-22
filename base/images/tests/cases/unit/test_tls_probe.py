@@ -13,6 +13,9 @@ from typing import TYPE_CHECKING
 from unittest.mock import Mock
 
 import pytest
+from scapy.layers.tls.extensions import TLS_Ext_SignatureAlgorithms
+from scapy.layers.tls.handshake import TLS13ServerHello, TLSCertificateVerify, TLSClientHello, TLSServerKeyExchange
+from scapy.layers.tls.keyexchange import ServerECDHNamedCurveParams, _TLSSignature
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -35,6 +38,65 @@ def tls_modules(pytestconfig: pytest.Config) -> tuple[ModuleType, ModuleType]:
         spec.loader.exec_module(module)
         modules.append(module)
     return modules[0], modules[1]
+
+
+def test_case_matrix_can_be_expanded_repeatedly(tls_modules: tuple[ModuleType, ModuleType]) -> None:
+    """Collection and helper checks must each receive the same reusable matrix."""
+    _, cases = tls_modules
+    first = cases._cases()
+    assert first
+    assert cases._cases() == first
+
+
+@pytest.mark.parametrize("tls12", [False, True])
+def test_negotiated_algorithms_are_sanitized(tls_modules: tuple[ModuleType, ModuleType], *, tls12: bool) -> None:
+    """Decode negotiated identifiers, never signature bytes or raw diagnostics."""
+    probe, _ = tls_modules
+    sentinel = b"NONSECRET_SIGNATURE_SENTINEL"
+    cipher = 0xC030 if tls12 else 0x1302
+    scheme = 0x0805
+    signature = _TLSSignature(sig_alg=scheme, sig_val=sentinel)
+    messages = [
+        ("ClientHello", TLSClientHello(ciphers=[0x1301, cipher],
+                                      ext=[TLS_Ext_SignatureAlgorithms(sig_algs=[0x0804, 0x0805])])),
+        ("ServerHello", TLS13ServerHello(cipher=cipher, extlen=0)),
+        ("ServerKeyExchange", TLSServerKeyExchange(
+            params=ServerECDHNamedCurveParams(named_curve=24, point=b"x"), sig=signature,
+        )) if tls12 else ("CertificateVerify", TLSCertificateVerify(sig=signature)),
+    ]
+    output = "".join(f"<<< TLS 1.2, Handshake, {name}\n    {bytes(message).hex(' ')}\n"
+                     for name, message in messages)
+    result = probe._observations(output, 0)
+    assert result["selected_cipher"] == cipher
+    assert result["selected_signature"] == scheme
+    assert result["offered_ciphers"] == [0x1301, cipher]
+    assert result["offered_signatures"] == [0x0804, 0x0805]
+    assert sentinel.decode() not in json.dumps(result)
+
+
+@pytest.mark.parametrize(("field", "selected", "offered"), [
+    ("cipher", 0x1302, 0x1301),
+    ("signature", 0x0805, 0x0804),
+])
+def test_preference_assertions_reject_client_choice(
+    tls_modules: tuple[ModuleType, ModuleType], field: str, selected: int, offered: int,
+) -> None:
+    """Require both the server's selection and a genuinely conflicting client offer."""
+    _, cases = tls_modules
+    expected = cases.Outcome(group=None, **{field: selected})
+    offer_key = "offered_ciphers" if field == "cipher" else "offered_signatures"
+    connection = {
+        "client_hello": True, "returncode": 0, "http_ok": True, "verified": True,
+        "selected_group": None, "hello_retry_requests": 0, "resumed": False, "failure_kind": None,
+        f"selected_{field}": offered, offer_key: [offered, selected],
+    }
+    with pytest.raises(AssertionError):
+        cases._assert_outcome(connection, expected)
+    connection[f"selected_{field}"] = selected
+    cases._assert_outcome(connection, expected)
+    connection[offer_key] = [selected, offered]
+    with pytest.raises(AssertionError):
+        cases._assert_outcome(connection, expected)
 
 
 @pytest.mark.parametrize(("output", "server_output", "returncode", "expected"), [

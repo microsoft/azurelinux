@@ -143,8 +143,9 @@ unit tests from image validation and native-tool preflight checks.
 ## Table-driven TLS policy tests
 
 `cases/runtime/container-base/test_tls_groups/` tests the **shipping** AZL4
-DEFAULT and FIPS behavior, not the pending group-policy or ServerPreference
-proposals. Expected behavior is explicit data in `test_tls_groups.py`:
+DEFAULT and FIPS behavior, including the exact seven-group order, three initial
+key shares and installed ServerPreference setting. Expected behavior is
+explicit data in `test_tls_groups.py`:
 
 - `Group` names the IANA wire identifiers used in expectations.
 - `GROUPS` maps OpenSSL group names to those identifiers.
@@ -152,7 +153,14 @@ proposals. Expected behavior is explicit data in `test_tls_groups.py`:
   default negotiated group and default/resumption retry counts; it also drives
   single-group acceptance in both roles.
 - `SCENARIOS` specifies peer arguments and per-profile outcomes for retries,
-  share reuse, client ordering, TLS 1.2, negative controls and application overrides.
+  share reuse, TLS 1.2 server ordering, conflicting cipher/signature preferences,
+  negative controls and application overrides.
+
+Adjacent-rank cases require the higher-ranked group even when only the lower
+one has an initial share; another case reverses the three preferred shares.
+Cipher and signature cases reverse the client's preference relative to the
+server's and assert the server's first choice in both TLS 1.2 and TLS 1.3.
+Together the tables produce 106 cases and 108 TLS connections.
 
 Once approved product defaults change, update those tables rather than rewriting
 the runner. Expectations are not learned from the image under test: intentional
@@ -174,8 +182,8 @@ opt-in repo accepts unsigned RPMs, and its temporary entry is removed after use.
 Every case uses a fresh container and certificate-verified OpenSSL TLS/HTTP over
 loopback. The endpoint under test inherits installed defaults; explicit peer
 settings constrain interoperability. Application-override and no-common-group
-controls deliberately configure both endpoints. No ServerPreference CLI flag or
-product drop-in is added. Authentication, provider preferences and session
+controls deliberately configure both endpoints. The runner adds neither a
+ServerPreference CLI flag nor a test-only drop-in. Authentication, provider preferences and session
 resumption also run against the profile data. Package identities, including Scapy
 and the policy-switching tools, and sanitized handshake observations are retained
 in JUnit. Negative cases assert the specific hostname-verification or server-side
