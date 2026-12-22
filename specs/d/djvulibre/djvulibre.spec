@@ -12,7 +12,7 @@
 Summary: DjVu viewers, encoders, and utilities
 Name: djvulibre
 Version: 3.5.30
-Release: 5%{?dist}
+Release: 6%{?dist}
 # Automatically converted from old format: GPLv2+ - review is highly recommended.
 License: GPL-2.0-or-later
 URL: http://djvu.sourceforge.net/
@@ -22,6 +22,7 @@ Patch0: djvulibre-3.5.22-cdefs.patch
 Patch6: djvulibre-3.5.27-export-file.patch
 Patch11: djvulibre-3.5.27-djvuport-stack-overflow.patch
 Patch14: djvulibre-3.5.27-out-of-bound-write-2.patch
+Patch15: CVE-2020-35524.patch
 
 Requires(post): xdg-utils
 Requires(preun): xdg-utils
@@ -77,6 +78,8 @@ Development files for DjVuLibre.
 %patch -P11 -p1 -b .djvuport-stack-overflow
 %patch -P14 -p1 -b .out-of-bound-write-2
 
+
+%patch -P15 -p1
 
 %build 
 %configure --with-qt=%{_libdir}/qt-3.3 --enable-threads
