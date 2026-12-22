@@ -1,0 +1,62 @@
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update irqbalance to the upstream 1.9.5 release"
+type = "spec-update-tag"
+tag = "Version"
+value = "1.9.5"
+
+[[overlays]]
+description = "Remove the checksum for the superseded 1.9.4 source"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(irqbalance-1\.9\.4\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Drop the sysconfig patch for the replaced service template"
+type = "patch-remove"
+file = "irqbalance-1.9.0-environment-file-sysconfig.patch"
+
+[[overlays]]
+description = "Drop the UI negative-index fix included in 1.9.5"
+type = "patch-remove"
+file = "0001-irqbalance-ui-check-if-using-a-negative-index-of-buf.patch"
+
+[[overlays]]
+description = "Drop the ProtectKernelTunables fix included in 1.9.5"
+type = "patch-remove"
+file = "0001-Drop-ProtectKernelTunables.patch"
+
+[[overlays]]
+description = "Drop the strict-prototype fix included in 1.9.5"
+type = "patch-remove"
+file = "b6a831d692ed7e12db7748db49b3b39516d151d2.patch"
+
+[[overlays]]
+description = "Remove the obsolete strict-prototype patch reference"
+type = "spec-search-replace"
+regex = '^# https://github\.com/Irqbalance/irqbalance/commit/b6a831d692ed7e12db7748db49b3b39516d151d2$'
+
+[[overlays]]
+description = "Configure the generated service's vendor and administrator environment files and disable thermal support"
+type = "spec-search-replace"
+section = "%build"
+regex = '^%configure --with-systemd$'
+replacement = "%configure --with-systemd --disable-thermal --with-pkgconfdir=%{_prefix}/lib/irqbalance --with-usrconfdir=%{_sysconfdir}/sysconfig"
+
+[[overlays]]
+description = "Install the required vendor environment file and preserve the 4.0 service sandbox"
+type = "spec-append-lines"
+section = "%install"
+lines = [
+  "install -D -p -m 0644 ./misc/irqbalance.env %{buildroot}%{_prefix}/lib/irqbalance/irqbalance.env",
+  "sed -i -e 's/^CapabilityBoundingSet=CAP_SETPCAP$/CapabilityBoundingSet=/' -e '/^LimitNOFILE=4096$/d' %{buildroot}%{_unitdir}/irqbalance.service",
+]
+
+[[overlays]]
+description = "Package the vendor environment file required by the generated service"
+type = "spec-append-lines"
+section = "%files"
+lines = ["%{_prefix}/lib/irqbalance/irqbalance.env"]

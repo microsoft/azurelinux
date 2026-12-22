@@ -2,18 +2,15 @@
 # Do not edit manually; changes may be overwritten.
 
 Name:           irqbalance
-Version:        1.9.4
-Release: 10%{?dist}
+Version: 1.9.5
+Release: 11%{?dist}
 Epoch:          2
 Summary:        IRQ balancing daemon
 License:        GPL-2.0-only
 URL:            https://github.com/Irqbalance/irqbalance
 Source0:        %{url}/archive/v%{version}/irqbalance-%{version}.tar.gz
-Patch1:         irqbalance-1.9.0-environment-file-sysconfig.patch
-Patch2:         0001-irqbalance-ui-check-if-using-a-negative-index-of-buf.patch
-Patch3:         0001-Drop-ProtectKernelTunables.patch
-# https://github.com/Irqbalance/irqbalance/commit/b6a831d692ed7e12db7748db49b3b39516d151d2
-Patch4:         b6a831d692ed7e12db7748db49b3b39516d151d2.patch
+
+Patch0: 0001-Backport-irqbalance-ENOSPC-slot-aware-placement-and-fallback.patch
 
 BuildRequires:  autoconf automake libtool libcap-ng
 BuildRequires:  glib2-devel pkgconf libcap-ng-devel
@@ -37,7 +34,7 @@ multiple CPUs for enhanced performance.
 
 %build
 ./autogen.sh
-%configure --with-systemd
+%configure --with-systemd --disable-thermal --with-pkgconfdir=%{_prefix}/lib/irqbalance --with-usrconfdir=%{_sysconfdir}/sysconfig
 %{make_build}
 
 %install
@@ -47,6 +44,8 @@ install -D -p -m 0644 ./misc/irqbalance.env %{buildroot}%{_sysconfdir}/sysconfig
 install -d %{buildroot}%{_mandir}/man1/
 install -p -m 0644 ./irqbalance.1 %{buildroot}%{_mandir}/man1/
 
+install -D -p -m 0644 ./misc/irqbalance.env %{buildroot}%{_prefix}/lib/irqbalance/irqbalance.env
+sed -i -e 's/^CapabilityBoundingSet=CAP_SETPCAP$/CapabilityBoundingSet=/' -e '/^LimitNOFILE=4096$/d' %{buildroot}%{_unitdir}/irqbalance.service
 %check
 make check
 
@@ -57,6 +56,7 @@ make check
 %{_mandir}/man1/*
 %config(noreplace) %{_sysconfdir}/sysconfig/irqbalance
 
+%{_prefix}/lib/irqbalance/irqbalance.env
 %post
 %systemd_post irqbalance.service
 

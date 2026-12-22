@@ -1,0 +1,27 @@
+[metadata]
+category = "upstream-backport"
+upstream-status = "upstreamable"
+commits = [
+  { url = "https://github.com/Irqbalance/irqbalance/commit/a4e9b62c9cc3b107a6db9ca175e051df5e48af57" },
+  { url = "https://github.com/Irqbalance/irqbalance/commit/4332ecbfdef49fa901354e05e1d5c82cd1f76870" },
+  { url = "https://github.com/Irqbalance/irqbalance/commit/9f5a4bc196dd8beb369dd3144da02cf155382820" },
+  { url = "https://github.com/Irqbalance/irqbalance/commit/52a5e95525b1fe12805a3dc5073efaadbf4609bc" },
+  { url = "https://github.com/Irqbalance/irqbalance/commit/a242d3244bea91f0c1d849f6ca67e27ea4262048" },
+]
+bugs = [
+  { url = "https://github.com/Irqbalance/irqbalance/pull/360" },
+  { url = "https://github.com/Irqbalance/irqbalance/pull/361" },
+]
+
+[[overlays]]
+description = "Stage the slot-aware placement and ENOSPC fallback backport"
+type = "file-add"
+file = "0001-Backport-irqbalance-ENOSPC-slot-aware-placement-and-fallback.patch"
+source = "../0001-Backport-irqbalance-ENOSPC-slot-aware-placement-and-fallback.patch"
+
+# Insert beside Fedora's patch tags before the version overlay removes them.
+[[overlays]]
+description = "Register the ENOSPC fallback backport with the spec sources"
+type = "spec-insert-tag"
+tag = "Patch0"
+value = "0001-Backport-irqbalance-ENOSPC-slot-aware-placement-and-fallback.patch"
