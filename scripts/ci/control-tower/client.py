@@ -6,7 +6,9 @@ Provides:
     * A retry-aware ``requests.Session``.
     * Bearer-token acquisition + transparent single-shot refresh on 401.
     * POST helpers for ``/api/Scenario/*`` endpoints.
-    * Job-status polling against ``/api/Workflow/jobs/status/{jobId}``.
+    * Job polling via ``/api/Workflow/jobs/status/{jobId}`` or the PR verdict
+      route ``/api/Scenario/pr-validation/{jobId}``.
+    * Koji task lookups and package validation-run diagnostics.
     * Diagnostic formatting that tolerates the three error shapes Control
       Tower returns (middleware, controller, ASP.NET validation).
 
@@ -23,9 +25,10 @@ import json
 import os
 import time
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from http import HTTPStatus
 from typing import TYPE_CHECKING, cast
+from urllib.parse import quote
 
 import requests
 from azure.core.exceptions import AzureError
@@ -44,14 +47,11 @@ type JsonObject = dict[str, JsonValue]
 NON_TERMINAL_STATUSES = frozenset({"Queued", "Pending", "Running"})
 SUCCESS_STATUS = "Completed"
 TERMINAL_FAILURE_STATUSES = frozenset({"Failed", "Cancelled", "CancelledByAdmin", "Unknown", "TimedOut"})
-# Statuses that END the poll. The poll exits ONLY on a status in this set;
-# anything else is treated as still in progress (keep polling until a known
-# terminal status or the local timeout). This way a newly-introduced Control
-# Tower intermediate status (e.g. a future "Validating") is not misread as
-# terminal and used to fail a build that is actually still starting. "Unknown"
-# stays terminal on purpose: a missing/blank status is a real problem, not an
-# unrecognized-but-valid new state.
+# Generic jobs keep polling new intermediate states until a known terminal
+# status or timeout. The PR verdict route only polls while Running.
 TERMINAL_STATUSES = TERMINAL_FAILURE_STATUSES | {SUCCESS_STATUS}
+PR_VALIDATION_PATH = "/api/Scenario/pr-validation"
+DEFAULT_STATUS_PATH = "/api/Workflow/jobs/status"
 _MAX_ERROR_BODY_CHARS = 4000
 _PIPELINE_CREDENTIAL_ENV = {
     "client_id": "AZURESUBSCRIPTION_CLIENT_ID",
@@ -81,24 +81,14 @@ class RequestContext:
 
 def make_credential() -> TokenCredential:
     """Create a renewable pipeline credential or a local Azure CLI credential."""
-    values = {
-        argument: os.environ.get(variable)
-        for argument, variable in _PIPELINE_CREDENTIAL_ENV.items()
-    }
+    values = {argument: os.environ.get(variable) for argument, variable in _PIPELINE_CREDENTIAL_ENV.items()}
     configured = [argument for argument, value in values.items() if value]
     if not configured:
         return AzureCliCredential()
 
-    missing = [
-        variable
-        for argument, variable in _PIPELINE_CREDENTIAL_ENV.items()
-        if not values[argument]
-    ]
+    missing = [variable for argument, variable in _PIPELINE_CREDENTIAL_ENV.items() if not values[argument]]
     if missing:
-        raise RuntimeError(
-            "Missing Azure Pipelines credential variables: "
-            + ", ".join(sorted(missing))
-        )
+        raise RuntimeError("Missing Azure Pipelines credential variables: " + ", ".join(sorted(missing)))
 
     return AzurePipelinesCredential(
         tenant_id=cast("str", values["tenant_id"]),
@@ -227,6 +217,7 @@ def _request_with_refresh(
     url: str,
     *,
     json_payload: JsonObject | None = None,
+    timeout: tuple[int, int] = (10, 60),
 ) -> requests.Response:
     """Issue a request. On a 401, refresh the bearer token once and retry."""
     response = request_context.session.request(
@@ -234,7 +225,7 @@ def _request_with_refresh(
         url,
         headers=_auth_headers(request_context.token_holder.token),
         json=json_payload,
-        timeout=(10, 60),
+        timeout=timeout,
     )
     if response.status_code == HTTPStatus.UNAUTHORIZED:
         print(
@@ -250,7 +241,7 @@ def _request_with_refresh(
             url,
             headers=_auth_headers(request_context.token_holder.token),
             json=json_payload,
-            timeout=(10, 60),
+            timeout=timeout,
         )
     return response
 
@@ -269,6 +260,10 @@ def _parse_json_object(response: requests.Response, context: str) -> JsonObject:
         )
         raise RuntimeError(message)  # noqa: TRY004 - a malformed remote response is an operational failure
     return cast("JsonObject", body)
+
+
+class SubmissionRejectedError(RuntimeError):
+    """A request or configuration error, not a transport failure."""
 
 
 def post_scenario(
@@ -293,21 +288,48 @@ def post_scenario(
         url,
         json_payload=payload,
     )
+    if response.status_code == HTTPStatus.BAD_REQUEST or (
+        path == PR_VALIDATION_PATH and response.status_code == HTTPStatus.CONFLICT
+    ):
+        raise SubmissionRejectedError(f"Control Tower '{context}' request rejected.\n" + format_error(response))
     if not response.ok:
         raise RuntimeError(f"Control Tower '{context}' request failed.\n" + format_error(response))
     return _parse_json_object(response, f"Control Tower '{context}'")
 
 
+def lookup_error(exc: Exception) -> str:
+    """Describe an optional lookup failure without logging the response body."""
+    if isinstance(exc, requests.RequestException) and exc.response is not None:
+        return f"HTTP {exc.response.status_code}"
+    return type(exc).__name__
+
+
+def koji_results_path(job_id: str) -> str:
+    """Build the shared Koji task and diagnostic route."""
+    return f"/api/Results/jobs/{quote(job_id, safe='')}/koji"
+
+
 def get_job_status(
     request_context: RequestContext,
     job_id: str,
+    status_path: str = DEFAULT_STATUS_PATH,
 ) -> JsonObject:
     """GET the job status. Refreshes the bearer token on 401 and retries once."""
-    url = f"{request_context.base_url}/api/Workflow/jobs/status/{job_id}"
+    url = f"{request_context.base_url}{status_path}/{quote(job_id, safe='')}"
     response = _request_with_refresh(request_context, "GET", url)
     if not response.ok:
         raise RuntimeError("Control Tower job status request failed.\n" + format_error(response))
     return _parse_json_object(response, "Control Tower job status")
+
+
+def get_failure_details(request_context: RequestContext, path: str) -> object:
+    """Read optional diagnostics without the long retries used during polling."""
+    with requests.Session() as session:
+        response = _request_with_refresh(
+            replace(request_context, session=session), "GET", request_context.base_url + path, timeout=(5, 10)
+        )
+        response.raise_for_status()
+        return response.json()
 
 
 def get_koji_task_numbers(
@@ -315,10 +337,9 @@ def get_koji_task_numbers(
     job_id: str,
 ) -> tuple[set[int], bool]:
     """Return assigned Koji task numbers and whether every build task has one."""
-    url = f"{request_context.base_url}/api/Results/jobs/{job_id}/koji"
+    url = request_context.base_url + koji_results_path(job_id)
     response = _request_with_refresh(request_context, "GET", url)
-    if not response.ok:
-        raise RuntimeError("Control Tower Koji results request failed.\n" + format_error(response))
+    response.raise_for_status()
     results = _parse_json_object(response, "Control Tower Koji results")
     tasks = results.get("buildTasks")
     if not isinstance(tasks, list) or not tasks:
@@ -376,10 +397,32 @@ def _poll_interval_seconds(elapsed_seconds: float) -> int:
     return _POLL_MAX_INTERVAL_SECONDS
 
 
+def _is_terminal(status_path: str, status: str) -> bool:
+    if status_path == PR_VALIDATION_PATH:
+        if status not in {"Running", SUCCESS_STATUS, "Failed", "Cancelled"}:
+            print(f"##[warning]Unexpected PR validation status '{status}'; failing the check.", flush=True)
+        return status != "Running"
+    return status in TERMINAL_STATUSES
+
+
+def _log_koji_tasks(context: RequestContext, job_id: str, logged: set[int]) -> bool:
+    """Return whether the poller can stop looking up task numbers."""
+    try:
+        numbers, complete = get_koji_task_numbers(context, job_id)
+    except (RuntimeError, requests.RequestException, AzureError) as exc:
+        print(f"##[warning]Failed to get Koji task ID for job {job_id}: {lookup_error(exc)}", flush=True)
+        return True
+    if new_numbers := numbers - logged:
+        print(f"Job {job_id} Koji task IDs: {new_numbers}", flush=True)
+        logged.update(new_numbers)
+    return complete
+
+
 def poll_until_terminal(
     request_context: RequestContext,
     job_id: str,
     poll_timeout_seconds: int,
+    status_path: str = DEFAULT_STATUS_PATH,
 ) -> tuple[JsonObject, bool]:
     """Poll the job status until it reaches a terminal state or the timeout expires.
 
@@ -401,36 +444,25 @@ def poll_until_terminal(
     koji_task_lookup_complete = False
 
     while True:
-        job_status_object = get_job_status(request_context, job_id)
+        job_status_object = get_job_status(request_context, job_id, status_path=status_path)
         if not koji_task_lookup_complete:
-            try:
-                koji_task_numbers, koji_task_lookup_complete = get_koji_task_numbers(request_context, job_id)
-            except (RuntimeError, requests.RequestException, AzureError) as exc:
-                koji_task_lookup_complete = True
-                print(f"##[error]Failed to get Koji task ID for job {job_id}: {exc}", flush=True)
-            else:
-                new_numbers = koji_task_numbers - logged_koji_task_numbers
-                if new_numbers:
-                    print(f"Job {job_id} Koji task IDs: {new_numbers}", flush=True)
-                    logged_koji_task_numbers.update(new_numbers)
+            koji_task_lookup_complete = _log_koji_tasks(request_context, job_id, logged_koji_task_numbers)
         raw_status = job_status_object.get("status")
         current_status = raw_status if isinstance(raw_status, str) else "Unknown"
         elapsed = int(time.monotonic() - start)
+        terminal = _is_terminal(status_path, current_status)
 
         if current_status != previous_status:
             task_summary = _summarize_tasks(job_status_object.get("tasks"))
             transition = f"{previous_status} -> {current_status}" if previous_status is not None else current_status
             suffix = f" | {task_summary}" if task_summary else ""
-            print(
-                f"Job {job_id} status: {transition} (elapsed {elapsed}s){suffix}",
-                flush=True,
-            )
+            print(f"Job {job_id} status: {transition} (elapsed {elapsed}s){suffix}", flush=True)
             # Surface schema drift: a status that is neither known-terminal nor
             # known-non-terminal means Control Tower introduced a state this
             # script doesn't know about. We keep polling (treat it as
             # non-terminal) so an in-flight build isn't failed, but warn so the
             # gap gets closed.
-            if current_status not in TERMINAL_STATUSES and current_status not in NON_TERMINAL_STATUSES:
+            if not terminal and current_status not in NON_TERMINAL_STATUSES:
                 print(
                     f"##[warning]Unrecognized job status '{current_status}' for job {job_id}; "
                     "treating it as non-terminal and continuing to poll. If Control Tower added a "
@@ -445,11 +477,7 @@ def poll_until_terminal(
                 flush=True,
             )
 
-        # Exit ONLY on a known terminal status. An unrecognized status falls
-        # through and keeps polling (bounded by the timeout) rather than being
-        # misread as terminal -- which previously turned a still-starting build
-        # red the moment Control Tower reported a status we didn't enumerate.
-        if current_status in TERMINAL_STATUSES:
+        if terminal:
             return job_status_object, False
 
         remaining = deadline - time.monotonic()
@@ -470,6 +498,14 @@ def print_final_status(final: JsonObject) -> None:
     print(json.dumps(final, indent=2, default=str))
 
 
+def failed_tasks(final: JsonObject) -> list[JsonObject]:
+    """Select failed workflow tasks for inline and deferred reports."""
+    tasks = final.get("tasks")
+    if not isinstance(tasks, list):
+        return []
+    return [t for t in tasks if isinstance(t, dict) and t.get("status") in TERMINAL_FAILURE_STATUSES]
+
+
 def report_failure(final: JsonObject) -> None:
     """Emit ADO-style error lines with the most actionable fields from ``final``."""
     status = final.get("status", "Unknown")
@@ -480,9 +516,6 @@ def report_failure(final: JsonObject) -> None:
     if error_message:
         print(f"##[error]errorMessage: {error_message}")
 
-    tasks = final.get("tasks")
-    if isinstance(tasks, list):
-        failed = [t for t in tasks if isinstance(t, dict) and t.get("status") in TERMINAL_FAILURE_STATUSES]
-        for task in failed:
-            name = task.get("taskName") or task.get("taskId")
-            print(f"##[error]task '{name}' status={task.get('status')} attempt={task.get('attemptNumber')}")
+    for task in failed_tasks(final):
+        name = task.get("taskName") or task.get("taskId")
+        print(f"##[error]task '{name}' status={task.get('status')} attempt={task.get('attemptNumber')}")

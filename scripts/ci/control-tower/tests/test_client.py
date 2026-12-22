@@ -181,8 +181,13 @@ def test_request_context_retries_unauthorized_response_only_once(
     )
 
 
+@pytest.mark.parametrize(
+    "status_path",
+    [client.DEFAULT_STATUS_PATH, client.PR_VALIDATION_PATH],
+)
 def test_refreshed_token_is_shared_by_submission_and_polling(
     monkeypatch: pytest.MonkeyPatch,
+    status_path: str,
 ) -> None:
     """Use a token refreshed during submission for later status polling."""
     rejected = Mock(status_code=HTTPStatus.UNAUTHORIZED)
@@ -211,13 +216,97 @@ def test_refreshed_token_is_shared_by_submission_and_polling(
         {"value": "test"},
         context="test",
     )
-    status = client.get_job_status(request_context, "job-id")
+    status = client.get_job_status(
+        request_context,
+        "job-id",
+        status_path=status_path,
+    )
 
     assert submission == {"jobId": "job-id"}
     assert status == {"status": "Completed"}
-    assert session.request.call_args_list[2].kwargs["headers"]["Authorization"] == (
-        f"Bearer {_REFRESHED_AUTH_VALUE}"
+    assert session.request.call_args_list[2].args == (
+        "GET",
+        f"https://control-tower.example{status_path}/job-id",
     )
+    assert session.request.call_args_list[2].kwargs["headers"]["Authorization"] == (f"Bearer {_REFRESHED_AUTH_VALUE}")
+
+
+@pytest.mark.parametrize(
+    "status_path",
+    [client.DEFAULT_STATUS_PATH, client.PR_VALIDATION_PATH],
+)
+def test_job_status_uses_configured_route_and_shared_authorization(
+    status_path: str,
+) -> None:
+    """Poll either scenario route with the same bearer-token state."""
+    response = Mock(ok=True, status_code=HTTPStatus.OK)
+    response.json.return_value = {
+        "jobId": "job-id",
+        "status": "Running",
+        "tasks": [],
+    }
+    session = Mock()
+    request = Mock(return_value=response)
+    session.request = request
+    request_context = client.RequestContext(
+        session=session,
+        base_url="https://control-tower.example",
+        credential=Mock(),
+        audience="api://control-tower",
+        token_holder=client.TokenHolder(token=_INITIAL_AUTH_VALUE),
+    )
+
+    status = client.get_job_status(
+        request_context,
+        "job-id",
+        status_path=status_path,
+    )
+
+    assert status["status"] == "Running"
+    request_call = request.call_args
+    assert request_call.args == (
+        "GET",
+        f"https://control-tower.example{status_path}/job-id",
+    )
+    assert request_call.kwargs["headers"]["Authorization"] == f"Bearer {_INITIAL_AUTH_VALUE}"
+
+
+@pytest.mark.parametrize(
+    ("path", "rejected"),
+    [
+        (client.PR_VALIDATION_PATH, True),
+        ("/api/Scenario/official/packages", False),
+    ],
+)
+def test_conflict_is_a_rejection_only_for_pr_validation(
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    *,
+    rejected: bool,
+) -> None:
+    """Preserve the server's reason without assuming which setting caused the conflict."""
+    response = Mock(
+        ok=False,
+        status_code=HTTPStatus.CONFLICT,
+        reason="Conflict",
+        request=Mock(method="POST"),
+        url=f"https://control-tower.example{path}",
+        text="conflict",
+    )
+    response.json.return_value = {"message": "Validation unavailable"}
+    monkeypatch.setattr(client, "_request_with_refresh", Mock(return_value=response))
+
+    with pytest.raises(RuntimeError) as exc_info:
+        client.post_scenario(
+            Mock(),
+            path,
+            {"packages": ["bash"]},
+            context="test",
+        )
+
+    assert isinstance(exc_info.value, client.SubmissionRejectedError) is rejected
+    assert "Validation unavailable" in str(exc_info.value)
+    assert "TMT is disabled" not in str(exc_info.value)
 
 
 @pytest.mark.parametrize(
@@ -231,38 +320,48 @@ def test_refreshed_token_is_shared_by_submission_and_polling(
         ({"buildTasks": [{"kojiInfo": {"kojiTaskNumber": "12345"}}]}, (set(), False)),
         ({"buildTasks": [{"kojiInfo": {"kojiTaskNumber": 12345}}]}, ({12345}, True)),
         (
-            {"buildTasks": [
-                {"kojiInfo": {"kojiTaskNumber": 12345}},
-                {"kojiInfo": {"kojiTaskNumber": 67890}},
-            ]},
+            {
+                "buildTasks": [
+                    {"kojiInfo": {"kojiTaskNumber": 12345}},
+                    {"kojiInfo": {"kojiTaskNumber": 67890}},
+                ]
+            },
             ({12345, 67890}, True),
         ),
         (
-            {"buildTasks": [
-                {"kojiInfo": {"kojiTaskNumber": 12345}},
-                {"kojiInfo": {"kojiTaskNumber": 12345}},
-            ]},
+            {
+                "buildTasks": [
+                    {"kojiInfo": {"kojiTaskNumber": 12345}},
+                    {"kojiInfo": {"kojiTaskNumber": 12345}},
+                ]
+            },
             ({12345}, True),
         ),
         (
-            {"buildTasks": [
-                {"kojiInfo": {"kojiTaskNumber": 12345}},
-                {"kojiInfo": None},
-            ]},
+            {
+                "buildTasks": [
+                    {"kojiInfo": {"kojiTaskNumber": 12345}},
+                    {"kojiInfo": None},
+                ]
+            },
             ({12345}, False),
         ),
         (
-            {"buildTasks": [
-                {"kojiInfo": None},
-                {"kojiInfo": {"kojiTaskNumber": 12345}},
-            ]},
+            {
+                "buildTasks": [
+                    {"kojiInfo": None},
+                    {"kojiInfo": {"kojiTaskNumber": 12345}},
+                ]
+            },
             ({12345}, False),
         ),
         (
-            {"buildTasks": [
-                {"kojiInfo": {"kojiTaskNumber": 12345}},
-                None,
-            ]},
+            {
+                "buildTasks": [
+                    {"kojiInfo": {"kojiTaskNumber": 12345}},
+                    None,
+                ]
+            },
             ({12345}, False),
         ),
     ],
@@ -290,18 +389,14 @@ def test_get_koji_task_numbers(
     )
 
 
-@pytest.mark.parametrize("failure", ["http", "invalid-json", "non-object"])
+@pytest.mark.parametrize("failure", ["invalid-json", "non-object"])
 def test_get_koji_task_numbers_reports_response_errors(
     monkeypatch: pytest.MonkeyPatch,
     failure: str,
 ) -> None:
     """Surface endpoint failures instead of treating them as pending task IDs."""
     response = Mock(ok=True, status_code=HTTPStatus.OK)
-    if failure == "http":
-        response.ok = False
-        monkeypatch.setattr(client, "format_error", Mock(return_value="request failed"))
-        message = "Control Tower Koji results request failed"
-    elif failure == "invalid-json":
+    if failure == "invalid-json":
         response.json.side_effect = ValueError("invalid JSON")
         message = "body was not valid JSON"
     else:
@@ -310,14 +405,75 @@ def test_get_koji_task_numbers_reports_response_errors(
     monkeypatch.setattr(client, "_request_with_refresh", Mock(return_value=response))
 
     with pytest.raises(RuntimeError, match=message):
-        client.get_koji_task_numbers(Mock(), "job-id")
+        client.get_koji_task_numbers(Mock(base_url="https://ct.example"), "job-id")
 
 
-@pytest.mark.parametrize("status", ["Completed", "Failed", "Running"])
+def test_opaque_job_id_and_koji_warning(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    """Encode the ID for both requests and report only the optional lookup's HTTP status."""
+    context = Mock(base_url="https://ct.example")
+    completed = Mock(ok=True)
+    completed.json.return_value = {"status": "Completed"}
+    forbidden = client.requests.Response()
+    forbidden.status_code = HTTPStatus.FORBIDDEN
+    forbidden.reason = "private response"
+    request = Mock(side_effect=[completed, forbidden])
+    monkeypatch.setattr(client, "_request_with_refresh", request)
+    assert client.poll_until_terminal(context, "job/1?x", 900, client.PR_VALIDATION_PATH) == (
+        {"status": "Completed"},
+        False,
+    )
+    output = capsys.readouterr().out
+    assert "Failed to get Koji task ID for job job/1?x: HTTP 403" in output
+    assert "private response" not in output
+    assert request.call_args_list == [
+        call(context, "GET", "https://ct.example/api/Scenario/pr-validation/job%2F1%3Fx"),
+        call(context, "GET", "https://ct.example/api/Results/jobs/job%2F1%3Fx/koji"),
+    ]
+
+
+def test_queued_is_only_provisional_for_generic_jobs(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The verdict must fail closed on Queued, even though generic jobs can queue."""
+    get = Mock(side_effect=[{"status": "Queued"}, {"status": "Queued"}, {"status": "Completed"}])
+    sleep = Mock()
+    monkeypatch.setattr(client, "get_job_status", get)
+    monkeypatch.setattr(client, "get_koji_task_numbers", Mock(return_value=(set(), True)))
+    monkeypatch.setattr(client.time, "sleep", sleep)
+    context = Mock()
+    assert client.poll_until_terminal(context, "job", 60, client.PR_VALIDATION_PATH) == ({"status": "Queued"}, False)
+    get.assert_called_once()
+    sleep.assert_not_called()
+    assert "Unexpected PR validation status 'Queued'" in capsys.readouterr().out
+    assert client.poll_until_terminal(context, "job", 60) == ({"status": "Completed"}, False)
+    sleep.assert_called_once()
+
+
+def test_missing_verdict_fails_immediately(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A successful submission guarantees that its verdict is readable."""
+    context = Mock(base_url="https://ct.example")
+    response = Mock(ok=False, status_code=HTTPStatus.NOT_FOUND, reason="Not Found")
+    response.json.return_value = {"message": "Unknown job"}
+    request = Mock(side_effect=[response])
+    monkeypatch.setattr(client, "_request_with_refresh", request)
+    sleep = Mock()
+    monkeypatch.setattr(client.time, "sleep", sleep)
+    with pytest.raises(RuntimeError, match=r"(?s)HTTP 404 Not Found.*Unknown job"):
+        client.poll_until_terminal(context, "job-id", 900, client.PR_VALIDATION_PATH)
+    request.assert_called_once()
+    sleep.assert_not_called()
+
+
+@pytest.mark.parametrize("status", ["Completed", "Failed", "Running", "Cancelled"])
+@pytest.mark.parametrize(
+    "status_path",
+    [client.DEFAULT_STATUS_PATH, client.PR_VALIDATION_PATH],
+)
 def test_poll_logs_koji_task_once_when_available(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     status: str,
+    status_path: str,
 ) -> None:
     """Log a delayed task assignment before terminal or timeout handling."""
     get_job_status = Mock(
@@ -330,7 +486,12 @@ def test_poll_logs_koji_task_once_when_available(
     monkeypatch.setattr(client.time, "monotonic", Mock(side_effect=[0, 0, 0, 1, 1, 2, 10, 10]))
     request_context = Mock()
 
-    final, timed_out = client.poll_until_terminal(request_context, "job-id", 10)
+    final, timed_out = client.poll_until_terminal(
+        request_context,
+        "job-id",
+        10,
+        status_path=status_path,
+    )
 
     assert final == {"status": status}
     assert timed_out is (status == "Running")
@@ -338,6 +499,7 @@ def test_poll_logs_koji_task_once_when_available(
     assert output.count("Job job-id Koji task IDs:") == 1
     assert "12345" in output
     assert "67890" in output
+    assert get_job_status.call_args_list == [call(request_context, "job-id", status_path=status_path)] * 3
     assert get_koji_task_numbers.call_args_list == [
         call(request_context, "job-id"),
         call(request_context, "job-id"),
@@ -354,12 +516,14 @@ def test_poll_logs_koji_tasks_incrementally_until_all_assigned(
         "get_job_status",
         Mock(side_effect=[{"status": "Running"}] * 4 + [{"status": "Completed"}]),
     )
-    get_koji_task_numbers = Mock(side_effect=[
-        (set(), False),
-        ({12345}, False),
-        ({12345}, False),
-        ({67890, 12345}, True),
-    ])
+    get_koji_task_numbers = Mock(
+        side_effect=[
+            (set(), False),
+            ({12345}, False),
+            ({12345}, False),
+            ({67890, 12345}, True),
+        ]
+    )
     monkeypatch.setattr(client, "get_koji_task_numbers", get_koji_task_numbers)
     monkeypatch.setattr(client.time, "sleep", Mock())
     request_context = Mock()
@@ -368,9 +532,7 @@ def test_poll_logs_koji_tasks_incrementally_until_all_assigned(
 
     assert final == {"status": "Completed"}
     assert not timed_out
-    task_lines = [
-        line for line in capsys.readouterr().out.splitlines() if "Koji task IDs:" in line
-    ]
+    task_lines = [line for line in capsys.readouterr().out.splitlines() if "Koji task IDs:" in line]
     assert task_lines == [
         "Job job-id Koji task IDs: {12345}",
         "Job job-id Koji task IDs: {67890}",
@@ -433,7 +595,7 @@ def test_poll_logs_koji_lookup_errors_without_retrying(
     assert final == {"status": "Completed"}
     assert not timed_out
     output = capsys.readouterr().out
-    assert f"##[error]Failed to get Koji task ID for job job-id: {error}" in output
+    assert f"##[warning]Failed to get Koji task ID for job job-id: {type(error).__name__}" in output
     assert ("Job job-id Koji task IDs: {12345}" in output) is partial_assignment
     assert "Job job-id Koji task IDs: set()" not in output
     expected_calls = 2 if partial_assignment else 1
