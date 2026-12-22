@@ -1,7 +1,7 @@
 Summary:        The Kube-Vip cloud provider functions as a general-purpose cloud provider for on-premises bare-metal or virtualized setups
 Name:           kube-vip-cloud-provider
 Version:        0.0.10
-Release:        12%{?dist}
+Release:        15%{?dist}
 License:        ASL 2.0
 URL:            https://github.com/kube-vip/kube-vip-cloud-provider
 Group:          Applications/Text
@@ -30,8 +30,11 @@ Patch7:       CVE-2026-81870.patch
 Patch8:       CVE-2026-97032.patch
 Patch9:       CVE-2026-78661.patch
 Patch10:      CVE-2026-97045.patch
+Patch11:      CVE-2026-97044.patch
+Patch12:      CVE-2026-97047.patch
+Patch13:      CVE-2026-126533.patch
 
-BuildRequires: golang >= 1.25
+BuildRequires: golang
 
 %description
 The Kube-Vip cloud provider functions as a general-purpose cloud provider for on-premises bare-metal or virtualized setups.
@@ -50,6 +53,15 @@ install kube-vip-cloud-provider %{buildroot}%{_bindir}/kube-vip-cloud-provider
 %{_bindir}/kube-vip-cloud-provider
 
 %changelog
+* Fri Dec 18 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.0.10-15
+- Patch for CVE-2026-126533
+
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.0.10-14
+- Patch for CVE-2026-97047, CVE-2026-97044
+
+* Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 0.0.10-13
+- Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
+
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.0.10-12
 - Patch for CVE-2026-97045, CVE-2026-78661
 
