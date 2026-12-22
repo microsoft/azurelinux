@@ -4,7 +4,7 @@
 Summary: A GNU general-purpose parser generator
 Name: bison
 Version: 3.8.2
-Release: 14%{?dist}
+Release: 15%{?dist}
 
 # An SPDX license string check done against bison-3.8.2 found strings
 # corresponding to the following licenses across the bison source tree:
@@ -19,6 +19,7 @@ Source2: gpgkey-7DF84374B1EE1F9764BBE25D0DDCAA3278D5264E.gpg
 
 # from Gentoo sys-devel/bison
 Patch0: bison-3.8.2-gcc15-glibcxx-assertions.patch
+Patch1: CVE-2026-56389.patch
 
 # testsuite dependency
 BuildRequires: gcc-c++
