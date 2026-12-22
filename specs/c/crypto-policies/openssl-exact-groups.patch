@@ -1,0 +1,519 @@
+From f7c1d51e37c4a7288e9497fbb778b61ee0d13f3d Mon Sep 17 00:00:00 2001
+From: Tobias Brick <tobiasb@microsoft.com>
+Date: Fri, 18 Dec 2026 23:37:33 +0000
+Subject: [PATCH 1/2] feat(openssl): support verbatim groups policy settings
+
+Allow an exact OpenSSL Groups value while preserving ordinary filtering
+for derived policies unless a module explicitly overrides it. Preserve
+raw group names through legacy policy preprocessing and validate the
+value with OpenSSL before saving generated configuration.
+
+Source: https://gitlab.com/tobiasb-ms/fedora-crypto-policies/-/commit/f7c1d51e37c4a7288e9497fbb778b61ee0d13f3d
+Downstream code adaptations: none.
+
+Signed-off-by: Tobias Brick <tobiasb@microsoft.com>
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+---
+ crypto-policies.7.txt                   | 14 +++-
+ python/cryptopolicies/cryptopolicies.py | 40 ++++++++--
+ python/policygenerators/openssl.py      | 37 +++++++---
+ tests/unit/test_openssl_groups.py       | 98 +++++++++++++++++++++++++
+ 4 files changed, 170 insertions(+), 19 deletions(-)
+ create mode 100644 tests/unit/test_openssl_groups.py
+
+diff --git a/crypto-policies.7.txt b/crypto-policies.7.txt
+index 1022a15..a89c2f2 100644
+--- a/crypto-policies.7.txt
++++ b/crypto-policies.7.txt
+@@ -402,7 +402,19 @@ setting of the *group* parameter.
+ *asymmetric_algorithms* is not controlled directly, but deduced from
+ *sign* and *group*.
+ 
+-* *OpenSSL*: order of *group* values is only respected within
++* *OpenSSL*: *__openssl_groups@openssl* specifies the exact *Groups* value,
++  including preference tiers, initial key shares and optional groups.
++  A nonempty value overrides *group* for this backend only.
++  Base-policy values are not inherited when any subpolicy is selected:
++  derived policies use normal algorithm filtering unless a subpolicy
++  explicitly sets its own exact value. An empty value restores normal
++  generation. The OpenSSL backend validates the value using OpenSSL with
++  configuration diagnostics enabled before saving the generated policy.
++  This detects invalid syntax and unavailable required groups at generation
++  time, not later changes to runtime provider availability. Application
++  handling of configuration errors depends on OpenSSL's runtime settings.
++
++* *OpenSSL*: without an exact override, order of *group* values is only respected within
+   PQ and classic group "classes", and all PQ groups are automatically sorted
+   higher than classic ones.
+   To optimize latency while connecting to both PQ and non-PQ -aware hosts,
+diff --git a/python/cryptopolicies/cryptopolicies.py b/python/cryptopolicies/cryptopolicies.py
+index 92715b5..0b6cd55 100644
+--- a/python/cryptopolicies/cryptopolicies.py
++++ b/python/cryptopolicies/cryptopolicies.py
+@@ -42,6 +42,8 @@ ENUMS = {
+     '__ems': ('DEFAULT', 'ENFORCE', 'RELAX'),  # FIPS/NO-ENFORCE-EMS
+ }
+ 
++STRING_DEFAULTS = {'__openssl_groups': ''}
++
+ 
+ # Scopes (`@!ipsec`) and matching them
+ 
+@@ -144,6 +146,7 @@ class Operation(enum.Enum):
+     OMIT = 4      # cipher = -NULL
+     SET_INT = 5   # sha1_in_certs = 0; setting to something that's all digits
+     SET_ENUM = 6  # __ems = ENFORCE
++    SET_STRING = 7  # __openssl_groups = *secp384r1/secp256r1
+ 
+     def __repr__(self):  # to unify the output between Python versions
+         return f'Operation.{self.name}'
+@@ -170,6 +173,13 @@ def parse_rhs(rhs, prop_name):
+     def differential(v):
+         return v.startswith(('+', '-')) or v.endswith('+')
+ 
++    if prop_name in STRING_DEFAULTS:
++        # OpenSSL validates group syntax; reject policy-format injection here.
++        if rhs and not re.fullmatch(r'[A-Za-z0-9_*?/:\-]+', rhs):
++            line = f'{prop_name} = {rhs}'
++            raise validation.rules.MalformedLineError(line)
++        return [(Operation.SET_STRING, rhs)]
++
+     if rhs.isdigit():
+         if prop_name not in alg_lists.ALL and prop_name in INT_DEFAULTS:
+             return [(Operation.SET_INT, int(rhs))]
+@@ -344,15 +354,21 @@ def preprocess_text(text):
+         'X25519-MLKEM768': 'MLKEM768-X25519',  # RHEL-99813
+     }
+     for fr, to in VALUE_REPLACEMENTS.items():
+-        regex = r'\b' + fr + r'\b'
++        regex = (r'^__openssl_groups(?:@[^=\n]+)? = [^\n]*'
++                 r'|\b' + fr + r'\b')
+         matches = {}
+-        for match in re.finditer(regex, text):
++        for match in re.finditer(regex, text, re.MULTILINE):
++            if match.group(0) != fr:
++                continue
+             matches[match.group(0)] = re.sub(regex, to, match.group(0))
+         for match_fr, match_to in matches.items():
+             warnings.warn(PolicySyntaxDeprecationWarning(match_fr, match_to,
+                                                          what='value',
+                                                          onetoone=True))
+-        text = re.sub(regex, to, text)
++        text = re.sub(regex,
++                      lambda m, fr=fr, to=to:
++                      to if m.group(0) == fr else m.group(0),
++                      text, flags=re.MULTILINE)
+ 
+     dtls_versions = list(alg_lists.DTLS_PROTOCOLS[::-1])
+     while dtls_versions:
+@@ -390,6 +406,7 @@ class ScopedPolicy:
+         relevant_scopes = relevant_scopes or set()
+         self.integers = INT_DEFAULTS.copy()
+         self.enums = {k: v[0] for k, v in ENUMS.items()}
++        self.strings = STRING_DEFAULTS.copy()
+         self.enabled = {prop_name: [] for prop_name in alg_lists.ALL}
+ 
+         for directive in directives:
+@@ -415,6 +432,8 @@ class ScopedPolicy:
+                     ]
+                 elif directive.operation == Operation.SET_INT:
+                     self.integers[directive.prop_name] = directive.value
++                elif directive.operation == Operation.SET_STRING:
++                    self.strings[directive.prop_name] = directive.value
+                 else:
+                     assert directive.operation == Operation.SET_ENUM
+                     self.enums[directive.prop_name] = directive.value
+@@ -465,6 +484,10 @@ class UnscopedCryptoPolicy:
+         self.lines = []
+ 
+         directives = self.read_policy_file(policy_name)
++        if subpolicy_names:
++            # Exact backend settings must not bypass module restrictions.
++            directives = [d for d in directives
++                          if d.prop_name != '__openssl_groups']
+         for subpolicy_name in subpolicy_names:
+             directives += self.read_policy_file(subpolicy_name, subpolicy=True)
+         self._directives = directives
+@@ -534,21 +557,26 @@ class UnscopedCryptoPolicy:
+         s += '# Baseline values for all scopes:\n'
+         generic_all = {**generic_scoped.enabled,
+                        **generic_scoped.integers,
+-                       **generic_scoped.enums}
++                       **generic_scoped.enums,
++                       **generic_scoped.strings}
+         for prop_name, value in generic_all.items():
++            if prop_name in STRING_DEFAULTS and not value:
++                continue
+             s += fmt(prop_name, value)
+         anything_scope_specific = False
+         for scope_name, (parent_scope, scope_set) in DUMPABLE_SCOPES.items():
+             specific_scoped = self.scoped(scopes=scope_set)
+             specific_all = {**specific_scoped.enabled,
+                             **specific_scoped.integers,
+-                            **specific_scoped.enums}
++                            **specific_scoped.enums,
++                            **specific_scoped.strings}
+             if parent_scope is not None:
+                 _, parent_scope_set = DUMPABLE_SCOPES[parent_scope]
+                 parent_scoped = self.scoped(scopes=parent_scope_set)
+                 parent_all = {**parent_scoped.enabled,
+                               **parent_scoped.integers,
+-                              **parent_scoped.enums}
++                              **parent_scoped.enums,
++                              **parent_scoped.strings}
+             else:
+                 parent_scoped, parent_all = generic_scoped, generic_all
+             for prop_name, value in specific_all.items():
+diff --git a/python/policygenerators/openssl.py b/python/policygenerators/openssl.py
+index a222575..d1f2475 100644
+--- a/python/policygenerators/openssl.py
++++ b/python/policygenerators/openssl.py
+@@ -3,8 +3,10 @@
+ # Copyright (c) 2019 Red Hat, Inc.
+ # Copyright (c) 2019 Tomáš Mráz <tmraz@fedoraproject.org>
+ 
++import os
+ import re
+ from subprocess import CalledProcessError, check_output
++from tempfile import NamedTemporaryFile
+ 
+ from .configgenerator import ConfigGenerator
+ 
+@@ -348,7 +350,8 @@ class OpenSSLGenerator(ConfigGenerator):
+             (['*' + ':'.join(groups_pq)] if groups_pq else [])
+             + (['*' + ':'.join(groups_classic)] if groups_classic else [])
+         )
+-        s += 'Groups = ' + '/'.join(group_classes) + '\n'
++        groups = policy.strings['__openssl_groups'] or '/'.join(group_classes)
++        s += 'Groups = ' + groups + '\n'
+ 
+         if policy.enums['__ems'] == 'RELAX':
+             s += 'Options = RHNoEnforceEMSinFIPS\n'
+@@ -370,17 +373,27 @@ class OpenSSLGenerator(ConfigGenerator):
+     def test_config(cls, config):
+         output = b''
+         ciphers, = re.findall(r'^CipherString = (.*)$', config, re.MULTILINE)
+-
+-        try:
+-            output = check_output(['openssl',  # noqa: S607
+-                                   'ciphers', ciphers])
+-        except CalledProcessError:
+-            cls.eprint('There is an error in openssl generated policy')
+-            cls.eprint(f'Policy:\n{config}')
+-            return False
+-        except OSError:
+-            # Ignore missing openssl
+-            return True
++        groups, = re.findall(r'^Groups = (.*)$', config, re.MULTILINE)
++
++        with NamedTemporaryFile(mode='w', encoding='utf-8') as f:
++            f.write('config_diagnostics = 1\n'
++                    'openssl_conf = init\n'
++                    '[init]\nssl_conf = ssl\n'
++                    '[ssl]\nsystem_default = policy\n'
++                    f'[policy]\nGroups = {groups}\n')
++            f.flush()
++            env = {**os.environ, 'OPENSSL_CONF': f.name}
++            try:
++                output = check_output(['openssl',  # noqa: S607
++                                       'ciphers', ciphers],
++                                      env=env)
++            except CalledProcessError:
++                cls.eprint('There is an error in openssl generated policy')
++                cls.eprint(f'Policy:\n{config}')
++                return False
++            except OSError:
++                # Ignore missing openssl
++                return True
+         if b'ADH' in output:
+             cls.eprint('There is ADH in openssl generated policy')
+             cls.eprint(f'Policy:\n{config}')
+diff --git a/tests/unit/test_openssl_groups.py b/tests/unit/test_openssl_groups.py
+new file mode 100644
+index 0000000..adf24ee
+--- /dev/null
++++ b/tests/unit/test_openssl_groups.py
+@@ -0,0 +1,98 @@
++# SPDX-License-Identifier: LGPL-2.1-or-later
++
++# Copyright (c) 2026 Tobias Brick <tobiasb@microsoft.com>
++
++import pytest
++
++from python.cryptopolicies.cryptopolicies import (
++    UnscopedCryptoPolicy,
++    parse_line,
++    preprocess_text,
++)
++from python.cryptopolicies.validation import PolicySyntaxError
++from python.policygenerators.openssl import OpenSSLGenerator
++
++EXACT = ('*SecP384r1MLKEM1024/*X25519MLKEM768/*secp384r1/'
++         'MLKEM1024/secp521r1/secp256r1/?x25519')
++
++
++def _groups(policy):
++    config = OpenSSLGenerator.generate_config(policy)
++    return next(line for line in config.splitlines()
++                if line.startswith('Groups = '))
++
++
++def test_explicit_module_override(tmp_path):
++    (tmp_path / 'BASE.pol').write_text(
++        f'__openssl_groups@openssl = {EXACT}\ngroup = SECP384R1 SECP256R1\n')
++    (tmp_path / 'modules').mkdir()
++    module = tmp_path / 'modules' / 'CUSTOM.pmod'
++    module.write_text('group = -SECP384R1\n')
++    policy = UnscopedCryptoPolicy('BASE', 'CUSTOM', policydir=str(tmp_path))
++    assert _groups(policy) == 'Groups = *secp256r1'
++    module.write_text('group = -SECP384R1\n'
++                      '__openssl_groups@openssl = *secp256r1/?x25519\n')
++    policy = UnscopedCryptoPolicy('BASE', 'CUSTOM', policydir=str(tmp_path))
++    assert _groups(policy) == 'Groups = *secp256r1/?x25519'
++    assert not policy.scoped({'ssh'}).strings['__openssl_groups']
++
++
++def test_scoped_clear_restores_filtering_and_is_dumped(tmp_path):
++    (tmp_path / 'CUSTOM.pol').write_text(
++        '__openssl_groups = *secp384r1\n'
++        '__openssl_groups@openssl =\n'
++        'group = SECP256R1\n')
++    policy = UnscopedCryptoPolicy('CUSTOM', policydir=str(tmp_path))
++    assert _groups(policy) == 'Groups = *secp256r1'
++    assert '__openssl_groups@openssl =\n' in str(policy)
++
++
++@pytest.mark.parametrize('value', [
++    'secp384r1 secp256r1', 'secp384r1;Options=ServerPreference',
++    'secp384r1;ServerPreference', '$ENV::GROUPS',
++])
++def test_invalid_exact_groups(value):
++    with pytest.raises(PolicySyntaxError):
++        parse_line(f'__openssl_groups@openssl = {value}')
++
++
++@pytest.mark.parametrize('value', [
++    'P-256', '*P-256/P-384', '?-P-256:secp384r1',
++    '-*X25519:secp384r1',
++])
++def test_exact_groups_preserve_openssl_syntax(value):
++    directive, = parse_line(f'__openssl_groups@openssl = {value}')
++    assert directive.value == value
++
++
++@pytest.mark.parametrize('scope', ['', '@openssl', '@{tls,openssl}'])
++def test_exact_groups_skip_legacy_alias_replacement(scope):
++    exact = f'__openssl_groups{scope} = ?X25519-MLKEM768:secp384r1'
++    text = exact + '\ngroup = X25519-MLKEM768'
++    with pytest.warns(UserWarning, match='deprecated') as warnings:
++        result = preprocess_text(text)
++    assert len(warnings) == 1
++    assert result == exact + '\ngroup = MLKEM768-X25519'
++    directive, = parse_line(result.splitlines()[0])
++    assert directive.value == '?X25519-MLKEM768:secp384r1'
++
++
++@pytest.mark.parametrize(('groups', 'valid'), [
++    (EXACT, True),
++    ('P-256', True),
++    ('?-P-256:secp384r1', True),
++    ('?X25519-MLKEM768:secp384r1', True),
++    ('?DefinitelyUnknown:secp384r1', True),
++    ('DefinitelyUnknown', False),
++    ('?DEFAULT', False),
++    ('/secp384r1', False),
++    ('secp384r1/', False),
++    ('secp384r1//secp256r1', False),
++    ('**secp384r1', False),
++    ('??secp384r1', False),
++    ('*secp256r1/*secp384r1/*secp521r1/*X25519/*X448', False),
++])
++def test_openssl_validates_generated_groups(groups, valid, monkeypatch):
++    monkeypatch.setenv('OPENSSL_CONF', '/dev/null')
++    config = f'CipherString = DEFAULT\nGroups = {groups}\n'
++    assert OpenSSLGenerator.test_config(config) == valid
+
+From eed08b05b13171ad52ce6590e182b985ea62e369 Mon Sep 17 00:00:00 2001
+From: Tobias Brick <tobiasb@microsoft.com>
+Date: Fri, 18 Dec 2026 23:37:48 +0000
+Subject: [PATCH 2/2] feat(policies): set exact openssl tls group preferences
+
+Use seven strict preference tiers and three initial client shares in
+DEFAULT and FIPS, keeping the FEDORA43 alias equivalent. Make only
+standalone X25519 optional and preserve existing derived-policy filtering.
+
+Source: https://gitlab.com/tobiasb-ms/fedora-crypto-policies/-/commit/eed08b05b13171ad52ce6590e182b985ea62e369
+Downstream code adaptations: none.
+
+Signed-off-by: Tobias Brick <tobiasb@microsoft.com>
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+---
+ crypto-policies.7.txt                   |  1 +
+ policies/DEFAULT.pol                    |  1 +
+ policies/FEDORA43.pol                   |  1 +
+ policies/FIPS.pol                       |  1 +
+ tests/alternative-policies/DEFAULT.pol  |  1 +
+ tests/alternative-policies/FEDORA43.pol |  1 +
+ tests/alternative-policies/FIPS.pol     |  1 +
+ tests/outputs/DEFAULT-opensslcnf.txt    |  2 +-
+ tests/outputs/FEDORA43-opensslcnf.txt   |  2 +-
+ tests/outputs/FIPS-opensslcnf.txt       |  2 +-
+ tests/unit/test_openssl_groups.py       | 22 ++++++++++++++++++++++
+ 11 files changed, 32 insertions(+), 3 deletions(-)
+
+diff --git a/crypto-policies.7.txt b/crypto-policies.7.txt
+index a89c2f2..f16479a 100644
+--- a/crypto-policies.7.txt
++++ b/crypto-policies.7.txt
+@@ -404,6 +404,7 @@ setting of the *group* parameter.
+ 
+ * *OpenSSL*: *__openssl_groups@openssl* specifies the exact *Groups* value,
+   including preference tiers, initial key shares and optional groups.
++  *DEFAULT*, its *FEDORA43* alias, and *FIPS* use this setting.
+   A nonempty value overrides *group* for this backend only.
+   Base-policy values are not inherited when any subpolicy is selected:
+   derived policies use normal algorithm filtering unless a subpolicy
+diff --git a/policies/DEFAULT.pol b/policies/DEFAULT.pol
+index c5a3f0c..5a19323 100644
+--- a/policies/DEFAULT.pol
++++ b/policies/DEFAULT.pol
+@@ -14,6 +14,7 @@
+ # TLS protocols: TLS >= 1.2, DTLS >= 1.2
+ 
+ mac = AEAD HMAC-SHA2-256 HMAC-SHA1 UMAC-128 HMAC-SHA2-384 HMAC-SHA2-512
++__openssl_groups@openssl = *SecP384r1MLKEM1024/*X25519MLKEM768/*secp384r1/MLKEM1024/secp521r1/secp256r1/?x25519
+ mac@Kerberos = HMAC-SHA2-384 HMAC-SHA2-256 AEAD UMAC-128 HMAC-SHA2-512 HMAC-SHA1
+ 
+ group = MLKEM768-X25519 P256-MLKEM768 P384-MLKEM1024 MLKEM1024-X448 \
+diff --git a/policies/FEDORA43.pol b/policies/FEDORA43.pol
+index c5a3f0c..5a19323 100644
+--- a/policies/FEDORA43.pol
++++ b/policies/FEDORA43.pol
+@@ -14,6 +14,7 @@
+ # TLS protocols: TLS >= 1.2, DTLS >= 1.2
+ 
+ mac = AEAD HMAC-SHA2-256 HMAC-SHA1 UMAC-128 HMAC-SHA2-384 HMAC-SHA2-512
++__openssl_groups@openssl = *SecP384r1MLKEM1024/*X25519MLKEM768/*secp384r1/MLKEM1024/secp521r1/secp256r1/?x25519
+ mac@Kerberos = HMAC-SHA2-384 HMAC-SHA2-256 AEAD UMAC-128 HMAC-SHA2-512 HMAC-SHA1
+ 
+ group = MLKEM768-X25519 P256-MLKEM768 P384-MLKEM1024 MLKEM1024-X448 \
+diff --git a/policies/FIPS.pol b/policies/FIPS.pol
+index 5b0521e..c1bf7ee 100644
+--- a/policies/FIPS.pol
++++ b/policies/FIPS.pol
+@@ -13,6 +13,7 @@
+ # TLS protocols: TLS >= 1.2, DTLS >= 1.2
+ 
+ mac = AEAD HMAC-SHA2-256 HMAC-SHA1 HMAC-SHA2-384 HMAC-SHA2-512
++__openssl_groups@openssl = *SecP384r1MLKEM1024/*X25519MLKEM768/*secp384r1/MLKEM1024/secp521r1/secp256r1/?x25519
+ mac@Kerberos = HMAC-SHA2-384 HMAC-SHA2-256 AEAD HMAC-SHA2-512 HMAC-SHA1
+ 
+ group = MLKEM768-X25519 P256-MLKEM768 P384-MLKEM1024 \
+diff --git a/tests/alternative-policies/DEFAULT.pol b/tests/alternative-policies/DEFAULT.pol
+index c3b18b8..0489cb4 100644
+--- a/tests/alternative-policies/DEFAULT.pol
++++ b/tests/alternative-policies/DEFAULT.pol
+@@ -13,6 +13,7 @@
+ # TLS protocols: TLS >= 1.2, DTLS >= 1.2
+ 
+ mac = AEAD HMAC-SHA2-256 HMAC-SHA1 UMAC-128 HMAC-SHA2-384 HMAC-SHA2-512
++__openssl_groups@openssl = *SecP384r1MLKEM1024/*X25519MLKEM768/*secp384r1/MLKEM1024/secp521r1/secp256r1/?x25519
+ mac@krb5 = -HMAC-SHA2-384
+ mac@krb5 = +HMAC-SHA2-384
+ mac@krb5 = -HMAC-SHA1
+diff --git a/tests/alternative-policies/FEDORA43.pol b/tests/alternative-policies/FEDORA43.pol
+index e93f07b..8468d96 100644
+--- a/tests/alternative-policies/FEDORA43.pol
++++ b/tests/alternative-policies/FEDORA43.pol
+@@ -13,6 +13,7 @@
+ # TLS protocols: TLS >= 1.2, DTLS >= 1.2
+ 
+ mac = AEAD HMAC-SHA2-256 HMAC-SHA1 UMAC-128 HMAC-SHA2-384 HMAC-SHA2-512
++__openssl_groups@openssl = *SecP384r1MLKEM1024/*X25519MLKEM768/*secp384r1/MLKEM1024/secp521r1/secp256r1/?x25519
+ mac@krb5 = -HMAC-SHA2-384
+ mac@krb5 = +HMAC-SHA2-384
+ mac@krb5 = -HMAC-SHA1
+diff --git a/tests/alternative-policies/FIPS.pol b/tests/alternative-policies/FIPS.pol
+index a21f952..b9fdd3d 100644
+--- a/tests/alternative-policies/FIPS.pol
++++ b/tests/alternative-policies/FIPS.pol
+@@ -13,6 +13,7 @@
+ # TLS protocols: TLS >= 1.2, DTLS >= 1.2
+ 
+ mac = AEAD HMAC-SHA2-256 HMAC-SHA1 HMAC-SHA2-384 HMAC-SHA2-512
++__openssl_groups@openssl = *SecP384r1MLKEM1024/*X25519MLKEM768/*secp384r1/MLKEM1024/secp521r1/secp256r1/?x25519
+ mac@krb5 = -HMAC-SHA2-384
+ mac@krb5 = +HMAC-SHA2-384
+ mac@krb5 = -HMAC-SHA1
+diff --git a/tests/outputs/DEFAULT-opensslcnf.txt b/tests/outputs/DEFAULT-opensslcnf.txt
+index 2297f89..4748f71 100644
+--- a/tests/outputs/DEFAULT-opensslcnf.txt
++++ b/tests/outputs/DEFAULT-opensslcnf.txt
+@@ -5,7 +5,7 @@ TLS.MaxProtocol = TLSv1.3
+ DTLS.MinProtocol = DTLSv1.2
+ DTLS.MaxProtocol = DTLSv1.2
+ SignatureAlgorithms = ?mldsa44:?mldsa65:?mldsa87:ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:ed25519:ed448:rsa_pss_pss_sha256:rsa_pss_pss_sha384:rsa_pss_pss_sha512:rsa_pss_rsae_sha256:rsa_pss_rsae_sha384:rsa_pss_rsae_sha512:RSA+SHA256:RSA+SHA384:RSA+SHA512:ECDSA+SHA224:RSA+SHA224
+-Groups = *?X25519MLKEM768:?x25519_mlkem768:?SecP256r1MLKEM768:?p256_mlkem768:?SecP384r1MLKEM1024:?p384_mlkem1024/*X25519:secp256r1:X448:secp521r1:secp384r1:ffdhe2048:ffdhe3072:ffdhe4096:ffdhe6144:ffdhe8192
++Groups = *SecP384r1MLKEM1024/*X25519MLKEM768/*secp384r1/MLKEM1024/secp521r1/secp256r1/?x25519
+ 
+ [req]
+ default_bits = 2048
+diff --git a/tests/outputs/FEDORA43-opensslcnf.txt b/tests/outputs/FEDORA43-opensslcnf.txt
+index 2297f89..4748f71 100644
+--- a/tests/outputs/FEDORA43-opensslcnf.txt
++++ b/tests/outputs/FEDORA43-opensslcnf.txt
+@@ -5,7 +5,7 @@ TLS.MaxProtocol = TLSv1.3
+ DTLS.MinProtocol = DTLSv1.2
+ DTLS.MaxProtocol = DTLSv1.2
+ SignatureAlgorithms = ?mldsa44:?mldsa65:?mldsa87:ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:ed25519:ed448:rsa_pss_pss_sha256:rsa_pss_pss_sha384:rsa_pss_pss_sha512:rsa_pss_rsae_sha256:rsa_pss_rsae_sha384:rsa_pss_rsae_sha512:RSA+SHA256:RSA+SHA384:RSA+SHA512:ECDSA+SHA224:RSA+SHA224
+-Groups = *?X25519MLKEM768:?x25519_mlkem768:?SecP256r1MLKEM768:?p256_mlkem768:?SecP384r1MLKEM1024:?p384_mlkem1024/*X25519:secp256r1:X448:secp521r1:secp384r1:ffdhe2048:ffdhe3072:ffdhe4096:ffdhe6144:ffdhe8192
++Groups = *SecP384r1MLKEM1024/*X25519MLKEM768/*secp384r1/MLKEM1024/secp521r1/secp256r1/?x25519
+ 
+ [req]
+ default_bits = 2048
+diff --git a/tests/outputs/FIPS-opensslcnf.txt b/tests/outputs/FIPS-opensslcnf.txt
+index 0fd9e53..33fc55a 100644
+--- a/tests/outputs/FIPS-opensslcnf.txt
++++ b/tests/outputs/FIPS-opensslcnf.txt
+@@ -5,7 +5,7 @@ TLS.MaxProtocol = TLSv1.3
+ DTLS.MinProtocol = DTLSv1.2
+ DTLS.MaxProtocol = DTLSv1.2
+ SignatureAlgorithms = ?mldsa44:?mldsa65:?mldsa87:ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:rsa_pss_pss_sha256:rsa_pss_pss_sha384:rsa_pss_pss_sha512:rsa_pss_rsae_sha256:rsa_pss_rsae_sha384:rsa_pss_rsae_sha512:RSA+SHA256:RSA+SHA384:RSA+SHA512:ECDSA+SHA224:RSA+SHA224
+-Groups = *?SecP256r1MLKEM768:?p256_mlkem768:?X25519MLKEM768:?x25519_mlkem768:?SecP384r1MLKEM1024:?p384_mlkem1024/*secp256r1:secp521r1:secp384r1:ffdhe2048:ffdhe3072:ffdhe4096:ffdhe6144:ffdhe8192
++Groups = *SecP384r1MLKEM1024/*X25519MLKEM768/*secp384r1/MLKEM1024/secp521r1/secp256r1/?x25519
+ 
+ [req]
+ default_bits = 2048
+diff --git a/tests/unit/test_openssl_groups.py b/tests/unit/test_openssl_groups.py
+index adf24ee..dfd058d 100644
+--- a/tests/unit/test_openssl_groups.py
++++ b/tests/unit/test_openssl_groups.py
+@@ -22,6 +22,28 @@ def _groups(policy):
+                 if line.startswith('Groups = '))
+ 
+ 
++@pytest.mark.parametrize('name', ['DEFAULT', 'FIPS'])
++def test_exact_groups(name):
++    policy = UnscopedCryptoPolicy(name, policydir='policies')
++    assert _groups(policy) == f'Groups = {EXACT}'
++    assert f'__openssl_groups@openssl = {EXACT}' in str(policy)
++
++
++@pytest.mark.parametrize(('name', 'module'), [
++    ('DEFAULT', 'NO-PQ'),
++    ('FIPS', 'OSPP'),
++    ('FIPS', 'ECDHE-ONLY'),
++    ('FIPS', 'NO-ENFORCE-EMS'),
++])
++def test_derived_groups_use_filtering(name, module):
++    policy = UnscopedCryptoPolicy(name, module, policydir='policies')
++    assert not policy.scoped({'openssl'}).strings['__openssl_groups']
++    assert _groups(policy) != f'Groups = {EXACT}'
++    if module in {'NO-PQ', 'OSPP'}:
++        assert 'MLKEM' not in _groups(policy)
++        assert 'mlkem' not in _groups(policy)
++
++
+ def test_explicit_module_override(tmp_path):
+     (tmp_path / 'BASE.pol').write_text(
+         f'__openssl_groups@openssl = {EXACT}\ngroup = SECP384R1 SECP256R1\n')
