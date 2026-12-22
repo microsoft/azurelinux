@@ -1,0 +1,9 @@
+[metadata]
+category = "azl-release-management"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Advance the manually managed release for the CVE-2026-155441 backport"
+type = "spec-search-replace"
+regex = '^%global krb5_release %\{autorelease\}$'
+replacement = '%global krb5_release %{autorelease -b 2}'
