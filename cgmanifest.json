@@ -16733,8 +16733,8 @@
         "type": "other",
         "other": {
           "name": "perl-Clone",
-          "version": "0.46",
-          "downloadUrl": "https://cpan.metacpan.org/authors/id/G/GA/GARU/Clone-0.46.tar.gz"
+          "version": "0.53",
+          "downloadUrl": "https://cpan.metacpan.org/authors/id/A/AT/ATOOMIC/Clone-0.53.tar.gz"
         }
       }
     },
