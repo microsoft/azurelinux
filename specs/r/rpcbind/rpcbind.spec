@@ -7,7 +7,7 @@
 
 Name:           rpcbind
 Version:        1.2.9
-Release: 6%{?dist}
+Release: 7%{?dist}
 Summary:        Universal Addresses to RPC Program Number Mapper
 License:        BSD-3-Clause
 URL:            https://sourceforge.net/projects/rpcbind
@@ -30,6 +30,7 @@ Patch001: rpcbind-0.2.9-mem-leak-main.patch
 
 Patch100: rpcbind-0.2.3-systemd-tmpfiles.patch
 Patch101: rpcbind-0.2.4-systemd-rundir.patch
+Patch102: CVE-2026-94640.patch
 
 Provides: portmap = %{version}-%{release}
 Obsoletes: portmap <= 4.0-65.3
