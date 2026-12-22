@@ -16,11 +16,11 @@
 # macro below. For example, if the kernel source is version "A.B.C.D", our rpm
 # (and uname -r) V-R would start with "A.B.C-D." plus the remaining release
 # macro/arch values.
-%define kextraversion 2
+%define kextraversion 1
 # When rebuilding without a version change, bump azl_pkgrelease (manual release).
 # This corresponds to upstream Fedora's %{pkgrelease} macro; we use it in the
 # %{specrelease} macro below instead of a hardcoded value.
-%define azl_pkgrelease 2
+%define azl_pkgrelease 1
 # NVIDIA open GPU kernel module version (built as a kmod subpackage).
 %define nvidia_open_version 620.70.10
 %define gdrcopy_version 2.7
@@ -208,7 +208,7 @@ Summary: The Linux kernel
 #  the --with-release option overrides this setting.)
 %define debugbuildsenabled 1
 # define buildid .local
-%define specrpmversion 6.18.66
+%define specrpmversion 6.18.68
 %define specversion %{specrpmversion}
 %define patchversion 6.18
 %define pkgrelease %{azl_pkgrelease}
@@ -4478,6 +4478,9 @@ fi\
 
 # AZL-KMOD-FILES-ANCHOR — do not remove (kmod overlays chain here)
 %changelog
+* Tue Dec 22 2026 Azure Linux Automation <41898282+github-actions[bot]@users.noreply.github.com> - 6.18.68-1.1
+- Update kernel and kernel-headers to 6.18.68.1.
+
 * Mon Dec 14 2026 Azure Linux Team <azurelinux-team@microsoft.com> - 6.18.66-2.2
 - Upgrade NVIDIA open GPU modules to 620.70.10, DOCA to 3.6.0 (OFED 26.10) and GDRCopy to 2.7
 
