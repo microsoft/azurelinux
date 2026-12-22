@@ -6,10 +6,11 @@
 Summary: Utility for modifying/upgrading files
 Name: patch
 Version: 2.8.1
-Release: 6%{?dist}
+Release: 11%{?dist}
 License: GPL-3.0-or-later
 URL: https://savannah.gnu.org/projects/patch/
 Source: https://ftp.gnu.org/gnu/patch/patch-%{version}.tar.xz
+
 BuildRequires: make
 BuildRequires: gcc
 BuildRequires: libselinux-devel
@@ -52,6 +53,23 @@ make check
 %{_mandir}/*/*
 
 %changelog
+* Fri Dec 11 2026 Than Ngo <than@redhat.com> - 2.8.1-6
+- Fix rhbz#2571275, Update to 2.8.1
+
+* Tue Sep 29 2026 Than Ngo <than@redhat.com> - 2.8-6
+- Bugfix update
+  * Avoid null pointer derefence with bad hunks
+  * Don’t infloop on null ranges
+
+* Thu Jul 16 2026 Fedora Release Engineering <releng@fedoraproject.org> - 2.8-5
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_45_Mass_Rebuild
+
+* Fri Jan 16 2026 Fedora Release Engineering <releng@fedoraproject.org> - 2.8-4
+- Rebuilt for https://fedoraproject.org/wiki/Fedora_44_Mass_Rebuild
+
+* Mon Dec 15 2025 Tim Waugh <twaugh@redhat.com> - 2.8-3
+- Rebuilt with TMT format tests (bug #2383018).
+
 * Fri Jul 25 2025 Fedora Release Engineering <releng@fedoraproject.org> - 2.8-2
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_43_Mass_Rebuild
 
