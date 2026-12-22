@@ -14,7 +14,7 @@
 Summary: Qt6 - Support for rendering and displaying SVG
 Name:    qt6-%{qt_module}
 Version: 6.10.3
-Release: 6%{?dist}
+Release: 7%{?dist}
 
 License: LGPL-3.0-only OR GPL-3.0-only WITH Qt-GPL-exception-1.0
 Url:     http://www.qt.io
@@ -42,6 +42,7 @@ BuildRequires: pkgconfig(xkbcommon) >= 0.4.1
 BuildRequires: qt6-qtbase-private-devel
 %{?_qt6:Requires: %{_qt6}%{?_isa} = %{_qt6_version}}
 
+Patch0: CVE-2026-8168.patch
 %description
 Scalable Vector Graphics (SVG) is an XML-based language for describing
 two-dimensional vector graphics. Qt provides classes for rendering and
