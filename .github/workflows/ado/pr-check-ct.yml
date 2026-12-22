@@ -4,8 +4,8 @@
 # Wrapper pipeline — passed to ADO as the entry point for the PR Control Tower
 # check. For each configured deployment, it calls Control Tower 'prcheck'
 # (which uploads the changed components' missing lookaside sources). PROD then
-# submits a *scratch* Control Tower build of those components and WAITS for it
-# to finish; DEVCS and STAGING skip package builds. PROD API failures fail the
+# submits those components for PR validation and waits for the verdict;
+# DEVCS and STAGING skip package builds. PROD API failures fail the
 # check, while DEVCS and STAGING prcheck failures are non-blocking. Deployment
 # jobs run independently in parallel. Package builds run in Control Tower's own
 # sandbox; checkout-controlled pipeline helpers still run on CI agents under
@@ -16,15 +16,14 @@
 # to the raw stages template at:
 #   .github/workflows/ado/templates/pr-check-ct-stages.yml
 #
-# WHY SCRATCH + REVIEWER-GATED: the checked-in scratch-only runner has no
-# official endpoint or mode switch, which prevents accidental official
-# submissions. This is not an authorization boundary because a PR can modify
-# checkout-controlled helpers. The current security control is the ADO reviewer
+# Control Tower selects the build target and handles build instructions in
+# the PR commit. The runner has no official build switch, but this is not an
+# authorization boundary because a PR can modify checkout-controlled helpers.
+# The current security control is the ADO reviewer
 # gate: this pipeline does NOT auto-run on every PR push, and a maintainer
 # triggers it only after inspecting the diff. See the prerequisite below.
 #
-# Official: this remains reviewer-gated PR validation and produces only scratch
-# builds, but it uses the PROD service connection alongside DEVCS and STAGING.
+# Official: PR validation uses the PROD service connection alongside DEVCS and STAGING.
 # OneBranch Official governance is required for production identity use.
 #
 # Helper scripts live under:
@@ -120,12 +119,8 @@ extends:
           outputDirectory: $(Build.ArtifactStagingDirectory)/output
           # Distro-config RPM build-environment for the 4.0 branch.
           packageEnvironment: "4.0"
-          # This check WAITS for the Control Tower build to finish (pass/fail),
-          # so the job must cover the full build. pollTimeoutSeconds caps how
-          # long run_scratch_package_build.py waits (21600 = 6h, our worst-case build);
-          # timeoutInMinutes sits above that plus setup headroom, so the
-          # script's own clear failure fires before ADO blunt-kills the job.
-          # Raise both together if a legitimate build is being killed.
+          # Wait up to six hours for the PR verdict. Allow an extra hour
+          # for setup so the script can report a timeout before ADO stops it.
           pollTimeoutSeconds: 21600
           poolType: linux
           timeoutInMinutes: 420

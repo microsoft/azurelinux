@@ -1,16 +1,13 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 #
-# Raw stages template for the PR Control Tower check (prcheck + scratch package
-# build). Wrapper-agnostic: declares the stages/jobs/steps and exposes the
-# wrapper-coupled knobs as parameters. The wrapper at
-# .github/workflows/ado/pr-check-ct.yml supplies concrete values.
+# Raw stages for the Control Tower source check and PR package validation.
 #
 # Per PR and deployment: gather the change-set info (get-changes-info, mode=pr:
 # full history, deps, commit range, lock + render verification,
 # changed-component set), then call Control Tower 'prcheck' (uploads the changed
 # components' missing lookaside sources). When skipPackageBuilds is false, also
-# submit a *scratch* Control Tower build of the PR head for those components and
+# submit the PR head and those components for validation and
 # wait for it to finish. Each deployment runs in a separate parallel job.
 # Checkout-controlled helpers execute on the CI agent under the
 # deployment-specific service connection; package builds run in Control Tower's
@@ -31,10 +28,7 @@ parameters:
   # Distro-config RPM build-environment used by Control Tower.
   - name: packageEnvironment
     type: string
-  # Max seconds run_scratch_package_build.py waits for the Control Tower build
-  # to reach a terminal state. Keep below the job's timeoutInMinutes so the
-  # script's own clear failure fires before ADO blunt-kills the job. Default
-  # 21600 = 6h.
+  # Maximum wait for the PR verdict, in seconds. Keep below the job timeout.
   - name: pollTimeoutSeconds
     type: number
     default: 21600
@@ -87,7 +81,7 @@ stages:
 
               # Call Control Tower 'prcheck' BEFORE the build. Among other
               # things, prcheck uploads the missing lookaside sources for the
-              # changed components, so they are available when the scratch
+              # changed components, so they are available when the package
               # build below fetches them.
               - task: AzureCLI@2
                 displayName: "Call Control Tower 'prcheck' API (${{ deployment.key }})"
@@ -126,22 +120,15 @@ stages:
                   # the agent).
 
               - ${{ if ne(deployment.value.skipPackageBuilds, true) }}:
-                  # Submit a SCRATCH Control Tower build of the PR head for the
-                  # changed components. Scratch artifacts are throwaway and are
-                  # not persisted to a production repo. The scratch-only runner
-                  # has no official endpoint or mode switch, preventing
-                  # accidental official submissions. This is not an
-                  # authorization boundary: PR code can modify
-                  # checkout-controlled helpers. --wait-for-completion blocks
-                  # until the build reaches a terminal state and fails the
-                  # check on failure or poll timeout.
+                  # Control Tower handles build instructions and package tests.
+                  # Wait for the PR verdict; fail on error or timeout.
                   #
                   # This step assumes the pipeline is wired as a REVIEWER-GATED
                   # check in ADO: it should not auto-run on every PR push, so a
                   # maintainer eyeballs the diff before unmerged code is
                   # submitted for a build.
                   - task: AzureCLI@2
-                    displayName: "Submit scratch build to Control Tower (${{ deployment.key }})"
+                    displayName: "Validate PR packages in Control Tower (${{ deployment.key }})"
                     continueOnError: ${{ deployment.value.continueOnError }}
                     inputs:
                       azureSubscription: ${{ deployment.value.serviceConnection }}
@@ -156,7 +143,6 @@ stages:
                           --changed-components-file "$CHANGED_COMPONENTS_FILE" \
                           --environment "$PACKAGE_ENVIRONMENT" \
                           --commit-sha "$SOURCE_COMMIT" \
-                          --wait-for-completion \
                           --poll-timeout-seconds "$POLL_TIMEOUT_SECONDS"
                     env:
                       # See the prcheck step: parameter values are used directly
