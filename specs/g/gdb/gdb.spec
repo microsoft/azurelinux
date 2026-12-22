@@ -48,7 +48,7 @@ Version: 17.2
 
 # The release always contains a leading reserved number, start it at 1.
 # `upstream' is not a part of `name' to stay fully rpm dependencies compatible for the testing.
-Release: 8%{?dist}
+Release: 9%{?dist}
 
 License: GPL-3.0-or-later AND BSD-3-Clause AND FSFAP AND LGPL-2.1-or-later AND GPL-2.0-or-later AND LGPL-2.0-or-later AND LicenseRef-Fedora-Public-Domain AND GFDL-1.3-or-later AND LGPL-2.0-or-later WITH GCC-exception-2.0 AND GPL-3.0-or-later WITH GCC-exception-3.1 AND GPL-2.0-or-later WITH GNU-compiler-exception AND MIT
 # Do not provide URL for snapshots as the file lasts there only for 2 days.
@@ -72,6 +72,7 @@ URL: https://gnu.org/software/gdb/
 Recommends: dnf-command(debuginfo-install)
 %endif
 
+Patch0: CVE-2026-13732.patch
 %if 0%{!?scl:1}
 Summary: A GNU source-level debugger for C, C++, Fortran, Go and other languages
 Requires: gdb-headless%{?_isa} = %{version}-%{release}
