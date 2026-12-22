@@ -23,9 +23,12 @@ BuildRequires:  make
 BuildRequires:  openssh
 BuildRequires:  rpcbind
 BuildRequires:  systemd-rpm-macros
+Requires:       btrfs-progs
 Requires:       coreos-cloudinit
 Requires:       gdisk
+Requires:       jq
 Requires:       logrotate
+Requires:       lvm2
 Requires:       parted
 Requires:       rsync
 Requires:       systemd >= 207

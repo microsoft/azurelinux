@@ -1,22 +1,39 @@
-From 2f33c344c1b4414c29e58abcd6e6156aae2621ef Mon Sep 17 00:00:00 2001
+From c337158d7a299c1af21e44c1fe8a885dac230061 Mon Sep 17 00:00:00 2001
 From: Lanze Liu <lanzeliu@microsoft.com>
 Date: Wed, 4 Mar 2026 20:48:20 +0000
 Subject: [PATCH] flatcar-reset: support UKI mode by restoring firstboot addon
 
+Downstream-only ACL image integration patch, carried in Azure Linux
+packaging. It relies on the image-provided firstboot addon template.
+Origin:
+https://github.com/microsoft/azure-container-linux/blob/13a3d0e7dacdcad1858162abcb407edc95885a76/acl/SPECS/coreos-init/support-UKI-mode-by-restoring-firstboot-addon.patch
+Pinned source:
+https://github.com/flatcar/init/commit/8bd8a82fb22bc46ea2cf7da94d58655e102ca26d
+
+Reconstruct this downstream commit from the tracked packaging patch
+against the pinned source. The historical email's From ID is not a
+retrievable commit in the source packaging repository; it is not an
+upstream Flatcar commit reference.
+
 In UKI (systemd-boot) mode there is no grub.cfg, so the traditional
 /boot/flatcar/first_boot marker file alone is not enough to re-trigger
 Ignition. Restore the firstboot addon from its image-provided template
-using the kernel-version-specific UKI addon directory.
-Validate and restore the addon before staging reset markers so that a
-missing template or failed copy does not leave a newly staged reset.
-Reject GRUB-only URL and machine-ID options in UKI mode before changing
-backup or provisioning state.
+using the kernel-version-specific UKI addon directory. The --stop action
+also removes the staged addon.
+
+Local Azure Linux adaptations: validate and restore the addon before
+publishing reset markers, so a missing template or failed copy does not
+leave a newly staged reset. Reject the GRUB-only --ignition-url and
+--keep-machine-id options in UKI mode before changing backup or
+provisioning state. Preserve the existing legacy GRUB behavior.
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 ---
  bin/flatcar-reset | 28 ++++++++++++++++++++++++++++
  1 file changed, 28 insertions(+)
 
 diff --git a/bin/flatcar-reset b/bin/flatcar-reset
-index 1acfcf0..18768d8 100755
+index 1acfcf016169caf63cb6948200dfd666257e81b7..56ce059291f3d1946d89523bcf54f316492929ad 100755
 --- a/bin/flatcar-reset
 +++ b/bin/flatcar-reset
 @@ -131,6 +131,14 @@ fi
@@ -54,7 +71,10 @@ index 1acfcf0..18768d8 100755
  function backup_cp() {
    local entry="$1"
    local newpath="/flatcar-backup/${entry}"
-@@ -269 +283,15 @@
+@@ -266,6 +280,20 @@ if [ -e /oem/grub.cfg ]; then
+   sed -i '/set linux_append="\$linux_append *"/d' /oem/grub.cfg
+ fi
+ 
 +if is_uki_mode; then
 +  # In UKI (systemd-boot) mode there is no grub.cfg, so the first_boot
 +  # marker file alone cannot re-trigger Ignition. Restore the firstboot
@@ -70,5 +90,8 @@ index 1acfcf0..18768d8 100755
 +fi
 +
  generate_regex > /selective-os-reset
+ 
+ touch /boot/flatcar/first_boot
 -- 
 2.45.4
+
