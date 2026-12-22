@@ -9,9 +9,11 @@ Ignition. Restore the firstboot addon from its image-provided template
 using the kernel-version-specific UKI addon directory.
 Validate and restore the addon before staging reset markers so that a
 missing template or failed copy does not leave a newly staged reset.
+Reject GRUB-only URL and machine-ID options in UKI mode before changing
+backup or provisioning state.
 ---
- bin/flatcar-reset | 23 +++++++++++++++++++++++
- 1 file changed, 23 insertions(+)
+ bin/flatcar-reset | 28 ++++++++++++++++++++++++++++
+ 1 file changed, 28 insertions(+)
 
 diff --git a/bin/flatcar-reset b/bin/flatcar-reset
 index 1acfcf0..18768d8 100755
@@ -40,7 +42,19 @@ index 1acfcf0..18768d8 100755
    exit 0
  elif [ "${PREVIEWDELETE}" = 1 ]; then
    # For find -not means that we look at all files that are not matched by the keep regex
-@@ -269 +278,15 @@
+@@ -191,6 +200,11 @@ fi
+ 
+ ### Default action is to stage a reset ###
+ 
++if is_uki_mode && [[ -n "${IGNITIONURL}" || "${KEEPMACHINEID}" = 1 ]]; then
++  echo "Error: --ignition-url and --keep-machine-id are not supported in UKI mode" > /dev/stderr
++  exit 1
++fi
++
+ function backup_cp() {
+   local entry="$1"
+   local newpath="/flatcar-backup/${entry}"
+@@ -269 +283,15 @@
 +if is_uki_mode; then
 +  # In UKI (systemd-boot) mode there is no grub.cfg, so the first_boot
 +  # marker file alone cannot re-trigger Ignition. Restore the firstboot
