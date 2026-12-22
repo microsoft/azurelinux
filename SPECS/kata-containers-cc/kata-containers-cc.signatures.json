@@ -1,6 +1,8 @@
 {
   "Signatures": {
     "kata-containers-4.1.0.kata2-cargo.tar.gz": "be811104c46885eed5c3efc7f469136e9f9d42fff38c8fb1c2bbe28f5091855e",
-    "kata-containers-4.1.0.kata2.tar.gz": "00584047d22164eb70aa667d02b5fd4cc2100fccb9991bd98343e9f1980c7ece"
+    "kata-containers-4.1.0.kata2.tar.gz": "00584047d22164eb70aa667d02b5fd4cc2100fccb9991bd98343e9f1980c7ece",
+    "kata-containers-4.1.0.kata300.tar.gz": "6ea86d92c27d045fcc80c355b5744830f3e18b097f1e0122216e3fc84f39c08b",
+    "kata-containers-4.1.0.kata300-cargo.tar.gz": "793ae28c1aa5de4fdd1311fb2e13e9113d428b1c9b3056e8fa173dfa1831b6ad"
   }
 }
