@@ -59,10 +59,6 @@ if [ -d units ]; then
     done
 fi
 
-find %{buildroot} -type f -o -type l \
-  | sed "s|^%{buildroot}||" \
-  | sort -u > %{name}.files
-
 %post
 %systemd_post system-config.service
 
@@ -72,9 +68,25 @@ find %{buildroot} -type f -o -type l \
 %postun
 %systemd_postun system-config.service
 
-%files -f %{name}.files
+%files
 %license LICENSE NOTICE
 %doc README.md
+%{_bindir}/coreos-cloudinit
+%{_udevrulesdir}/90-configdrive.rules
+%{_udevrulesdir}/90-ovfenv.rules
+%{_unitdir}/media-configdrive.mount
+%{_unitdir}/media-configvirtfs.mount
+%{_unitdir}/media-ovfenv.mount
+%{_unitdir}/system-cloudinit@.service
+%{_unitdir}/system-config.target
+%{_unitdir}/user-cloudinit-proc-cmdline.service
+%{_unitdir}/user-cloudinit@.path
+%{_unitdir}/user-cloudinit@.service
+%{_unitdir}/user-config-ovfenv.service
+%{_unitdir}/user-config.target
+%{_unitdir}/user-configdrive.service
+%{_unitdir}/user-configvirtfs.service
+%{_unitdir}/multi-user.target.wants/user-config.target
 
 %changelog
 %autochangelog

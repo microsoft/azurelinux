@@ -192,6 +192,8 @@ components = [
     "containernetworking-plugins",
     "containers-common",
     "convmv",
+    "coreos-cloudinit",
+    "coreos-init",
     "coreutils",
     "corosync",
     "corosync-qdevice",

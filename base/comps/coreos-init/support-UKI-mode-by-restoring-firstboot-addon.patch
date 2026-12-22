@@ -7,6 +7,8 @@ In UKI (systemd-boot) mode there is no grub.cfg, so the traditional
 /boot/flatcar/first_boot marker file alone is not enough to re-trigger
 Ignition. Restore the firstboot addon from its image-provided template
 using the kernel-version-specific UKI addon directory.
+Validate and restore the addon before staging reset markers so that a
+missing template or failed copy does not leave a newly staged reset.
 ---
  bin/flatcar-reset | 23 +++++++++++++++++++++++
  1 file changed, 23 insertions(+)
@@ -38,10 +40,7 @@ index 1acfcf0..18768d8 100755
    exit 0
  elif [ "${PREVIEWDELETE}" = 1 ]; then
    # For find -not means that we look at all files that are not matched by the keep regex
-@@ -270,5 +279,19 @@ generate_regex > /selective-os-reset
- 
- touch /boot/flatcar/first_boot
- 
+@@ -269 +278,15 @@
 +if is_uki_mode; then
 +  # In UKI (systemd-boot) mode there is no grub.cfg, so the first_boot
 +  # marker file alone cannot re-trigger Ignition. Restore the firstboot
@@ -56,7 +55,6 @@ index 1acfcf0..18768d8 100755
 +  echo "Restored UKI firstboot addon from template"
 +fi
 +
- echo "Prepared /selective-os-reset and /boot/flatcar/first_boot"
- echo "Staged OS reset, you can reboot now"
+ generate_regex > /selective-os-reset
 -- 
 2.45.4

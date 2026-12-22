@@ -11,6 +11,7 @@ BuildArch:      noarch
 
 Source0:        https://github.com/flatcar/init/archive/%{commit}/init-%{commit}.tar.gz#/%{name}-%{version}-%{shortcommit}.tar.gz
 Source1:        test_autologin_generator.py
+Source2:        test_reset.py
 Patch0:         support-UKI-mode-by-restoring-firstboot-addon.patch
 Patch1:         Add-noop-sysupdate-transfer-config.patch
 Patch2:         autologin-use-provisioned-user.patch
@@ -48,6 +49,7 @@ ln -sf %{_unitdir}/rpcbind.service %{buildroot}%{_sysconfdir}/systemd/system/rpc
 # These files are supplied by ignition and openssh, or generated at boot.
 rm %{buildroot}%{_unitdir}/ignition-delete-config.service
 rm %{buildroot}%{_unitdir}/sshd-keygen.service
+rm -f %{buildroot}%{_unitdir}/multi-user.target.wants/sshd-keygen.service
 rm %{buildroot}%{_sysconfdir}/issue
 rm -f %{buildroot}%{_unitdir}/sysinit.target.wants/ignition-delete-config.service
 
@@ -59,16 +61,8 @@ find %{buildroot} -type f -o -type l \
 %if %{with tests}
 %{__make} test
 python3 %{SOURCE1} systemd/system-generators/flatcar-autologin-generator
+python3 %{SOURCE2} bin/flatcar-reset
 %endif
-
-%post
-%systemd_post rpcbind.target rpcbind.service
-
-%preun
-%systemd_preun rpcbind.target rpcbind.service
-
-%postun
-%systemd_postun rpcbind.target rpcbind.service
 
 %files -f %{name}.files
 %license LICENSE NOTICE
