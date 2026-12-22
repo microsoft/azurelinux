@@ -13,7 +13,7 @@
 Summary: iSCSI daemon and utility programs
 Name: iscsi-initiator-utils
 Version: 6.%{open_iscsi_version}.%{open_iscsi_build}
-Release: 0.git%{shortcommit0}%{?dist}.2
+Release: 0.git%{shortcommit0}%{?dist}.3
 License: GPL-2.0-or-later
 URL: https://github.com/open-iscsi/open-iscsi
 Source0: https://github.com/open-iscsi/open-iscsi/archive/%{commit0}.tar.gz#/open-iscsi-%{shortcommit0}.tar.gz
@@ -40,6 +40,8 @@ Patch101: 0101-libiscsi.patch
 Patch102: 0102-libiscsi-introduce-sessions-API.patch
 Patch103: 0103-fix-libiscsi-firmware-discovery-issue-with-NULL-drec.patch
 Patch104: 0104-libiscsi-build-fixes.patch
+Patch105: CVE-2026-115484.patch
+Patch106: CVE-2026-115486.patch
 
 BuildRequires: meson git
 BuildRequires: flex bison doxygen kmod-devel systemd-units
