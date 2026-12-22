@@ -1,7 +1,11 @@
 Summary:        agent for collecting, processing, aggregating, and writing metrics.
 Name:           telegraf
 Version:        1.31.0
+<<<<<<< HEAD
 Release:        41%{?dist}
+=======
+Release:        40%{?dist}
+>>>>>>> 85a2d8b085 ([AutoPR- Security] Patch telegraf for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21060))
 License:        MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -69,9 +73,15 @@ Patch51:        CVE-2026-135392.patch
 Patch52:        CVE-2026-135391.patch
 Patch53:        CVE-2026-135393.patch
 Patch54:        CVE-2026-135844.patch
+<<<<<<< HEAD
 Patch55:        CVE-2026-128085.patch
 Patch56:        CVE-2026-114456.patch
 Patch57:        CVE-2026-119299.patch
+=======
+Patch55:        CVE-2026-97044.patch
+Patch56:        CVE-2026-97047.patch
+Patch57:        CVE-2026-73521.patch
+>>>>>>> 85a2d8b085 ([AutoPR- Security] Patch telegraf for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21060))
 
 BuildRequires:  golang >= 1.26
 BuildRequires:  systemd-devel
@@ -136,12 +146,17 @@ fi
 %dir %{_sysconfdir}/%{name}/telegraf.d
 
 %changelog
+<<<<<<< HEAD
 * Thu Dec 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.31.0-41
 - Patch for CVE-2026-114456, CVE-2026-119299
 
 * Thu Dec 03 2026 vijayender Putta <v-vijputta@microsoft.com> - 1.31.0-40
 - Fix CVE-2026-128085 and CVE-2026-128086 with OpenTelemetry v1.47.0
 - Regenerate vendor-v4 with matching dependency pins and require Go 1.26
+=======
+* Tue Dec 15 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.31.0-40
+- Patch for CVE-2026-97047, CVE-2026-97044, CVE-2026-73521
+>>>>>>> 85a2d8b085 ([AutoPR- Security] Patch telegraf for CVE-2026-97047, CVE-2026-97044 [HIGH] (#21060))
 
 * Thu Dec 03 2026 Akhila Guruju <v-guakhila@microsoft.com> - 1.31.0-39
 - Patch for CVE-2026-135388, CVE-2026-135392, CVE-2026-135391, CVE-2026-135393, CVE-2026-135844
