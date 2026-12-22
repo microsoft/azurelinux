@@ -11,13 +11,20 @@
 Name:           ntfs-3g
 Epoch:          2
 Version:        2026.2.25
-Release: 7%{?dist}
+Release: 8%{?dist}
 Summary:        Linux NTFS userspace driver
 License:        GPL-2.0-or-later
 URL:            https://github.com/tuxera/ntfs-3g
 Source0:        http://tuxera.com/opensource/%{name}_ntfsprogs-%{version}%{?subver}.tgz
 Patch0:         ntfs-3g_ntfsprogs-2011.10.9-RC-ntfsck-unsupported-return-0.patch
 Patch1: CVE-2026-138546.patch
+Patch2: CVE-2026-56135.patch
+Patch3: CVE-2026-46572.patch
+Patch4: CVE-2026-46570.patch
+Patch5: CVE-2026-42618.patch
+Patch6: CVE-2026-42616.patch
+Patch7: CVE-2026-46569.patch
+Patch8: CVE-2026-156908.patch
 
 BuildRequires:  make
 # ntfs-3g BuildRequires
