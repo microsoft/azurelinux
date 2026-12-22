@@ -1,0 +1,26 @@
+From bcefd204aa18f2d2bf5a042eca78022255d89c86 Mon Sep 17 00:00:00 2001
+From: Zdenek Dohnal <zdohnal@redhat.com>
+Date: Fri, 11 Dec 2026 08:46:53 +0100
+Subject: [PATCH] scheduler: Fix logical expression in job-priority
+
+Fixes: GHSA-w4qm-rj5q-46jx
+---
+ scheduler/ipp.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/scheduler/ipp.c b/scheduler/ipp.c
+index 57b2270a9..5ca3ce653 100644
+--- a/scheduler/ipp.c
++++ b/scheduler/ipp.c
+@@ -10925,7 +10925,7 @@ set_job_attrs(cupsd_client_t  *con,	/* I - Client connection */
+       * Change the job priority...
+       */
+ 
+-      if (attr->value_tag != IPP_TAG_INTEGER || (attr->values[0].integer < 1 && attr->values[0].integer > 100))
++      if (attr->value_tag != IPP_TAG_INTEGER || attr->values[0].integer < 1 || attr->values[0].integer > 100)
+       {
+ 	send_ipp_status(con, IPP_REQUEST_VALUE, _("Bad job-priority value."));
+ 
+-- 
+2.56.1
+

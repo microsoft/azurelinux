@@ -1,0 +1,27 @@
+From 4decada0aa679b5f263ba9cf337783ba6d1e6a5e Mon Sep 17 00:00:00 2001
+From: Zdenek Dohnal <zdohnal@redhat.com>
+Date: Mon, 14 Dec 2026 18:35:33 +0100
+Subject: [PATCH] ippeveprinter: Allow binding on actual localhost
+
+Fixes: #1864
+---
+ CHANGES.md            | 1 +
+ tools/ippeveprinter.c | 2 +-
+ 2 files changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/tools/ippeveprinter.c b/tools/ippeveprinter.c
+index 149054dad..1025170eb 100644
+--- a/tools/ippeveprinter.c
++++ b/tools/ippeveprinter.c
+@@ -6092,7 +6092,7 @@ process_http(ippeve_client_t *client)	/* I - Client connection */
+   else
+     ptr = strrchr(client->host_field, '.');
+ 
+-  if ((httpAddrLocalhost(httpGetAddress(client->http)) && _cups_strcasecmp(client->host_field, "localhost") && _cups_strcasecmp(client->host_field, "localhost.") && strcmp(client->host_field, "127.0.0.1") && strcmp(client->host_field, "[::1]")) || (!host_is_ip && _cups_strcasecmp(client->host_field, client->printer->hostname) && (!ptr || (_cups_strcasecmp(ptr, ".local") && _cups_strcasecmp(ptr, ".local.")))))
++  if ((httpAddrLocalhost(httpGetAddress(client->http)) && _cups_strcasecmp(client->host_field, "localhost") && _cups_strcasecmp(client->host_field, "localhost.") && strcmp(client->host_field, "127.0.0.1") && strcmp(client->host_field, "[::1]")) || (!httpAddrLocalhost(httpGetAddress(client->http)) && !host_is_ip && _cups_strcasecmp(client->host_field, client->printer->hostname) && (!ptr || (_cups_strcasecmp(ptr, ".local") && _cups_strcasecmp(ptr, ".local.")))))
+   {
+     fprintf(stderr, "%s Bad Host: header '%s'.\n", client->hostname, client->host_field);
+     respond_http(client, HTTP_STATUS_BAD_REQUEST, NULL, NULL, 0);
+-- 
+2.56.1
+
