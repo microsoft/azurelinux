@@ -2,7 +2,7 @@
 Summary:       Git extension for versioning large files
 Name:          git-lfs
 Version:       3.6.1
-Release:       8%{?dist}
+Release:       9%{?dist}
 Group:         System Environment/Programming
 Vendor:        Microsoft Corporation
 Distribution:   Azure Linux
@@ -39,6 +39,8 @@ Patch7:        CVE-2026-105802.patch
 Patch8:        CVE-2026-105803.patch
 Patch9:        CVE-2026-69260.patch
 Patch10:       CVE-2026-69261.patch
+Patch11:       CVE-2026-97044.patch
+Patch12:       CVE-2026-97047.patch
 
 BuildRequires: golang
 BuildRequires: which
@@ -88,6 +90,9 @@ git lfs uninstall
 %{_mandir}/man5/*
 
 %changelog
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.6.1-9
+- Patch for CVE-2026-97047, CVE-2026-97044
+
 * Mon Nov 23 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.6.1-8
 - Patch for CVE-2026-69261, CVE-2026-69260, CVE-2026-105803, CVE-2026-105802
 
