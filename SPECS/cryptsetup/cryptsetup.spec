@@ -90,12 +90,7 @@ This package contains cryptsetup-reencrypt utility which
 can be used for offline reencryption of disk in situ.
 
 %prep
-%setup -q -n cryptsetup-%{version}
-%patch 1 -p1
-%patch 2 -p1
-%patch 3 -p1
-%patch 4 -p1
-%patch 0 -p1
+%autosetup -p1 -n cryptsetup-%{version}
 chmod -x misc/dracut_90reencrypt/*
 
 %build
