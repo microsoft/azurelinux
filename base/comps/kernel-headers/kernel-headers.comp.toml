@@ -17,7 +17,7 @@ release = { calculation = "manual" }
 # base/comps/kernel; kept as a separate declaration so kernel-headers builds
 # stand-alone.
 [[components.kernel-headers.source-files]]
-filename = "kernel-6.18.66.2.tar.gz"
-hash = "21a48ae628c144896fc2317914352bd63ddd4aa6c79c7a01c7750ac04d72d2be787d0cc34185378cde6dd4578ded6e11576478fb2b9ce534f3f122959f2d52ad"
+filename = "kernel-6.18.68.1.tar.gz"
+hash = "59f6e04ccd5eec05b9313c7e3aa1821fb0a1865638b8530a03c043147501a035492e9989aac3f61269924a11993cdffbdb71be98d3b3fdc6cf243574c607ffc9"
 hash-type = "SHA512"
-origin = { type = "download", uri = "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/azl4/6.18.66.2.tar.gz" }
+origin = { type = "download", uri = "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/azl4/6.18.68.1.tar.gz" }

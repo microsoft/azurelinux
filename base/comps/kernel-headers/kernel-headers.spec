@@ -19,15 +19,15 @@
 # leading (dot-separated) position of our release value, in the %{specrelease}
 # macro below. For example, if the kernel source is version "A.B.C.D", our rpm
 # V-R would start with "A.B.C-D." plus the remaining release macro/arch values.
-%define kextraversion 2
+%define kextraversion 1
 # AZL: RPM release counter. Bump for rebuilds without a version change. This
 # corresponds to upstream Fedora's %{pkgrelease} macro; we use it in the
 # %{specrelease} macro below instead of a hardcoded value.
 %define azl_pkgrelease 1
 
 # define buildid .local
-%define specversion 6.18.66
-%define tarfile_release 6.18.66
+%define specversion 6.18.68
+%define tarfile_release 6.18.68
 # This is needed to do merge window version magic
 # This allows pkg_release to have configurable %%{?dist} tag
 %define specrelease %{kextraversion}.%{azl_pkgrelease}%{?buildid}%{?dist}
@@ -119,6 +119,9 @@ done
 %{_prefix}/*-linux-gnu/*
 
 %changelog
+* Tue Dec 22 2026 Azure Linux Automation <41898282+github-actions[bot]@users.noreply.github.com> - 6.18.68-1.1
+- Update kernel and kernel-headers to 6.18.68.1.
+
 * Fri Dec 11 2026 Azure Linux Automation <41898282+github-actions[bot]@users.noreply.github.com> - 6.18.66-2.1
 - Update kernel and kernel-headers to 6.18.66.2.
 
