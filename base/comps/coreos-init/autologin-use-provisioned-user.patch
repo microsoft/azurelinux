@@ -1,23 +1,39 @@
-From cab67cef19a249da57133a0e651ee1f2ddd4b211 Mon Sep 17 00:00:00 2001
+From a355bd258499600fee8f088ce288ac6f6e03aaee Mon Sep 17 00:00:00 2001
 From: Mayank Singh <mayansingh@microsoft.com>
-Date: Tue, 06 May 2026 05:44:13 +0000
+Date: Wed, 6 May 2026 05:44:13 +0000
 Subject: [PATCH] flatcar-autologin-generator: use provisioned user instead of
  hardcoded core
 
+Downstream-only ACL integration patch, carried in Azure Linux packaging.
+Origin:
+https://github.com/microsoft/azure-container-linux/blob/e90e69f30857ed599c288cf4eb0a1836d4ac6540/acl/SPECS/coreos-init/autologin-use-provisioned-user.patch
+Pinned source:
+https://github.com/flatcar/init/commit/8bd8a82fb22bc46ea2cf7da94d58655e102ca26d
+
+Reconstruct this downstream commit from the tracked packaging patch
+against the pinned source. The historical email's From ID is not a
+retrievable commit in the source packaging repository; it is not an
+upstream Flatcar commit reference.
+
 Prefer core when it has a login shell, otherwise select the first eligible
-provisioned user. A search with no eligible user succeeds without emitting
-overrides; passwd file-open failures remain errors.
+provisioned user. Emit overrides only when autologin is requested.
+
+Local Azure Linux error-propagation adaptations: explicitly return success
+when the passwd search finds no eligible user, including an empty passwd
+file, while propagating passwd file-open failures instead of treating them
+as a successful no-op. User-selection behavior is otherwise unchanged.
 
 Signed-off-by: Mayank Singh <mayansingh@microsoft.com>
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
 ---
- systemd/system-generators/flatcar-autologin-generator | 47 +++++++++++++++++++--
- 1 file changed, 43 insertions(+), 4 deletions(-)
+ .../flatcar-autologin-generator               | 51 +++++++++++++++++--
+ 1 file changed, 47 insertions(+), 4 deletions(-)
 
 diff --git a/systemd/system-generators/flatcar-autologin-generator b/systemd/system-generators/flatcar-autologin-generator
-index 1234567..abcdefg 100755
+index 36950959d91e7fd4e82de4d83b652c97057e3015..64658d6f330c7981d27547256a059de354a32367 100755
 --- a/systemd/system-generators/flatcar-autologin-generator
 +++ b/systemd/system-generators/flatcar-autologin-generator
-@@ -18,22 +18,65 @@
+@@ -18,22 +18,65 @@ if [[ $# -gt 0 ]]; then
      DEST="$1"
  fi
  
@@ -88,4 +104,5 @@ index 1234567..abcdefg 100755
      fi
  }
 -- 
-2.39.2
+2.45.4
+
