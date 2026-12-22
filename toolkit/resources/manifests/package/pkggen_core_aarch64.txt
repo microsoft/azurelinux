@@ -151,10 +151,10 @@ perl-Unicode-Normalize-1.32-520.azl3.aarch64.rpm
 perl-base-2.27-520.azl3.noarch.rpm
 perl-constant-1.33-520.azl3.noarch.rpm
 perl-if-0.61.000-520.azl3.noarch.rpm
-perl-interpreter-5.38.2-520.azl3.aarch64.rpm
-perl-libs-5.38.2-520.azl3.aarch64.rpm
+perl-interpreter-5.38.2-521.azl3.aarch64.rpm
+perl-libs-5.38.2-521.azl3.aarch64.rpm
 perl-locale-1.10-520.azl3.noarch.rpm
-perl-macros-5.38.2-520.azl3.noarch.rpm
+perl-macros-5.38.2-521.azl3.noarch.rpm
 perl-mro-1.28-520.azl3.aarch64.rpm
 perl-overload-1.37-520.azl3.noarch.rpm
 perl-overloading-0.02-520.azl3.noarch.rpm
@@ -164,7 +164,7 @@ perl-subs-1.04-520.azl3.noarch.rpm
 perl-threads-2.36-520.azl3.aarch64.rpm
 perl-threads-shared-1.68-520.azl3.aarch64.rpm
 perl-vars-1.05-520.azl3.noarch.rpm
-perl-5.38.2-520.azl3.aarch64.rpm
+perl-5.38.2-521.azl3.aarch64.rpm
 texinfo-7.0.3-1.azl3.aarch64.rpm
 gtk-doc-1.33.2-1.azl3.noarch.rpm
 autoconf-2.72-2.azl3.noarch.rpm
