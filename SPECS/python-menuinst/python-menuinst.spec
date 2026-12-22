@@ -13,12 +13,13 @@ The following formats are supported:
 Summary:        Cross platform menu item installation
 Name:           python-%{srcname}
 Version:        2.2.0
-Release:        8%{?dist}
+Release:        9%{?dist}
 License:        BSD-3-Clause
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 URL:            https://github.com/conda/menuinst
 Source:         %{url}/archive/%{version}/%{srcname}-%{version}.tar.gz
+Patch0:         CVE-2026-63348.patch
 BuildRequires:  python3-devel
 BuildRequires:  python3-pip
 BuildRequires:  python3-pytest
@@ -67,6 +68,9 @@ export SETUPTOOLS_SCM_PRETEND_VERSION=%{version}
 %license LICENSE.txt
 
 %changelog
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.2.0-9
+- Patch for CVE-2026-63348
+
 * Tue Apr 01 2025 Riken Maharjan <rmaharjan@microsoft.com> - 2.2.0-8
 - Initial Azure Linux import from Fedora 42 (license: MIT)
 - License Verified
