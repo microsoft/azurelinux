@@ -1,7 +1,7 @@
 Summary:        Fast and Lightweight Log processor and forwarder for Linux, BSD and OSX
 Name:           fluent-bit
 Version:        3.1.10
-Release:        11%{?dist}
+Release:        12%{?dist}
 License:        Apache-2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -29,6 +29,7 @@ Patch18:        fix-forward-and-aws-credential-tests.patch
 Patch19:        CVE-2026-54914.patch
 Patch20:        CVE-2026-130065.patch
 Patch21:        CVE-2026-132825.patch
+Patch22:        CVE-2026-38999.patch
 BuildRequires:  bison
 BuildRequires:  cmake
 BuildRequires:  cyrus-sasl-devel
@@ -103,6 +104,9 @@ Development files for %{name}
 %{_libdir}/fluent-bit/*.so
 
 %changelog
+* Tue Dec 22 2026 Durga Jagadeesh Palli <v-dpalli@microsoft.com> - 3.1.10-12
+- Patch for CVE-2026-38999
+
 * Wed Dec 02 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.1.10-11
 - Patch for CVE-2026-132825, CVE-2026-130065
 
