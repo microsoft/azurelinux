@@ -152,7 +152,7 @@ fi
 %{_unitdir}/*
 
 %changelog
-* Sat Dec 05 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 25.0.18-5
+* Tue Dec 22 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 25.0.18-5
 - Patch for CVE-2026-135844, CVE-2026-135124, CVE-2026-154489
 
 * Tue Dec 15 2026 Aditya Singh <v-aditysing@microsoft.com> - 25.0.18-4
