@@ -6,7 +6,7 @@
 Summary:    Library to make writing a VNC server easy
 Name:       libvncserver
 Version:    0.9.15
-Release: 8%{?dist}
+Release: 9%{?dist}
 
 # NOTE: --with-filetransfer => GPLv2
 License:    GPL-2.0-or-later
@@ -22,6 +22,11 @@ Patch14: 0004-libvncclient-fix-memory-leak-in-CompressClipData.patch
 
 ## downstream patches
 Patch102: libvncserver-LibVNCServer-0.9.13-system-crypto-policy.patch
+Patch103: CVE-2026-32854.patch
+Patch104: CVE-2026-32853.patch
+Patch105: CVE-2026-50538.patch
+Patch106: CVE-2026-44988.patch
+Patch107: CVE-2026-157866.patch
 
 BuildRequires:  gcc-c++
 BuildRequires:  cmake
