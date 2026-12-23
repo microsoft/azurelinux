@@ -1,7 +1,7 @@
 Summary:        Sudo
 Name:           sudo
 Version:        1.9.17
-Release:        4%{?dist}
+Release:        5%{?dist}
 License:        ISC
 URL:            https://www.sudo.ws/
 Group:          System Environment/Security
@@ -13,6 +13,9 @@ Patch1:         CVE-2025-32463.patch
 Patch2:         CVE-2026-35535.patch
 Patch3:         CVE-2026-82474.patch
 Patch4:         CVE-2026-96512.patch
+Patch5:         CVE-2026-149763.patch
+Patch6:         CVE-2026-150135.patch
+Patch7:         CVE-2026-155025.patch
 BuildRequires:  audit-devel
 BuildRequires:  man-db
 BuildRequires:  openssl-devel
@@ -105,6 +108,9 @@ fi
 %exclude  /etc/sudoers.dist
 
 %changelog
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.9.17-5
+- Patch for CVE-2026-150135, CVE-2026-149763, CVE-2026-155025
+
 * Mon Sep 28 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.9.17-4
 - Patch for CVE-2026-96512
 
