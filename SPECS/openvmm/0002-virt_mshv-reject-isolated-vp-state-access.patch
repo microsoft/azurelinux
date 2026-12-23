@@ -1,0 +1,119 @@
+From ef6b89ef5b64147bc6a9e53551bd0fd2c3808408 Mon Sep 17 00:00:00 2001
+From: Chris Oo <cho@microsoft.com>
+Date: Thu, 3 Dec 2026 15:44:01 -0800
+Subject: [PATCH] virt_mshv: reject encrypted VP state access on isolated
+ partitions (#5399)
+
+Hardware-isolated partitions encrypt VP register, APIC, and XSAVE state
+in the guest VMSA, so host-side access to that VP state is not
+supported.
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+Copilot-Session: c39796da-c1c1-4252-ab13-b8016be929f3
+---
+ vmm_core/virt_mshv/src/lib.rs             | 11 +++++++++++
+ vmm_core/virt_mshv/src/x86_64/vp_state.rs | 19 +++++++++++++++++++
+ 2 files changed, 30 insertions(+)
+
+diff --git a/vmm_core/virt_mshv/src/lib.rs b/vmm_core/virt_mshv/src/lib.rs
+index fd728f9..41dcac0 100644
+--- a/vmm_core/virt_mshv/src/lib.rs
++++ b/vmm_core/virt_mshv/src/lib.rs
+@@ -325,6 +325,14 @@ enum MshvIsolationState {
+ }
+ 
+ impl MshvIsolationState {
++    #[cfg(guest_arch = "x86_64")]
++    fn check_vp_state_supported(&self) -> Result<(), Error> {
++        match self {
++            Self::None => Ok(()),
++            Self::Snp(_) => Err(ErrorInner::IsolatedVpStateUnsupported.into()),
++        }
++    }
++
+     fn supports_device_memory(&self) -> bool {
+         // TODO: Track device backing separately from SNP RAM before supporting
+         // it, so it cannot become private or receive SNP host-access operations.
+@@ -1027,6 +1035,9 @@ enum ErrorInner {
+     #[error("restoring nested virtualization state is not supported by MSHV")]
+     NestedStateRestoreUnsupported,
+     #[cfg(guest_arch = "x86_64")]
++    #[error("accessing VP state is not supported for isolated partitions")]
++    IsolatedVpStateUnsupported,
++    #[cfg(guest_arch = "x86_64")]
+     #[error("failed to register cpuid override")]
+     RegisterCpuid(#[source] KernelError),
+     #[error("too many virtual processors: {0}")]
+diff --git a/vmm_core/virt_mshv/src/x86_64/vp_state.rs b/vmm_core/virt_mshv/src/x86_64/vp_state.rs
+index c747896..74b6c94 100644
+--- a/vmm_core/virt_mshv/src/x86_64/vp_state.rs
++++ b/vmm_core/virt_mshv/src/x86_64/vp_state.rs
+@@ -25,6 +25,7 @@ pub(crate) fn set_register_state<T, const N: usize>(&self, regs: &T) -> Result<(
+     where
+         T: HvRegisterState<HvX64RegisterName, N>,
+     {
++        self.partition.isolation.check_vp_state_supported()?;
+         let mut assoc = regs.names().map(|name| HvRegisterAssoc {
+             name: name.into(),
+             pad: [0; 3],
+@@ -45,6 +46,7 @@ pub(crate) fn get_register_state<T, const N: usize>(&self) -> Result<T, Error>
+     where
+         T: HvRegisterState<HvX64RegisterName, N>,
+     {
++        self.partition.isolation.check_vp_state_supported()?;
+         let mut regs = T::default();
+         let mut assoc = regs.names().map(|name| HvRegisterAssoc {
+             name: name.into(),
+@@ -217,6 +219,7 @@ fn set_activity(&mut self, value: &vp::Activity) -> Result<(), Self::Error> {
+     }
+ 
+     fn xsave(&mut self) -> Result<vp::Xsave, Self::Error> {
++        self.partition.isolation.check_vp_state_supported()?;
+         let xsave = self.get_state(
+             mshv_bindings::MSHV_VP_STATE_XSAVE,
+             self.partition.caps.xsave.compact_len as usize,
+@@ -228,11 +231,13 @@ fn xsave(&mut self) -> Result<vp::Xsave, Self::Error> {
+     }
+ 
+     fn set_xsave(&mut self, value: &vp::Xsave) -> Result<(), Self::Error> {
++        self.partition.isolation.check_vp_state_supported()?;
+         self.set_state(mshv_bindings::MSHV_VP_STATE_XSAVE, value.compact())?;
+         Ok(())
+     }
+ 
+     fn apic(&mut self) -> Result<vp::Apic, Self::Error> {
++        self.partition.isolation.check_vp_state_supported()?;
+         // Get the APIC base register.
+         let mut assoc = [HvRegisterAssoc {
+             name: HvX64RegisterName::ApicBase.into(),
+@@ -253,6 +258,7 @@ fn apic(&mut self) -> Result<vp::Apic, Self::Error> {
+     }
+ 
+     fn set_apic(&mut self, value: &vp::Apic) -> Result<(), Self::Error> {
++        self.partition.isolation.check_vp_state_supported()?;
+         // Set the APIC base register first to set the APIC mode before
+         // updating the APIC register state.
+         self.runner
+@@ -425,9 +431,22 @@ fn set_nested_state(&mut self, _value: &vp::NestedState) -> Result<(), Self::Err
+ 
+ #[cfg(test)]
+ mod tests {
++    use super::Error;
++    use super::ErrorInner;
+     use super::PageAlignedBuffer;
++    use crate::MshvIsolationState;
++    use crate::x86_64::snp::SnpPartitionState;
+     use test_with_tracing::test;
+ 
++    #[test]
++    fn test_check_vp_state_supported_rejects_isolated() {
++        assert!(MshvIsolationState::None.check_vp_state_supported().is_ok());
++        assert!(matches!(
++            MshvIsolationState::Snp(SnpPartitionState::new(false)).check_vp_state_supported(),
++            Err(Error(ErrorInner::IsolatedVpStateUnsupported))
++        ));
++    }
++
+     #[test]
+     fn test_page_aligned_buffer() {
+         let page_size = PageAlignedBuffer::page_size();
