@@ -79,6 +79,11 @@ if [ -z "$PKG_VERSION" ]; then
     exit 1
 fi
 
+if [ -z "$VENDOR_VERSION" ]; then
+    echo "--vendorVersion parameter cannot be empty" >&2
+    exit 1
+fi
+
 echo "-- create temp folder"
 tmpdir=$(mktemp -d)
 function cleanup {
