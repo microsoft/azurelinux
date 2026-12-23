@@ -1,4 +1,5 @@
 [azurelinux-official-amd]
+skip_md_other=1
 name=Azure Linux Official AMD $releasever $basearch
 baseurl=https://packages.microsoft.com/azurelinux/$releasever/prod/amd/$basearch
 gpgkey=file:///etc/pki/rpm-gpg/MICROSOFT-RPM-GPG-KEY
@@ -9,6 +10,7 @@ skip_if_unavailable=True
 sslverify=1
 
 [azurelinux-official-amd-source]
+skip_md_other=1
 name=Azure Linux Official AMD $releasever Source
 baseurl=https://packages.microsoft.com/azurelinux/$releasever/prod/amd/srpms
 gpgkey=file:///etc/pki/rpm-gpg/MICROSOFT-RPM-GPG-KEY

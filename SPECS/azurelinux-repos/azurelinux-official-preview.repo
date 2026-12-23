@@ -1,4 +1,5 @@
 [mariner-preview]
+skip_md_other=1
 name=Azure Linux Official Preview $releasever $basearch
 baseurl=https://packages.microsoft.com/azurelinux/$releasever/preview/base/$basearch
 gpgkey=file:///etc/pki/rpm-gpg/MICROSOFT-RPM-GPG-KEY
@@ -9,6 +10,7 @@ skip_if_unavailable=True
 sslverify=1
 
 [mariner-preview-debuginfo]
+skip_md_other=1
 name=Azure Linux Official Preview $releasever $basearch Debuginfo
 baseurl=https://packages.microsoft.com/azurelinux/$releasever/preview/base/debuginfo/$basearch
 gpgkey=file:///etc/pki/rpm-gpg/MICROSOFT-RPM-GPG-KEY
@@ -19,6 +21,7 @@ skip_if_unavailable=True
 sslverify=1
 
 [mariner-preview-source]
+skip_md_other=1
 name=Azure Linux Official Preview $releasever Source
 baseurl=https://packages.microsoft.com/azurelinux/$releasever/preview/base/srpms
 gpgkey=file:///etc/pki/rpm-gpg/MICROSOFT-RPM-GPG-KEY
