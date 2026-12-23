@@ -4,7 +4,7 @@
 Summary:	Library for reading and writing sound files
 Name:		libsndfile
 Version:	1.2.2
-Release: 15%{?dist}
+Release: 16%{?dist}
 License:	LGPL-2.1-or-later AND GPL-2.0-or-later AND BSD-3-Clause
 URL:		http://libsndfile.github.io/libsndfile/
 Source0:        https://github.com/libsndfile/libsndfile/releases/download/%{version}/libsndfile-%{version}.tar.xz
@@ -15,6 +15,7 @@ Patch1:	libsndfile-1.2.2-cve-2024-50612.patch
 Patch2:	libsndfile-1.2.2-stdbool.patch
 Patch3: CVE-2022-33065.patch
 Patch4: CVE-2026-37555.patch
+Patch5: CVE-2026-88372.patch
 
 %if %{undefined rhel}
 # used to regenerate test .c sources from .def files
@@ -72,6 +73,7 @@ rm -r src/GSM610
 
 %patch -P3 -p1
 %patch -P4 -p1
+%patch -P5 -p1
 %build
 autoreconf -I M4 -fiv # for system-gsm patch
 %configure \
