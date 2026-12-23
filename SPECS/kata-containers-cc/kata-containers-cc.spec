@@ -3,7 +3,7 @@
 
 Name:         kata-containers-cc
 Version:      4.1.0.kata300
-Release:      1%{?dist}
+Release:      2%{?dist}
 Summary:      Kata Confidential Containers package developed for Confidential Containers on AKS
 License:      ASL 2.0
 URL:          https://github.com/microsoft/kata-containers
@@ -41,8 +41,8 @@ BuildRequires:  cmake
 Requires:  containerd2
 # Image layers are converted to EROFS on the host by containerd's erofs snapshotter
 Requires:  erofs-utils
-# The runtime config points at /usr/bin/openvmm
-Requires:  openvmm
+# The agent reads SNP HOST_DATA through configfs-TSM during startup.
+Requires:  openvmm >= 0.6.0-3
 
 %description
 The Kata Confidential Containers package ships the Kata components for Confidential Containers on AKS.
@@ -146,6 +146,9 @@ popd
 %{tools_pkg}/tools/osbuilder/node-builder/azure-linux/agent-install/usr/lib/systemd/system/kata-agent.service
 
 %changelog
+* Tue Dec 22 2026 Saul Paredes <saulparedes@microsoft.com> - 4.1.0.kata300-2
+- Require OpenVMM 0.6.0-3 for extended SNP guest requests
+
 * Tue Dec 22 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 4.1.0.kata300-1
 - Auto-upgrade to 4.1.0.kata300
 
