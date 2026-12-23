@@ -284,6 +284,14 @@ required-capabilities = ["machine-bootable", "fips-enabled"]
 [tests.lisa-fips.lisa]
 criteria = { testcase-names = ["verify_azl_fips_status", "verify_fips_enablement"] }
 
+[tests.lisa-svc]
+type                  = "lisa"
+description           = "Upgrade an older Azure Linux 4.0 Marketplace image from Preview Base, reboot and verify guest health"
+required-capabilities = ["machine-bootable", "systemd", "runtime-package-management"]
+
+[tests.lisa-svc.lisa]
+criteria = { testcase-names = ["verify_svc_preview_upgrade_and_reboot"] }
+
 [tests.lisa-cvm]
 type                  = "lisa"
 description           = "Confidential VM isolation, VMBus, attestation, root encryption and upgrade boot checks"
@@ -308,6 +316,19 @@ required-capabilities = ["machine-bootable"]
 
 [tests.bvt-metrics.lisa]
 criteria = { testcase-names = ["verify_bvt_boot_metrics", "verify_bvt_footprint"] }
+
+[tests.bvt-selinux]
+type                  = "lisa"
+description           = "SELinux BVT checks in enforcing and permissive modes and the upstream enforcing testsuite"
+kind                  = "functional"
+required-capabilities = ["machine-bootable"]
+
+[tests.bvt-selinux.lisa]
+criteria = { testcase-names = [
+  "verify_bvt_selinux_basic",
+  "verify_bvt_selinux_basic_permissive",
+  "verify_bvt_selinux_testsuite",
+] }
 
 # ISO validation: installs the ISO and verifies core OS functionality in
 # the guest.
@@ -344,6 +365,7 @@ tests = [
   { name = "kernel-ltp" },
   { name = "xfs-filesystem" },
   { name = "bvt-metrics" },
+  { name = "bvt-selinux" },
 ]
 
 [test-groups.vm-extension-tests]
