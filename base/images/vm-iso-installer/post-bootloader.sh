@@ -30,13 +30,6 @@ if [ -z "$ROOT_UUID" ]; then
     ROOT_UUID=$(awk '$2 == "/" { sub(/^UUID=/, "", $1); print $1 }' "$SYSROOT/etc/fstab" 2>/dev/null)
 fi
 
-# --- Find installed kernel and initramfs ---
-KERNEL=$(ls "$SYSROOT"/boot/vmlinuz-* 2>/dev/null | sort -V | tail -1)
-INITRD=$(ls "$SYSROOT"/boot/initramfs-*.img 2>/dev/null | sort -V | tail -1)
-KERNEL_NAME=$(basename "$KERNEL")
-INITRD_NAME=$(basename "$INITRD")
-echo "Kernel: $KERNEL_NAME  Initrd: $INITRD_NAME"
-
 if [ -z "$BOOT_UUID" ] || [ -z "$ROOT_UUID" ]; then
     echo "!!! FATAL: Could not determine boot ($BOOT_UUID) or root ($ROOT_UUID) UUID"
     echo "!!! Bootloader setup SKIPPED — system may not boot"
@@ -46,22 +39,6 @@ if [ -z "$BOOT_UUID" ] || [ -z "$ROOT_UUID" ]; then
     mount 2>/dev/null
     exit 0
 fi
-
-if [ -z "$KERNEL_NAME" ] || [ -z "$INITRD_NAME" ]; then
-    echo "!!! FATAL: No kernel ($KERNEL_NAME) or initramfs ($INITRD_NAME) found in $SYSROOT/boot/"
-    ls -la "$SYSROOT/boot/" 2>/dev/null
-    exit 0
-fi
-
-# --- Detect LUKS encryption ---
-LUKS_PARAMS=""
-for luks_dev in $(blkid -t TYPE=crypto_LUKS -o device 2>/dev/null); do
-    LUKS_UUID=$(cryptsetup luksUUID "$luks_dev" 2>/dev/null) && {
-        LUKS_PARAMS="rd.luks.uuid=luks-${LUKS_UUID}"
-        echo "Detected LUKS device: $luks_dev UUID=$LUKS_UUID"
-        break
-    }
-done
 
 # --- Find or create EFI vendor directory ---
 EFI_VENDOR=""
@@ -75,29 +52,31 @@ ls -la "$EFI_VENDOR/" 2>/dev/null
 
 # --- Generate /boot/grub2/grub.cfg ---
 mkdir -p "$SYSROOT/boot/grub2"
-cat > "$SYSROOT/boot/grub2/grub.cfg" << GRUBCFG
-set default=0
+GRUB_MKCONFIG=$(chroot "$SYSROOT" /bin/sh -c 'command -v grub2-mkconfig' 2>/dev/null)
+if [ -n "$GRUB_MKCONFIG" ] && chroot "$SYSROOT" "$GRUB_MKCONFIG" --no-grubenv-update -o /boot/grub2/grub.cfg; then
+    echo "Generated GRUB configuration with grub2-mkconfig"
+else
+    echo "!!! grub2-mkconfig failed; generating a BLS configuration fallback"
+    cat > "$SYSROOT/boot/grub2/grub.cfg" << GRUBCFG
 set timeout=2
 serial --speed=115200 --unit=0 --word=8 --parity=no --stop=1
 terminal_output console serial
 terminal_input console serial
 
-menuentry "Azure Linux" {
-    search --no-floppy --fs-uuid --set=root ${BOOT_UUID}
-    linux /${KERNEL_NAME} root=UUID=${ROOT_UUID} ${LUKS_PARAMS} console=ttyS0,115200 console=tty0 ro
-    initrd /${INITRD_NAME}
-}
-
-menuentry "Azure Linux (rescue)" {
-    search --no-floppy --fs-uuid --set=root ${BOOT_UUID}
-    linux /${KERNEL_NAME} root=UUID=${ROOT_UUID} ${LUKS_PARAMS} console=ttyS0,115200 console=tty0 ro systemd.unit=rescue.target
-    initrd /${INITRD_NAME}
-}
-
-menuentry "UEFI Firmware Settings" --id "uefi-firmware" {
-    fwsetup
-}
+search --no-floppy --fs-uuid --set=root ${BOOT_UUID}
+set prefix=(\$root)/grub2
+if [ -s "\${prefix}/grubenv" ]; then
+    load_env -f "\${prefix}/grubenv"
+fi
+if [ -n "\${saved_entry}" ]; then
+    set default="\${saved_entry}"
+else
+    set default=0
+fi
+insmod blscfg
+blscfg
 GRUBCFG
+fi
 echo "--- /boot/grub2/grub.cfg ---"
 cat "$SYSROOT/boot/grub2/grub.cfg"
 

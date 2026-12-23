@@ -16,7 +16,7 @@ network --hostname=azurelinux
 services --enabled=sshd,systemd-networkd,systemd-resolved
 
 # Bootloader
-bootloader --location=mbr --append="console=ttyS0,115200 console=tty0"
+bootloader --location=mbr --append="console=ttyS0,115200 console=ttyAMA0,115200 console=tty0"
 
 # Eject installation media and reboot automatically after install
 reboot --eject
