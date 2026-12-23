@@ -5,7 +5,7 @@
 Name:           python-nltk
 Epoch:          1
 Version: 3.9.4
-Release: 12%{?dist}
+Release: 13%{?dist}
 Summary:        Natural Language Toolkit
 
 # The entire source code is ASL 2.0 except nltk/stem/porter.py is
@@ -36,6 +36,17 @@ Patch6: CVE-2026-72818.patch
 Patch7: CVE-2026-109956.patch
 Patch8: CVE-2026-129223.patch
 Patch9: CVE-2026-129234.patch
+Patch10: CVE-2026-79657.patch
+Patch11: CVE-2026-79675.patch
+Patch12: CVE-2026-62385.patch
+Patch13: CVE-2026-54293.patch
+Patch14: CVE-2026-62388.patch
+Patch15: CVE-2026-63312.patch
+Patch16: CVE-2026-78681.patch
+Patch17: CVE-2026-80205.patch
+Patch18: CVE-2026-80206.patch
+Patch19: CVE-2026-65915.patch
+Patch20: CVE-2026-128139.patch
 %description %_description
 
 %package -n python3-%{mod_name}
