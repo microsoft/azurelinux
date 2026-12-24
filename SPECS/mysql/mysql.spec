@@ -3,7 +3,7 @@
 Summary:        MySQL.
 Name:           mysql
 Version:        8.0.46
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        GPLv2 with exceptions AND LGPLv2 AND BSD
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -28,6 +28,7 @@ Patch10:        CVE-2026-63384.patch
 Patch11:        CVE-2026-63385.patch
 Patch12:        CVE-2026-63387.patch
 Patch13:        CVE-2026-63388.patch
+Patch14:        CVE-2026-124851.patch
 
 BuildRequires:  cmake
 BuildRequires:  libtirpc-devel
@@ -123,6 +124,9 @@ sudo -u test ctest --exclude-regex merge_large_tests || { cat Testing/Temporary/
 %{_libdir}/pkgconfig/mysqlclient.pc
 
 %changelog
+* Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 8.0.46-3
+- Patch for CVE-2026-124851
+
 * Tue Aug 25 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 8.0.46-2
 - Patch for CVE-2026-63388, CVE-2026-63387, CVE-2026-63385, CVE-2026-63384, CVE-2026-63383, CVE-2026-63382, CVE-2026-63381, CVE-2026-63379
 

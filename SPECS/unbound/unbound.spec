@@ -1,6 +1,6 @@
 Summary:        unbound dns server
 Name:           unbound
-Version:        1.26.2
+Version:        1.26.3
 Release:        1%{?dist}
 License:        BSD
 Vendor:         Microsoft Corporation
@@ -96,6 +96,9 @@ useradd -r -g unbound -d %{_sysconfdir}/unbound -s /sbin/nologin \
 %{_mandir}/*
 
 %changelog
+* Wed Dec 09 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 1.26.3-1
+- Auto-upgrade to 1.26.3 - for CVE-2026-129515, CVE-2026-129554, CVE-2026-131913, CVE-2026-133557, CVE-2026-133569, CVE-2026-133572, CVE-2026-134904, CVE-2026-134909, CVE-2026-134912, CVE-2026-134918 and CVE-2026-137154
+
 * Wed Oct 21 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 1.26.2-1
 - Auto-upgrade to 1.26.2 - for CVE-2026-35501, CVE-2026-50106, CVE-2026-96405, CVE-2026-97206 and CVE-2026-109125
 
