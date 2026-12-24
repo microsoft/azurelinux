@@ -6,7 +6,7 @@ License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 URL:            https://www.tuxera.com/company/open-source/
-Source0:        https://tuxera.com/opensource/%{name}_ntfsprogs-%{version}.tgz
+Source0:        https://sources.buildroot.net/ntfs-3g/%{name}_ntfsprogs-%{version}.tgz
 Patch0:         ntfs-3g_ntfsprogs-2011.10.9-RC-ntfsck-unsupported-return-0.patch
 Patch1:         CVE-2023-52890.patch
 Patch2:         CVE-2026-40706.patch
