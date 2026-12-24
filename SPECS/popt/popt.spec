@@ -1,7 +1,7 @@
 Summary:	Programs to parse command-line options
 Name:		popt
 Version:	1.19
-Release:    2%{?dist}
+Release:    3%{?dist}
 License:	MIT
 URL:		https://github.com/rpm-software-management/popt
 Group:		Applications/System
@@ -9,6 +9,8 @@ Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 Source0:	http://ftp.rpm.org/popt/releases/popt-1.x/%{name}-%{version}.tar.gz
 Patch0: 	CVE-2026-18743.patch
+Patch1: 	CVE-2026-18739.patch
+Patch2: 	CVE-2026-18839.patch
 %description
 The popt package contains the popt libraries which are used by
 some programs to parse command-line options.
@@ -60,6 +62,9 @@ make %{?_smp_mflags} check
 %defattr(-,root,root)
 
 %changelog
+* Fri Dec 11 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.19-3
+- Patch for CVE-2026-18839, CVE-2026-18739
+
 * Tue Sep 08 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.19-2
 - Patch for CVE-2026-18743
 
