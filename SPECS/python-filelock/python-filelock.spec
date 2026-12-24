@@ -2,7 +2,7 @@
 Summary:        A platform independent file lock
 Name:           python-filelock
 Version:        3.20.3
-Release:        6%{?dist}
+Release:        7%{?dist}
 License:        Unlicense
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -11,6 +11,8 @@ Source0:        https://files.pythonhosted.org/packages/source/f/%{srcname}/%{sr
 Patch0:         remove-python-3.14-classifier.patch
 Patch1:         filelock-tests-isolate-caplog.patch
 Patch2:         CVE-2026-112909.patch
+Patch3:         CVE-2026-144383.patch
+Patch4:         CVE-2026-144405.patch
 BuildArch:      noarch
 
 %description
@@ -76,6 +78,9 @@ pip3 install pytest-asyncio
 %license %{python3_sitelib}/%{srcname}-%{version}.dist-info/licenses/LICENSE
 
 %changelog
+* Sat Dec 05 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.20.3-7
+- Patch for CVE-2026-144383, CVE-2026-144405
+
 * Mon Nov 30 2026 Kshitiz Godara <kgodara@microsoft.com> - 3.20.3-6
 - Pin packaging and pytest-timeout so pip does not replace RPM pytest tooling.
 
