@@ -1,7 +1,7 @@
 Summary:        Package to create the cloud-provider-kubevirt binary.
 Name:           cloud-provider-kubevirt
 Version:        0.5.1
-Release:        14%{?dist}
+Release:        15%{?dist}
 License:        ASL 2.0
 URL:            https://github.com/kubevirt/cloud-provider-kubevirt/
 Group:          System/Management
@@ -46,12 +46,9 @@ Patch12:        CVE-2026-78661.patch
 Patch13:        CVE-2026-97045.patch
 Patch14:        CVE-2026-97044.patch
 Patch15:        CVE-2026-97047.patch
-<<<<<<< HEAD
-Patch16:        CVE-2026-128085.patch
-=======
 Patch16:        CVE-2026-103657.patch
 Patch17:        CVE-2026-126533.patch
->>>>>>> c26a252831 ([AutoPR- Security] Patch cloud-provider-kubevirt for CVE-2026-103657, CVE-2026-126533 [HIGH] (#20650))
+Patch18:        CVE-2026-128085.patch
 %global debug_package %{nil}
 BuildRequires:  golang
 
@@ -92,14 +89,10 @@ make test
 %{_bindir}/kubevirt-cloud-controller-manager
 
 %changelog
-<<<<<<< HEAD
-* Mon Dec 14 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 0.5.1-14
+* Thu Dec 24 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 0.5.1-15
 - Patch for CVE-2026-128085 and CVE-2026-128086
-=======
 * Fri Dec 18 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.5.1-14
 - Patch for CVE-2026-103657, CVE-2026-126533
->>>>>>> c26a252831 ([AutoPR- Security] Patch cloud-provider-kubevirt for CVE-2026-103657, CVE-2026-126533 [HIGH] (#20650))
-
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.5.1-13
 - Patch for CVE-2026-97047, CVE-2026-97044
 
