@@ -1,12 +1,12 @@
 Name:           perl-Clone
-Version:        0.46
+Version:        0.53
 Release:        1%{?dist}
 Summary:        Recursively copy perl data types
 License:        GPL+ or Artistic
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 URL:            https://metacpan.org/dist/Clone
-Source0:        https://cpan.metacpan.org/authors/id/G/GA/GARU/Clone-%{version}.tar.gz#/perl-Clone-%{version}.tar.gz
+Source0:        https://cpan.metacpan.org/authors/id/A/AT/ATOOMIC/Clone-%{version}.tar.gz#/perl-Clone-%{version}.tar.gz
 # Build
 BuildRequires:  coreutils
 BuildRequires:  findutils
@@ -25,7 +25,10 @@ BuildRequires:  perl(XSLoader)
 # Tests:
 BuildRequires:  perl(B)
 BuildRequires:  perl(B::COW) >= 0.004
+BuildRequires:  perl(fields)
+BuildRequires:  perl(Hash::Util)
 BuildRequires:  perl(Test::More) >= 0.88
+BuildRequires:  perl(Text::Abbrev)
 BuildRequires:  perl(utf8)
 BuildRequires:  perl(vars)
 
@@ -66,6 +69,11 @@ make test
 %{_mandir}/man3/Clone.3*
 
 %changelog
+* Sat Dec 19 2026 Kanishk Bansal <kanbansal@microsoft.com> - 0.53-1
+- Upgrade to 0.53 for CVE-2026-149919, CVE-2026-151077, CVE-2026-151078, CVE-2026-154483
+- Update Source0 to the new CPAN author path (ATOOMIC)
+- Add perl(fields), perl(Hash::Util) and perl(Text::Abbrev) test BuildRequires for the new tests
+
 * Wed Dec 27 2023 Nicolas Guibourge <nicolasg@microsoft.com> - 0.46-1
 - Azure Linux 3.0 - upgrade to 0.46
 - License verified

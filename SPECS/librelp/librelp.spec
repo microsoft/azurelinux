@@ -1,6 +1,6 @@
 Summary:        RELP Library
 Name:           librelp
-Version:        1.11.0
+Version:        1.14.0
 Release:        2%{?dist}
 License:        GPLv3+
 Vendor:         Microsoft Corporation
@@ -8,6 +8,9 @@ Distribution:   Azure Linux
 Group:          System Environment/Libraries
 URL:            https://github.com/rsyslog/librelp
 Source0:        https://download.rsyslog.com/%{name}/%{name}-%{version}.tar.gz
+Patch0:         CVE-2026-146709.patch
+Patch1:         CVE-2026-146710.patch
+Patch2:         CVE-2026-146711.patch
 BuildRequires:  autoconf
 BuildRequires:  autogen
 BuildRequires:  automake
@@ -62,6 +65,12 @@ touch tests/known_issues.supp
 %{_libdir}/pkgconfig/relp.pc
 
 %changelog
+* Fri Dec 18 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.14.0-2
+- Patch for CVE-2026-146711, CVE-2026-146710, CVE-2026-146709
+
+* Mon Nov 30 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 1.14.0-1
+- Auto-upgrade to 1.14.0 - for CVE-2026-132888
+
 * Tue May 12 2026 Aditya Singh <v-aditysing@microsoft.com> - 1.11.0-2
 - Added `tests/known_issues.supp` required for few tests.
 

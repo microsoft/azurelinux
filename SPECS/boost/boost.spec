@@ -2,7 +2,7 @@
 Summary:        Boost
 Name:           boost
 Version:        1.83.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        Boost
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -16,6 +16,7 @@ BuildRequires:  libbacktrace-static
 # https://github.com/boostorg/phoenix/issues/111
 # https://github.com/boostorg/phoenix/issues/115
 Patch0: boost-1.81-phoenix-multiple-defn.patch
+Patch1: CVE-2026-136911.patch
 
 %global sonamever %{version}
 
@@ -115,6 +116,9 @@ rm -rf %{buildroot}%{_libdir}/cmake
 %{_libdir}/libboost_system.so.%{sonamever}
 
 %changelog
+* Thu Dec 10 2026 Sushil Sati <v-sushilsati@microsoft.com> - 1.83.0-3
+- Patch CVE-2026-136911.
+
 * Mon Apr 28 2025 Aninda Pradhan <v-anipradhan@microsoft.com> - 1.83.0-2
 - Adds boost-1.81-phoenix-multiple-defn.patch
 

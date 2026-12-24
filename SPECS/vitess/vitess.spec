@@ -3,7 +3,7 @@
 
 Name:           vitess
 Version:        19.0.4
-Release:        16%{?dist}
+Release:        20%{?dist}
 Summary:        Database clustering system for horizontal scaling of MySQL
 # Upstream license specification: MIT and Apache-2.0
 License:        MIT and ASL 2.0
@@ -23,9 +23,9 @@ Source0:        %{name}-%{version}.tar.gz
 #           --mtime="2021-04-26 00:00Z" \
 #           --owner=0 --group=0 --numeric-owner \
 #           --pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime \
-#           -cf %%{name}-%%{version}-vendor-v2.tar.gz vendor
+#           -cf %%{name}-%%{version}-vendor-v3.tar.gz vendor
 #
-Source1:        %{name}-%{version}-vendor-v2.tar.gz
+Source1:        %{name}-%{version}-vendor-v3.tar.gz
 Patch0:         CVE-2017-14623.patch
 Patch1:         CVE-2024-53257.patch
 Patch2:         CVE-2026-27965.patch
@@ -43,7 +43,13 @@ Patch13:        CVE-2026-78669.patch
 Patch14:        CVE-2026-94637.patch
 Patch15:        CVE-2026-97032.patch
 Patch16:        CVE-2026-104252.patch
-BuildRequires: golang >= 1.25
+Patch17:        CVE-2026-116585.patch
+Patch18:        CVE-2026-116586.patch
+Patch19:        CVE-2026-116587.patch
+Patch20:        CVE-2026-116591.patch
+Patch21:        CVE-2026-97044.patch
+Patch22:        CVE-2026-97047.patch
+Patch23:        CVE-2026-128085.patch
 BuildRequires: golang < 1.28
 BuildRequires: hostname
 
@@ -173,6 +179,18 @@ go test -mod=vendor \
 %{_bindir}/*
 
 %changelog
+* Mon Dec 14 2026 Sushil Sati <v-Sushil.sati@microsoft.com> - 19.0.4-20
+- Patch for CVE-2026-128085 and CVE-2026-128086
+
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 19.0.4-19
+- Patch for CVE-2026-97047, CVE-2026-97044
+
+* Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 19.0.4-18
+- Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
+
+* Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 19.0.4-17
+- Patch for CVE-2026-116591, CVE-2026-116587, CVE-2026-116586, CVE-2026-116585
+
 * Thu Oct 15 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 19.0.4-16
 - Patch for CVE-2026-104252
 

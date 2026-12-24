@@ -1,9 +1,10 @@
 %define commit_hash eaa0057b5d603fbd1eb1867246c05ef2a0cf1ed9
+%global vendor_version 1
 
 Summary: The open-source application container engine
 Name:    moby-engine
 Version: 25.0.18
-Release: 2%{?dist}
+Release: 4%{?dist}
 License: ASL 2.0
 Group:   Tools/Container
 URL: https://mobyproject.org
@@ -11,8 +12,16 @@ Vendor: Microsoft Corporation
 Distribution: Azure Linux
 
 Source0: https://github.com/moby/moby/archive/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
-Source1: docker.service
-Source2: docker.socket
+# Updated vendored Go modules, including vendor/modules.txt. %%prep replaces the
+# whole vendor/ directory from Source0 with this tarball before applying the patches.
+# How to re-build this file:
+#   1. wget https://github.com/moby/moby/archive/v%%{version}.tar.gz -O %%{name}-%%{version}.tar.gz
+#   2. <repo-root>/SPECS/moby-engine/generate_source_tarball.sh --srcTarball %%{name}-%%{version}.tar.gz \
+#          --pkgVersion %%{version} --vendorVersion %%{vendor_version}
+# Bump vendor_version whenever the contents of this tarball change.
+Source1: %{name}-%{version}-vendor-v%{vendor_version}.tar.gz
+Source2: docker.service
+Source3: docker.socket
 
 Patch0:  CVE-2022-2879.patch
 Patch1:  enable-docker-proxy-libexec-search.patch
@@ -22,14 +31,25 @@ Patch4:  CVE-2026-61712.patch
 Patch5:  CVE-2026-75593.patch
 Patch6:  CVE-2026-61711.patch
 Patch7:  CVE-2026-17106.patch
-Patch8:  CVE-2026-37236.patch
-Patch9:  CVE-2026-56855.patch
-Patch10: CVE-2026-78662.patch
-Patch11: CVE-2026-84304.patch
-Patch12: CVE-2026-84445.patch
-Patch13: CVE-2026-56852.patch
-Patch14: CVE-2026-116591.patch
-Patch15: CVE-2026-95838.patch
+Patch8:  CVE-2026-116591.patch
+Patch9:  CVE-2026-95838.patch
+Patch10: CVE-2026-121520.patch
+Patch11: CVE-2026-115538.patch
+Patch12: CVE-2026-115539.patch
+Patch13: CVE-2026-128086.patch
+Patch14: otelgrpc-stats-handler.patch
+Patch15: CVE-2026-92543.patch
+Patch16: CVE-2026-147367.patch
+Patch17: CVE-2026-147368.patch
+Patch18: CVE-2026-147364.patch
+Patch19: CVE-2026-93318.patch
+Patch20: CVE-2026-147363.patch
+Patch21: CVE-2026-147369.patch
+Patch22: CVE-2026-93319.patch
+Patch23: CVE-2026-93320.patch
+Patch24: CVE-2026-93321.patch
+Patch25: CVE-2026-93322.patch
+Patch26: CVE-2026-93326.patch
 
 %{?systemd_requires}
 
@@ -76,7 +96,11 @@ Moby is an open-source project created by Docker to enable and accelerate softwa
 %define OUR_GOPATH %{_topdir}/.gopath
 
 %prep
-%autosetup -p1 -n moby-%{version}
+%autosetup -N -n moby-%{version}
+# Replace the vendored modules with Source1.
+rm -rf vendor
+tar -xf %{SOURCE1}
+%autopatch -p1
 
 mkdir -p %{OUR_GOPATH}/src/github.com/docker
 ln -sfT %{_builddir}/moby-%{version} %{OUR_GOPATH}/src/github.com/docker/docker
@@ -103,8 +127,8 @@ mkdir -p %{buildroot}%{_sysconfdir}/udev/rules.d
 install -p -m 644 contrib/udev/80-docker.rules %{buildroot}%{_sysconfdir}/udev/rules.d/80-docker.rules
 
 mkdir -p %{buildroot}%{_unitdir}
-install -p -m 644 %{SOURCE1} %{buildroot}%{_unitdir}/docker.service
-install -p -m 644 %{SOURCE2} %{buildroot}%{_unitdir}/docker.socket
+install -p -m 644 %{SOURCE2} %{buildroot}%{_unitdir}/docker.service
+install -p -m 644 %{SOURCE3} %{buildroot}%{_unitdir}/docker.socket
 
 %post
 if ! grep -q "^docker:" /etc/group; then
@@ -125,6 +149,20 @@ fi
 %{_unitdir}/*
 
 %changelog
+* Tue Dec 15 2026 Aditya Singh <v-aditysing@microsoft.com> - 25.0.18-4
+- Created and added vendor tarball in Source1.
+- Patch for CVE-2026-128085, CVE-2026-128086, CVE-2026-97044, CVE-2026-78659, CVE-2026-78660,
+  CVE-2026-78663, CVE-2026-78669, CVE-2026-97032, CVE-2026-81870 by upgrading go vendor modules.
+- Patch for CVE-2026-92543 in registry, CVE-2026-147367, CVE-2026-147368 in vendored fsutil.
+- Patch for CVE-2026-147364, CVE-2026-93318, CVE-2026-147363, CVE-2026-147369, CVE-2026-93319,
+  CVE-2026-93320, CVE-2026-93321, CVE-2026-93322, CVE-2026-93326 in vendored BuildKit.
+- Backport otelgrpc stats handler change needed by the updated vendored otelgrpc
+- Removed patch for CVE-2026-37236, CVE-2026-56852, CVE-2026-56855, CVE-2026-78662, CVE-2026-84304,
+  CVE-2026-84445 which are fixed by updated vendored modules.
+
+* Wed Nov 18 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 25.0.18-3
+- Patch for CVE-2026-115539, CVE-2026-115538, CVE-2026-121520
+
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 25.0.18-2
 - Patch for CVE-2026-95838, CVE-2026-116591
 
