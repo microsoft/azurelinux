@@ -7,7 +7,7 @@
 Summary:        CRI tools
 Name:           cri-tools
 Version:        1.32.0
-Release:        13%{?dist}
+Release:        14%{?dist}
 License:        Apache-2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -25,6 +25,7 @@ Patch6:         CVE-2026-97045.patch
 Patch7:         CVE-2026-97044.patch
 Patch8:         CVE-2026-97047.patch
 Patch9:         CVE-2026-128085.patch
+Patch10:        CVE-2026-81870.patch
 
 BuildRequires:  glib-devel
 BuildRequires:  glibc-devel
@@ -59,6 +60,9 @@ install -p -m 755 -t %{buildroot}%{_bindir} "${BUILD_FOLDER}/critest"
 %{_bindir}/critest
 
 %changelog
+* Thu Dec 17 2026 Durga Jagadeesh Palli <v-dpalli@microsoft.com> - 1.32.0-14
+- Patch for CVE-2026-81870
+
 * Tue Dec 15 2026 Sumit Jena <v-sumitjena@microsoft.com> - 1.32.0-13
 - Patch for CVE-2026-128085 and CVE-2026-128086
 
