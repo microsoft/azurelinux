@@ -10,7 +10,7 @@
 
 Name: rabbitmq-server
 Version: 4.0.9
-Release: 12%{?dist}
+Release: 13%{?dist}
 License: MPL-2.0
 Source0: https://github.com/rabbitmq/rabbitmq-server/releases/download/v%{version}/%{name}_%{version}.orig.tar.xz
 Source1: https://github.com/rabbitmq/rabbitmq-server/releases/download/v%{version}/%{name}_%{version}.orig.tar.xz.asc
@@ -44,6 +44,8 @@ Patch21: CVE-2026-66079.patch
 Patch22: CVE-2026-67405.patch
 Patch23: CVE-2026-67404.patch
 Patch24: CVE-2026-144254.patch
+Patch25: CVE-2026-137016.patch
+Patch26: CVE-2026-67233.patch
 
 URL: https://www.rabbitmq.com/
 BuildRequires: elixir
