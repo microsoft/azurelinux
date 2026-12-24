@@ -1,7 +1,7 @@
 Summary:        Cross-platform asynchronous I/O
 Name:           libuv
 Version:        1.48.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 License:        MIT AND CC-BY
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -11,8 +11,10 @@ Source0:        https://dist.libuv.org/dist/v%{version}/%{name}-v%{version}.tar.
 BuildRequires:  build-essential
 BuildRequires:  coreutils
 %if 0%{?with_check}
+BuildRequires:  iproute
 BuildRequires:  shadow-utils
 BuildRequires:  sudo
+BuildRequires:  util-linux
 %endif
 
 %description
@@ -53,7 +55,31 @@ useradd test -G root -m
 # skip known failing tests
 sed -i '/tty/d' test/test-list.h
 sed -i '/queue_foreach_delete/d' test/test-list.h
-sudo -u test make -k check
+
+# Azure runners share their network namespace with a bonded NIC, which can
+# transmit multicast without delivering it back locally. Isolate the tests.
+unshare --net sh -c '
+    set -e
+    dns_backup=$(mktemp)
+    cp /etc/resolv.conf "$dns_backup"
+    restore_dns() {
+        cp "$dns_backup" /etc/resolv.conf
+        rm -f "$dns_backup"
+    }
+    trap restore_dns EXIT
+    # These tests expect an invalid name to fail; localhost refuses DNS immediately.
+    printf "nameserver 127.0.0.1\n" > /etc/resolv.conf
+    ip link set lo up
+    ip link add uvtest type dummy
+    ip link set uvtest multicast on
+    ip link set uvtest up
+    ip -4 addr add 192.0.2.1/24 dev uvtest
+    ip -6 addr add fe80::1/64 dev uvtest
+    ip -4 route add 224.0.0.0/4 dev uvtest
+    ip -4 route add default via 192.0.2.2 dev uvtest
+    ip -6 route add ff02::/16 dev uvtest
+    sudo -u test make -k check
+'
 
 %files
 %doc AUTHORS
@@ -75,6 +101,9 @@ sudo -u test make -k check
 %{_libdir}/%{name}.a
 
 %changelog
+* Thu Dec 24 2026 Kshitiz Godara <kgodara@microsoft.com> - 1.48.0-2
+- Run all tests in an isolated network namespace with a multicast-capable dummy interface.
+
 * Mon May 20 2024 Neha Agarwal <nehaagarwal@micrsoft.com> - 1.48.0-1
 - Upgrade to version 1.48.0 to fix CVE-2024-24806
 
