@@ -1,7 +1,7 @@
 Summary:        Python package with an object-oriented approach to text processing
 Name:           pyparsing
 Version:        3.1.1
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -42,6 +42,8 @@ definitions for any number of text parsing applications.
 # rpm-installed copy has no RECORD file, so pip aborts with
 # uninstall-no-record-file and the test tooling is never installed.
 pip3 install packaging==23.2 -r tests/requirements.txt
+printf 'pytest==8.4.2\nrailroad-diagrams==3.0.1\n' > test-constraints.txt
+sed -i '/^\[testenv\]$/a setenv =\n    PIP_CONSTRAINT = {toxinidir}/test-constraints.txt' tox.ini
 tox -e py%{python3_version_nodots}
 
 %files -n python3-pyparsing
@@ -50,6 +52,9 @@ tox -e py%{python3_version_nodots}
 %{python3_sitelib}/*
 
 %changelog
+* Mon Dec 21 2026 Kshitiz Godara <kgodara@microsoft.com> - 3.1.1-3
+- Pin pytest and railroad-diagrams test dependencies to prevent upstream API drift.
+
 * Mon Oct 12 2026 Kanishk Bansal <kanbansal@microsoft.com> - 3.1.1-2
 - Pin packaging==23.2 when pip-installing test tooling in %%check to fix
   ptest failure (uninstall-no-record-file) caused by virtualenv 21.14.6.
