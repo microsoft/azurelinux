@@ -50,12 +50,13 @@ Patch38:        CVE-2026-92389.patch
 Patch39:        CVE-2026-92390.patch
 Patch40:        CVE-2026-94266.patch
 Patch41:        CVE-2026-92388.patch
-Patch42:        CVE-2026-111481.patch
-Patch43:        CVE-2026-111482.patch
-Patch44:        CVE-2026-111951.patch
-Patch45:        CVE-2026-111954.patch
-Patch46:        CVE-2026-124334.patch
-Patch47:        CVE-2026-125700.patch
+Patch42:        CVE-2026-111480.patch
+Patch43:        CVE-2026-111481.patch
+Patch44:        CVE-2026-111482.patch
+Patch45:        CVE-2026-111951.patch
+Patch46:        CVE-2026-111954.patch
+Patch47:        CVE-2026-124334.patch
+Patch48:        CVE-2026-125700.patch
 BuildRequires:  krb5-devel
 BuildRequires:  libnghttp2-devel
 BuildRequires:  libssh2-devel
@@ -147,7 +148,7 @@ find %{buildroot} -type f -name "*.la" -delete -print
 
 %changelog
 * Mon Dec 21 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 8.11.1-15
-- Patch for CVE-2026-125700, CVE-2026-124334, CVE-2026-111954, CVE-2026-111951, CVE-2026-111482, CVE-2026-111481
+- Patch for CVE-2026-125700, CVE-2026-124334, CVE-2026-111954, CVE-2026-111951, CVE-2026-111482, CVE-2026-111481, CVE-2026-111480
 
 * Wed Nov 11 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 8.11.1-14
 - Patch for CVE-2026-92388
