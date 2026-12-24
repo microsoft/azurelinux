@@ -4,7 +4,7 @@
 Summary: The open-source application container engine
 Name:    moby-engine
 Version: 25.0.18
-Release: 4%{?dist}
+Release: 5%{?dist}
 License: ASL 2.0
 Group:   Tools/Container
 URL: https://mobyproject.org
@@ -50,6 +50,9 @@ Patch23: CVE-2026-93320.patch
 Patch24: CVE-2026-93321.patch
 Patch25: CVE-2026-93322.patch
 Patch26: CVE-2026-93326.patch
+Patch27: CVE-2026-135124.patch
+Patch28: CVE-2026-135844.patch
+Patch29: CVE-2026-154489.patch
 
 %{?systemd_requires}
 
@@ -149,6 +152,9 @@ fi
 %{_unitdir}/*
 
 %changelog
+* Tue Dec 22 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 25.0.18-5
+- Patch for CVE-2026-135844, CVE-2026-135124, CVE-2026-154489
+
 * Tue Dec 15 2026 Aditya Singh <v-aditysing@microsoft.com> - 25.0.18-4
 - Created and added vendor tarball in Source1.
 - Patch for CVE-2026-128085, CVE-2026-128086, CVE-2026-97044, CVE-2026-78659, CVE-2026-78660,
@@ -189,7 +195,7 @@ fi
 * Wed Apr 15 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 25.0.3-16
 - Patch for CVE-2026-39882
 
-* Tue Jan 21 2025 Kavya Sree Kaitepalli <kkaitepalli@microsoft.com> - 25.0.3-15
+* Wed Jan 21 2026 Kavya Sree Kaitepalli <kkaitepalli@microsoft.com> - 25.0.3-15
 - Fix multiarch image push tag
 
 * Sat Nov 15 2025 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 25.0.3-14
