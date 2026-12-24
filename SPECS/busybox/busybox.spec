@@ -1,7 +1,7 @@
 Summary:        Statically linked binary providing simplified versions of system commands
 Name:           busybox
 Version:        1.36.1
-Release:        30%{?dist}
+Release:        31%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -26,6 +26,10 @@ Patch12:        CVE-2026-38753.patch
 Patch13:        CVE-2026-88835.patch
 Patch14:        CVE-2026-136411.patch
 Patch15:        CVE-2026-124742.patch
+Patch16:        CVE-2026-108119.patch
+Patch17:        CVE-2026-88831.patch
+Patch18:        CVE-2026-88832.patch
+Patch19:        CVE-2026-88839.patch
 BuildRequires:  gcc
 BuildRequires:  glibc-static >= 2.38-21%{?dist}
 BuildRequires:  libselinux-devel >= 1.27.7-2
@@ -117,6 +121,9 @@ cd testsuite
 %{_mandir}/man1/busybox.petitboot.1.gz
 
 %changelog
+* Thu Dec 24 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.36.1-31
+- Patch for CVE-2026-88839, CVE-2026-88832, CVE-2026-88831, CVE-2026-108119
+
 * Sun Nov 29 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.36.1-30
 - Patch for CVE-2026-124742
 
