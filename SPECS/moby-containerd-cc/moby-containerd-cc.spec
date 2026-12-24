@@ -6,7 +6,7 @@
 Summary: Industry-standard container runtime for confidential containers
 Name: moby-%{upstream_name}
 Version: 1.7.7
-Release: 22%{?dist}
+Release: 23%{?dist}
 License: ASL 2.0
 Group: Tools/Container
 URL: https://www.containerd.io
@@ -76,6 +76,8 @@ Patch26:CVE-2026-97044.patch
 Patch27:CVE-2026-97047.patch
 Patch28:CVE-2026-128085.patch
 Patch29:fix-printf-wrong-type-arg.patch
+Patch30:CVE-2026-135844.patch
+Patch31:CVE-2026-154489.patch
 
 %{?systemd_requires}
 
@@ -136,6 +138,9 @@ fi
 %config(noreplace) %{_sysconfdir}/containerd/config.toml
 
 %changelog
+* Mon Dec 21 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.7.7-23
+- Patch for CVE-2026-154489, CVE-2026-135844
+
 * Mon Dec 14 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 1.7.7-22
 - Patch for CVE-2026-128085 and CVE-2026-128086 by upgrading vendored go.opentelemetry.io/otel to v1.47.0
 - Drop the otel/sdk hunks from CVE-2026-81870.patch, already fixed in otel/sdk v1.47.0
