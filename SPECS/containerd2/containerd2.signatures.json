@@ -2,6 +2,6 @@
  "Signatures": {
   "containerd.service": "a07bfcf412669b06673190b0779f48e652c9adcf1758289e849a00802804eec8",
   "containerd.toml": "5b3821236f09b4c858e0e098bbe1400f4dbbb47d360e39d21c61858b088c2896",
-  "containerd-2.3.8.tar.gz": "e57da2563c8cc40134cf0123c1acfa50eac33f564159baef1e0e3603f9280191"
+  "containerd-2.3.9.tar.gz": "66ead70babe1c9158bea8b89f329f6b049b854c88b20cd206018bc333f85863d"
  }
 }
