@@ -3,8 +3,8 @@
 
 Summary:        Linux API header files
 Name:           kernel-hwe-headers
-Version:        6.18.66.2
-Release:        2%{?dist}
+Version:        6.18.71.1
+Release:        1%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -36,6 +36,9 @@ cp -rv usr/include/* /%{buildroot}%{_includedir}
 %{_includedir}/*
 
 %changelog
+* Thu Dec 24 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.71.1-1
+- Auto-upgrade to 6.18.71.1
+
 * Mon Dec 14 2026 Mitch Zhu <mitchzhu@microsoft.com> - 6.18.66.2-2
 - Bump release to match kernel-hwe.
 
