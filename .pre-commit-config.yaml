@@ -4,7 +4,7 @@ default_install_hook_types:
 
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10 # v0.17.6
+    rev: 38633d9dcfcefeec97cfd6ca7d3466f08dd696d4 # v0.17.7
     hooks:
       - id: ruff-check
   - repo: https://github.com/RobertCraigie/pyright-python
