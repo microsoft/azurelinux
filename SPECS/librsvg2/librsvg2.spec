@@ -8,7 +8,7 @@
 Summary:        An SVG library based on cairo
 Name:           librsvg2
 Version:        2.58.1
-Release:        9%{?dist}
+Release:        10%{?dist}
 License:        LGPLv2+
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -32,7 +32,7 @@ BuildRequires:  gobject-introspection-devel
 BuildRequires:  harfbuzz-devel >= 2.0.0
 BuildRequires:  make
 BuildRequires:  pkgconfig
-BuildRequires:  rust < 1.85.0
+BuildRequires:  rust = 1.98.1
 BuildRequires:  vala
 BuildRequires:  vala-devel
 BuildRequires:  vala-tools
@@ -126,6 +126,9 @@ rm -vrf %{buildroot}%{_docdir}
 %{_bindir}/rsvg-convert
 
 %changelog
+* Mon Dec 07 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 2.58.1-10
+- Pin Rust build dependency to 1.98.1.
+
 * Mon Sep 28 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.58.1-9
 - Patch for CVE-2026-96889
 
