@@ -10,6 +10,7 @@ URL:            https://pypi.python.org/pypi/docutils
 Source0:        https://files.pythonhosted.org/packages/source/d/docutils/docutils-%{version}.tar.gz
 Patch0:         CVE-2026-144963.patch
 Patch1:         CVE-2026-144965.patch
+Patch2:         CVE-2026-144966.patch
 BuildArch:      noarch
 
 %description
@@ -101,7 +102,7 @@ PATH=%{buildroot}%{_bindir}:${PATH} \
 
 %changelog
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.20.1-2
-- Patch for CVE-2026-144965, CVE-2026-144963
+- Patch for CVE-2026-144965, CVE-2026-144963, CVE-2026-144966
 
 * Mon Feb 12 2024 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 0.20.1-1
 - Auto-upgrade to 0.20.1 - Azure Linux 3.0 - package upgrades
