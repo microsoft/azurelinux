@@ -130,7 +130,7 @@
 %global sameevr   %{epoch}:%{version}-%{release}
  
 Name:             %{majorname}
-Version:          10.11.19
+Version:          10.11.20
 Release:          1%{?dist}
 Epoch:            3
  
@@ -1767,6 +1767,9 @@ fi
 %endif
  
 %changelog
+* Mon Nov 30 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 3:10.11.20-1
+- Auto-upgrade to 10.11.20 - for CVE-2026-101608, CVE-2026-101614, CVE-2026-101615, CVE-2026-101617, CVE-2026-101618, CVE-2026-101619, CVE-2026-101679, CVE-2026-101725, CVE-2026-101747, CVE-2026-101775, CVE-2026-101794, CVE-2026-101796, CVE-2026-101802
+
 * Tue Aug 25 2026 Sumit Jena <v-sumitjena@microsoft.com> - 3:10.11.19-1
 - Upgrade to 10.11.19
 - Rebase mariadb-logrotate.patch and mariadb-libfmt.patch onto upstream context changes

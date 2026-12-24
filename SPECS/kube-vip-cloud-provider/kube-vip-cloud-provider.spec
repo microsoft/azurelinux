@@ -1,7 +1,7 @@
 Summary:        The Kube-Vip cloud provider functions as a general-purpose cloud provider for on-premises bare-metal or virtualized setups
 Name:           kube-vip-cloud-provider
 Version:        0.0.10
-Release:        12%{?dist}
+Release:        15%{?dist}
 License:        ASL 2.0
 URL:            https://github.com/kube-vip/kube-vip-cloud-provider
 Group:          Applications/Text
@@ -10,14 +10,41 @@ Distribution:   Azure Linux
 Source0:        https://github.com/kube-vip/%{name}/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
 #Note that the source file should be renamed to the format %%{name}-%%{version}.tar.gz
 
-# Steps to manually create the vendor tarball, no download link.
+# Below is a manually created tarball, no download link.
 # We're using pre-populated Go modules from this tarball, since network is disabled during build time.
-# Adding the vendor folder and creating a tarball
 # How to re-build this file:
-# 1. wget https://github.com/kube-vip/%%{name}/archive/refs/tags/v%%{version}tar.gz -O %%{name}-%%{version}.tar.gz
-# 2. <repo-root>/toolkit/scripts/build_go_vendor_cache.sh %%{name}-%%{version}.tar.gz
+#   1. wget https://github.com/kube-vip/%%{name}/archive/refs/tags/v%%{version}.tar.gz -O %%{name}-%%{version}.tar.gz
+#   2. tar -xf %%{name}-%%{version}.tar.gz
+#   3. cd %%{name}-%%{version}
+#   4. go mod edit -modfile=go.mod -require=github.com/google/cel-go@v0.31.0 \
+#                                  -require=k8s.io/apiserver@v0.34.0 \
+#                                  -require=google.golang.org/grpc@v1.83.2 \
+#                                  -require=go.opentelemetry.io/otel@v1.47.0 \
+#                                  -require=go.opentelemetry.io/otel/sdk@v1.47.0
+#   5. go mod tidy
+#   6. go mod vendor
+#   7. tar  --sort=name \
+#           --mtime="2021-04-26 00:00Z" \
+#           --owner=0 --group=0 --numeric-owner \
+#           --pax-option=exthdr.name=%d/PaxHeaders/%f,delete=atime,delete=ctime \
+#           -czf %%{name}-%%{version}-vendor-v4.tar.gz vendor
+#
+# Alternatively, run the helper from this spec directory:
+#   bash generate_source_tarball.sh \
+#       --srcTarball "$(pwd)/%%{name}-%%{version}.tar.gz" \
+#       --outFolder "$(pwd)" \
+#       --pkgVersion %%{version} --vendorVersion 4
+#
+#   NOTES:
+#       - You require GNU tar version 1.28+.
+#       - You require Go 1.26+ for OpenTelemetry v1.47.0.
+#       - cel-go, apiserver and grpc are the upgrades from CVE-2026-84445.patch; otel and otel/sdk are for
+#         CVE-2026-128085 and CVE-2026-128086. The resulting go.mod/go.sum changes are carried in Patch2 and Patch13.
+#       - The additional options enable generation of a tarball with the same hash every time regardless of the environment.
+#         See: https://reproducible-builds.org/docs/archives/
+#       - For the value of "--mtime" use the date "2021-04-26 00:00Z" to simplify future updates.
 
-Source1: %{name}-%{version}-vendor-v3.tar.gz
+Source1: %{name}-%{version}-vendor-v4.tar.gz
 
 Patch0:       CVE-2026-73500.patch
 Patch1:       CVE-2026-37236.patch
@@ -30,8 +57,11 @@ Patch7:       CVE-2026-81870.patch
 Patch8:       CVE-2026-97032.patch
 Patch9:       CVE-2026-78661.patch
 Patch10:      CVE-2026-97045.patch
+Patch11:      CVE-2026-97044.patch
+Patch12:      CVE-2026-97047.patch
+Patch13:      CVE-2026-128085.patch
 
-BuildRequires: golang >= 1.25
+BuildRequires: golang
 
 %description
 The Kube-Vip cloud provider functions as a general-purpose cloud provider for on-premises bare-metal or virtualized setups.
@@ -50,6 +80,17 @@ install kube-vip-cloud-provider %{buildroot}%{_bindir}/kube-vip-cloud-provider
 %{_bindir}/kube-vip-cloud-provider
 
 %changelog
+* Mon Dec 14 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 0.0.10-15
+- Patch for CVE-2026-128085, CVE-2026-128086
+- Upgrade vendored go.opentelemetry.io/otel to v1.47.0
+- Drop SDK hunks from CVE-2026-81870 patch, already included in otel SDK v1.47.0
+
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.0.10-14
+- Patch for CVE-2026-97047, CVE-2026-97044
+
+* Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 0.0.10-13
+- Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
+
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.0.10-12
 - Patch for CVE-2026-97045, CVE-2026-78661
 
