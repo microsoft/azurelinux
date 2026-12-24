@@ -126,6 +126,7 @@ gdbm-1.23-1.azl3.x86_64.rpm
 gdbm-debuginfo-1.23-1.azl3.x86_64.rpm
 gdbm-devel-1.23-1.azl3.x86_64.rpm
 gdbm-lang-1.23-1.azl3.x86_64.rpm
+<<<<<<< HEAD
 gettext-0.22-1.azl3.x86_64.rpm
 gettext-debuginfo-0.22-1.azl3.x86_64.rpm
 gfortran-13.2.0-9.azl3.x86_64.rpm
@@ -134,6 +135,16 @@ glib-debuginfo-2.78.6-12.azl3.x86_64.rpm
 glib-devel-2.78.6-12.azl3.x86_64.rpm
 glib-doc-2.78.6-12.azl3.noarch.rpm
 glib-schemas-2.78.6-12.azl3.x86_64.rpm
+=======
+gettext-0.22-2.azl3.x86_64.rpm
+gettext-debuginfo-0.22-2.azl3.x86_64.rpm
+gfortran-13.2.0-8.azl3.x86_64.rpm
+glib-2.78.6-11.azl3.x86_64.rpm
+glib-debuginfo-2.78.6-11.azl3.x86_64.rpm
+glib-devel-2.78.6-11.azl3.x86_64.rpm
+glib-doc-2.78.6-11.azl3.noarch.rpm
+glib-schemas-2.78.6-11.azl3.x86_64.rpm
+>>>>>>> 7b4caf4631 ([AutoPR- Security] Patch gettext for CVE-2026-84243, CVE-2026-136270 [HIGH] (#20140))
 glibc-2.38-21.azl3.x86_64.rpm
 glibc-debuginfo-2.38-21.azl3.x86_64.rpm
 glibc-devel-2.38-21.azl3.x86_64.rpm
