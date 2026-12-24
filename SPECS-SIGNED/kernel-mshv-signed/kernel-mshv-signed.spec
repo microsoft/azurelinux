@@ -9,8 +9,8 @@
 %define uname_r %{version}-%{release}
 Summary:        Signed MSHV-enabled Linux Kernel for %{buildarch} systems
 Name:           kernel-mshv-signed-%{buildarch}
-Version:        6.18.58.mshv2
-Release:        2%{?dist}
+Version:        6.18.58.mshv6
+Release:        3%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -67,6 +67,7 @@ URL:            https://github.com/microsoft/CBL-Mariner-Linux-Kernel
 #   4. Build this spec
 Source0:        kernel-mshv-%{version}-%{release}.%{buildarch}.rpm
 Source1:        vmlinuz-%{uname_r}
+Source2:        sha512hmac-openssl.sh
 BuildRequires:  cpio
 BuildRequires:  openssl
 BuildRequires:  sed
@@ -106,6 +107,10 @@ cp -rp ./. %{buildroot}/
 
 popd
 
+# Recalculate sha512hmac for FIPS
+%{sha512hmac} %{buildroot}/boot/vmlinuz-%{uname_r} | sed -e "s,$RPM_BUILD_ROOT,," > %{buildroot}/boot/.vmlinuz-%{uname_r}.hmac
+cp %{buildroot}/boot/.vmlinuz-%{uname_r}.hmac %{buildroot}/lib/modules/%{uname_r}/.vmlinuz.hmac
+
 %triggerin -n kernel-mshv -- initramfs
 mkdir -p %{_localstatedir}/lib/rpm-state/initramfs/pending
 touch %{_localstatedir}/lib/rpm-state/initramfs/pending/%{uname_r}
@@ -130,6 +135,7 @@ echo "initrd of kernel %{uname_r} removed" >&2
 /boot/System.map-%{uname_r}
 /boot/config-%{uname_r}
 /boot/vmlinuz-%{uname_r}
+/boot/.vmlinuz-%{uname_r}.hmac
 %ifarch x86_64
 /boot/efi/vmlinuz-%{uname_r}
 %endif
@@ -137,9 +143,26 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %config %{_sysconfdir}/grub.d/50_mariner_mshv_menuentry
 %defattr(0644,root,root)
 /lib/modules/%{uname_r}/*
+/lib/modules/%{uname_r}/.vmlinuz.hmac
 %exclude /lib/modules/%{uname_r}/build
 
 %changelog
+* Fri Dec 18 2026 Siddharth Chintamaneni <siddharthc@microsoft.com> - 6.18.58.mshv6-3
+- Bump release to match kernel-mshv
+
+* Fri Dec 18 2026 Saul Paredes <saulparedes@microsoft.com> - 6.18.58.mshv6-2
+- Bump release to match kernel-mshv
+- Recalculate the vmlinuz hmac files for FIPS on the signed kernel binary
+
+* Fri Dec 18 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.58.mshv6-1
+- Auto-upgrade to 6.18.58.mshv6
+
+* Tue Dec 15 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.58.mshv5-1
+- Auto-upgrade to 6.18.58.mshv5
+
+* Tue Nov 24 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.58.mshv2-3
+- Bump release to match kernel-mshv
+
 * Wed Nov 04 2026 Jocelyn Berrendonner <jocelynb@microsoft.com> - 6.18.58.mshv2-2
 - Bump release to match kernel-mshv
 

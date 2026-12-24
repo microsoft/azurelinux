@@ -3,7 +3,7 @@
 Summary:        Free version of the SSH connectivity tools
 Name:           openssh
 Version:        %{openssh_ver}
-Release:        11%{?dist}
+Release:        12%{?dist}
 License:        BSD
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -57,6 +57,10 @@ Patch419:       CVE-2026-106552.patch
 Patch420:       CVE-2026-106553.patch
 Patch421:       CVE-2026-106582.patch
 Patch422:       CVE-2026-106585.patch
+Patch423:       CVE-2026-106583.patch
+Patch424:       CVE-2026-106584.patch
+Patch425:       CVE-2026-106586.patch
+Patch426:       CVE-2026-106587.patch
 
 # sk-dummy.so built with -fvisibility=hidden does not work
 # The tests fail with the following error:
@@ -111,7 +115,7 @@ This provides the ssh server daemons, utilities, configuration and service files
 %package -n pam_ssh_agent_auth
 Summary:        PAM module for authentication with ssh-agent
 Version:        %{pam_ssh_agent_ver}
-Release:        11%{?dist}
+Release:        12%{?dist}
 
 %description -n pam_ssh_agent_auth
 This package contains a PAM module which can be used to authenticate
@@ -160,6 +164,10 @@ popd
 %patch -P 420 -p1 -b .CVE-2026-106553.patch
 %patch -P 421 -p1 -b .CVE-2026-106582.patch
 %patch -P 422 -p1 -b .CVE-2026-106585.patch
+%patch -P 423 -p1 -b .CVE-2026-106583.patch
+%patch -P 424 -p1 -b .CVE-2026-106584.patch
+%patch -P 425 -p1 -b .CVE-2026-106586.patch
+%patch -P 426 -p1 -b .CVE-2026-106587.patch
 
 %build
 # The -fvisibility=hidden is needed for clean build of the pam_ssh_agent_auth.
@@ -318,6 +326,9 @@ fi
 %{_mandir}/man8/ssh-sk-helper.8.gz
 
 %changelog
+* Fri Dec 18 2026 Kanishk Bansal <kanbansal@microsoft.com> - 9.8p1-12
+- Patch for CVE-2026-106583, CVE-2026-106584, CVE-2026-106586, CVE-2026-106587
+
 * Tue Oct 27 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 9.8p1-11
 - Patch openssh for CVE-2026-106585, CVE-2026-106582, CVE-2026-106553, CVE-2026-106552
 

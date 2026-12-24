@@ -1797,8 +1797,8 @@
         "type": "other",
         "other": {
           "name": "clamav",
-          "version": "1.5.4",
-          "downloadUrl": "https://github.com/Cisco-Talos/clamav/archive/refs/tags/clamav-1.5.4.tar.gz"
+          "version": "1.5.5",
+          "downloadUrl": "https://github.com/Cisco-Talos/clamav/archive/refs/tags/clamav-1.5.5.tar.gz"
         }
       }
     },
@@ -2077,8 +2077,8 @@
         "type": "other",
         "other": {
           "name": "containerd2",
-          "version": "2.3.7",
-          "downloadUrl": "https://github.com/containerd/containerd/archive/v2.3.7.tar.gz"
+          "version": "2.3.8",
+          "downloadUrl": "https://github.com/containerd/containerd/archive/v2.3.8.tar.gz"
         }
       }
     },
@@ -2437,8 +2437,8 @@
         "type": "other",
         "other": {
           "name": "cups",
-          "version": "2.4.19",
-          "downloadUrl": "https://github.com/OpenPrinting/cups/releases/download/v2.4.19/cups-2.4.19-source.tar.gz"
+          "version": "2.4.21",
+          "downloadUrl": "https://github.com/OpenPrinting/cups/releases/download/v2.4.21/cups-2.4.21-source.tar.gz"
         }
       }
     },
@@ -3458,8 +3458,8 @@
         "type": "other",
         "other": {
           "name": "etcd",
-          "version": "3.5.35",
-          "downloadUrl": "https://github.com/etcd-io/etcd/archive/v3.5.35.tar.gz"
+          "version": "3.5.37",
+          "downloadUrl": "https://github.com/etcd-io/etcd/archive/v3.5.37.tar.gz"
         }
       }
     },
@@ -3518,8 +3518,8 @@
         "type": "other",
         "other": {
           "name": "expat",
-          "version": "2.9.0",
-          "downloadUrl": "https://github.com/libexpat/libexpat/releases/download/R_2_9_0/expat-2.9.0.tar.bz2"
+          "version": "2.10.0",
+          "downloadUrl": "https://github.com/libexpat/libexpat/releases/download/R_2_10_0/expat-2.10.0.tar.bz2"
         }
       }
     },
@@ -4410,8 +4410,8 @@
         "type": "other",
         "other": {
           "name": "gh",
-          "version": "2.102.0",
-          "downloadUrl": "https://github.com/cli/cli/archive/refs/tags/v2.102.0.tar.gz"
+          "version": "2.105.0",
+          "downloadUrl": "https://github.com/cli/cli/archive/refs/tags/v2.105.0.tar.gz"
         }
       }
     },
@@ -4700,8 +4700,8 @@
         "type": "other",
         "other": {
           "name": "gnutls",
-          "version": "3.8.13",
-          "downloadUrl": "https://www.gnupg.org/ftp/gcrypt/gnutls/v3.8/gnutls-3.8.13.tar.xz"
+          "version": "3.8.14",
+          "downloadUrl": "https://www.gnupg.org/ftp/gcrypt/gnutls/v3.8/gnutls-3.8.14.tar.xz"
         }
       }
     },
@@ -4740,16 +4740,6 @@
         "type": "other",
         "other": {
           "name": "golang",
-          "version": "1.23.12",
-          "downloadUrl": "https://github.com/microsoft/go/releases/download/v1.23.12-1/go1.23.12-20250806.6.src.tar.gz"
-        }
-      }
-    },
-    {
-      "component": {
-        "type": "other",
-        "other": {
-          "name": "golang",
           "version": "1.24.13",
           "downloadUrl": "https://github.com/microsoft/go/releases/download/v1.24.13-1/go1.24.13-20260204.5.src.tar.gz"
         }
@@ -4760,8 +4750,8 @@
         "type": "other",
         "other": {
           "name": "golang",
-          "version": "1.26.11",
-          "downloadUrl": "https://github.com/microsoft/go/releases/download/v1.26.11-1/go1.26.11-20261110.4.src.tar.gz"
+          "version": "1.26.12",
+          "downloadUrl": "https://github.com/microsoft/go/releases/download/v1.26.12-1/go1.26.12-20261208.2.src.tar.gz"
         }
       }
     },
@@ -4770,18 +4760,8 @@
         "type": "other",
         "other": {
           "name": "golang",
-          "version": "1.27.4",
-          "downloadUrl": "https://github.com/microsoft/go/releases/download/v1.27.4-1/go1.27.4-20261110.2.src.tar.gz"
-        }
-      }
-    },
-    {
-      "component": {
-        "type": "other",
-        "other": {
-          "name": "golang",
-          "version": "1.25.14",
-          "downloadUrl": "https://github.com/microsoft/go/releases/download/v1.25.14-1/go1.25.14-20260819.1.src.tar.gz"
+          "version": "1.27.5",
+          "downloadUrl": "https://github.com/microsoft/go/releases/download/v1.27.5-1/go1.27.5-20261208.1.src.tar.gz"
         }
       }
     },
@@ -5520,8 +5500,8 @@
         "type": "other",
         "other": {
           "name": "httpd",
-          "version": "2.4.71",
-          "downloadUrl": "https://archive.apache.org/dist/httpd/httpd-2.4.71.tar.bz2"
+          "version": "2.4.72",
+          "downloadUrl": "https://archive.apache.org/dist/httpd/httpd-2.4.72.tar.bz2"
         }
       }
     },
@@ -6690,8 +6670,8 @@
         "type": "other",
         "other": {
           "name": "hyperv-daemons",
-          "version": "6.6.161.1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.161.1.tar.gz"
+          "version": "6.6.165.1",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.165.1.tar.gz"
         }
       }
     },
@@ -7701,8 +7681,8 @@
         "type": "other",
         "other": {
           "name": "iscsi-initiator-utils",
-          "version": "2.1.12",
-          "downloadUrl": "https://github.com/open-iscsi/open-iscsi/archive/refs/tags/2.1.12.tar.gz"
+          "version": "2.1.13",
+          "downloadUrl": "https://github.com/open-iscsi/open-iscsi/archive/refs/tags/2.1.13.tar.gz"
         }
       }
     },
@@ -8320,6 +8300,16 @@
       "component": {
         "type": "other",
         "other": {
+          "name": "kata-nvrc",
+          "version": "0.1.9",
+          "downloadUrl": "https://github.com/NVIDIA/nvrc/archive/refs/tags/v0.1.9.tar.gz"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "other",
+        "other": {
           "name": "kbd",
           "version": "2.2.0",
           "downloadUrl": "http://ftp.altlinux.org/pub/people/legion/kbd/kbd-2.2.0.tar.xz"
@@ -8371,8 +8361,8 @@
         "type": "other",
         "other": {
           "name": "kernel",
-          "version": "6.6.161.1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.161.1.tar.gz"
+          "version": "6.6.165.1",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.165.1.tar.gz"
         }
       }
     },
@@ -8381,8 +8371,8 @@
         "type": "other",
         "other": {
           "name": "kernel-64k",
-          "version": "6.6.161.1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.161.1.tar.gz"
+          "version": "6.6.165.1",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.165.1.tar.gz"
         }
       }
     },
@@ -8391,8 +8381,8 @@
         "type": "other",
         "other": {
           "name": "kernel-headers",
-          "version": "6.6.161.1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.161.1.tar.gz"
+          "version": "6.6.165.1",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.165.1.tar.gz"
         }
       }
     },
@@ -8401,8 +8391,8 @@
         "type": "other",
         "other": {
           "name": "kernel-hwe",
-          "version": "6.18.57.1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/azl3-hwe/6.18.57.1.tar.gz"
+          "version": "6.18.66.2",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/azl3-hwe/6.18.66.2.tar.gz"
         }
       }
     },
@@ -8411,8 +8401,8 @@
         "type": "other",
         "other": {
           "name": "kernel-hwe-headers",
-          "version": "6.18.57.1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/azl3-hwe/6.18.57.1.tar.gz"
+          "version": "6.18.66.2",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/azl3-hwe/6.18.66.2.tar.gz"
         }
       }
     },
@@ -8421,8 +8411,8 @@
         "type": "other",
         "other": {
           "name": "kernel-ipe",
-          "version": "6.6.161.1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.161.1.tar.gz"
+          "version": "6.6.165.1",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.165.1.tar.gz"
         }
       }
     },
@@ -8441,8 +8431,8 @@
         "type": "other",
         "other": {
           "name": "kernel-mshv",
-          "version": "6.18.58.mshv2",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/kata/6.18.58.mshv2.tar.gz"
+          "version": "6.18.58.mshv6",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/kata/6.18.58.mshv6.tar.gz"
         }
       }
     },
@@ -8471,8 +8461,8 @@
         "type": "other",
         "other": {
           "name": "kernel-uvm",
-          "version": "6.18.58.mshv1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/kata-uvm/6.18.58.mshv1.tar.gz"
+          "version": "6.18.58.mshv4",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/kata-uvm/6.18.58.mshv4.tar.gz"
         }
       }
     },
@@ -8481,8 +8471,8 @@
         "type": "other",
         "other": {
           "name": "kernel-uvm-hpc",
-          "version": "6.18.58.mshv1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/kata-uvm/6.18.58.mshv1.tar.gz"
+          "version": "6.18.58.mshv4",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/kata-uvm/6.18.58.mshv4.tar.gz"
         }
       }
     },
@@ -8951,8 +8941,8 @@
         "type": "other",
         "other": {
           "name": "libaec",
-          "version": "1.1.3",
-          "downloadUrl": "https://gitlab.dkrz.de/k202009/libaec/-/archive/v1.1.3/libaec-v1.1.3.tar.gz"
+          "version": "1.1.8",
+          "downloadUrl": "https://gitlab.dkrz.de/k202009/libaec/-/archive/v1.1.8/libaec-v1.1.8.tar.gz"
         }
       }
     },
@@ -9701,8 +9691,8 @@
         "type": "other",
         "other": {
           "name": "libfontenc",
-          "version": "1.1.7",
-          "downloadUrl": "https://www.x.org/pub/individual/lib/libfontenc-1.1.7.tar.gz"
+          "version": "1.1.10",
+          "downloadUrl": "https://www.x.org/pub/individual/lib/libfontenc-1.1.10.tar.gz"
         }
       }
     },
@@ -10751,8 +10741,8 @@
         "type": "other",
         "other": {
           "name": "libnvidia-container",
-          "version": "1.17.8",
-          "downloadUrl": "https://github.com/NVIDIA/libnvidia-container/archive/v1.17.8.tar.gz"
+          "version": "1.20.1",
+          "downloadUrl": "https://github.com/NVIDIA/libnvidia-container/archive/v1.20.1.tar.gz"
         }
       }
     },
@@ -11141,8 +11131,8 @@
         "type": "other",
         "other": {
           "name": "librelp",
-          "version": "1.11.0",
-          "downloadUrl": "https://download.rsyslog.com/librelp/librelp-1.11.0.tar.gz"
+          "version": "1.14.0",
+          "downloadUrl": "https://download.rsyslog.com/librelp/librelp-1.14.0.tar.gz"
         }
       }
     },
@@ -11801,8 +11791,8 @@
         "type": "other",
         "other": {
           "name": "libva",
-          "version": "2.20.0",
-          "downloadUrl": "https://github.com/intel/libva/archive/2.20.0.tar.gz"
+          "version": "2.24.1",
+          "downloadUrl": "https://github.com/intel/libva/archive/2.24.1.tar.gz"
         }
       }
     },
@@ -12171,8 +12161,8 @@
         "type": "other",
         "other": {
           "name": "libXfont2",
-          "version": "2.0.9",
-          "downloadUrl": "https://www.x.org/pub/individual/lib/libXfont2-2.0.9.tar.xz"
+          "version": "2.0.10",
+          "downloadUrl": "https://www.x.org/pub/individual/lib/libXfont2-2.0.10.tar.xz"
         }
       }
     },
@@ -12521,8 +12511,8 @@
         "type": "other",
         "other": {
           "name": "lldpd",
-          "version": "1.0.22",
-          "downloadUrl": "https://github.com/lldpd/lldpd/releases/download/1.0.22/lldpd-1.0.22.tar.gz"
+          "version": "1.0.23",
+          "downloadUrl": "https://github.com/lldpd/lldpd/releases/download/1.0.23/lldpd-1.0.23.tar.gz"
         }
       }
     },
@@ -13151,8 +13141,8 @@
         "type": "other",
         "other": {
           "name": "mariadb",
-          "version": "10.11.19",
-          "downloadUrl": "https://downloads.mariadb.org/interstitial/mariadb-10.11.19/source/mariadb-10.11.19.tar.gz"
+          "version": "10.11.20",
+          "downloadUrl": "https://downloads.mariadb.org/interstitial/mariadb-10.11.20/source/mariadb-10.11.20.tar.gz"
         }
       }
     },
@@ -13972,8 +13962,8 @@
         "type": "other",
         "other": {
           "name": "mtools",
-          "version": "4.0.43",
-          "downloadUrl": "ftp://ftp.gnu.org/gnu/mtools/mtools-4.0.43.tar.gz"
+          "version": "4.0.50",
+          "downloadUrl": "https://ftp.gnu.org/gnu/mtools/mtools-4.0.50.tar.gz"
         }
       }
     },
@@ -14542,8 +14532,8 @@
         "type": "other",
         "other": {
           "name": "nginx",
-          "version": "1.30.6",
-          "downloadUrl": "https://nginx.org/download/nginx-1.30.6.tar.gz"
+          "version": "1.30.9",
+          "downloadUrl": "https://nginx.org/download/nginx-1.30.9.tar.gz"
         }
       }
     },
@@ -14622,8 +14612,8 @@
         "type": "other",
         "other": {
           "name": "nodejs",
-          "version": "24.22.3",
-          "downloadUrl": "https://nodejs.org/download/release/v24.22.3/node-v24.22.3.tar.xz"
+          "version": "24.24.0",
+          "downloadUrl": "https://nodejs.org/download/release/v24.24.0/node-v24.24.0.tar.xz"
         }
       }
     },
@@ -14812,8 +14802,8 @@
         "type": "other",
         "other": {
           "name": "nvidia-container-toolkit",
-          "version": "1.17.8",
-          "downloadUrl": "https://github.com/NVIDIA/nvidia-container-toolkit/archive/v1.17.8.tar.gz"
+          "version": "1.20.1",
+          "downloadUrl": "https://github.com/NVIDIA/nvidia-container-toolkit/archive/v1.20.1.tar.gz"
         }
       }
     },
@@ -16223,8 +16213,8 @@
         "type": "other",
         "other": {
           "name": "pcre2",
-          "version": "10.48",
-          "downloadUrl": "https://github.com/PhilipHazel/pcre2/releases/download/pcre2-10.48/pcre2-10.48.tar.bz2"
+          "version": "10.49",
+          "downloadUrl": "https://github.com/PhilipHazel/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.bz2"
         }
       }
     },
@@ -16613,8 +16603,8 @@
         "type": "other",
         "other": {
           "name": "perl-CGI",
-          "version": "4.60",
-          "downloadUrl": "https://cpan.metacpan.org/authors/id/L/LE/LEEJO/CGI-4.60.tar.gz"
+          "version": "5.02",
+          "downloadUrl": "https://cpan.metacpan.org/authors/id/L/LE/LEEJO/CGI-5.02.tar.gz"
         }
       }
     },
@@ -16753,8 +16743,8 @@
         "type": "other",
         "other": {
           "name": "perl-Clone",
-          "version": "0.46",
-          "downloadUrl": "https://cpan.metacpan.org/authors/id/G/GA/GARU/Clone-0.46.tar.gz"
+          "version": "0.53",
+          "downloadUrl": "https://cpan.metacpan.org/authors/id/A/AT/ATOOMIC/Clone-0.53.tar.gz"
         }
       }
     },
@@ -18413,8 +18403,8 @@
         "type": "other",
         "other": {
           "name": "perl-IO-Socket-SSL",
-          "version": "2.084",
-          "downloadUrl": "https://cpan.metacpan.org/modules/by-module/IO/IO-Socket-SSL-2.084.tar.gz"
+          "version": "2.099",
+          "downloadUrl": "https://cpan.metacpan.org/authors/id/S/SU/SULLR/IO-Socket-SSL-2.099.tar.gz"
         }
       }
     },
@@ -21363,8 +21353,8 @@
         "type": "other",
         "other": {
           "name": "pgbouncer",
-          "version": "1.26.1",
-          "downloadUrl": "https://pgbouncer.github.io/downloads/files/1.26.1/pgbouncer-1.26.1.tar.gz"
+          "version": "1.26.2",
+          "downloadUrl": "https://pgbouncer.github.io/downloads/files/1.26.2/pgbouncer-1.26.2.tar.gz"
         }
       }
     },
@@ -21383,8 +21373,8 @@
         "type": "other",
         "other": {
           "name": "php",
-          "version": "8.3.36",
-          "downloadUrl": "https://www.php.net/distributions/php-8.3.36.tar.xz"
+          "version": "8.3.38",
+          "downloadUrl": "https://www.php.net/distributions/php-8.3.38.tar.xz"
         }
       }
     },
@@ -21763,8 +21753,8 @@
         "type": "other",
         "other": {
           "name": "postgresql",
-          "version": "16.15",
-          "downloadUrl": "https://ftp.postgresql.org/pub/source/v16.15/postgresql-16.15.tar.bz2"
+          "version": "16.16",
+          "downloadUrl": "https://ftp.postgresql.org/pub/source/v16.16/postgresql-16.16.tar.bz2"
         }
       }
     },
@@ -26714,8 +26704,8 @@
         "type": "other",
         "other": {
           "name": "rsync",
-          "version": "3.5.1",
-          "downloadUrl": "https://download.samba.org/pub/rsync/src/rsync-3.5.1.tar.gz"
+          "version": "3.5.2",
+          "downloadUrl": "https://download.samba.org/pub/rsync/src/rsync-3.5.2.tar.gz"
         }
       }
     },
@@ -26784,8 +26774,8 @@
         "type": "other",
         "other": {
           "name": "ruby",
-          "version": "3.3.13",
-          "downloadUrl": "https://cache.ruby-lang.org/pub/ruby/3.3/ruby-3.3.13.tar.gz"
+          "version": "3.3.14",
+          "downloadUrl": "https://cache.ruby-lang.org/pub/ruby/3.3/ruby-3.3.14.tar.gz"
         }
       }
     },
@@ -26804,8 +26794,8 @@
         "type": "other",
         "other": {
           "name": "rubygem-addressable",
-          "version": "2.9.0",
-          "downloadUrl": "https://github.com/sporkmonger/addressable/archive/refs/tags/addressable-2.9.0.tar.gz"
+          "version": "2.10.0",
+          "downloadUrl": "https://github.com/sporkmonger/addressable/archive/refs/tags/addressable-2.10.0.tar.gz"
         }
       }
     },
@@ -27264,8 +27254,8 @@
         "type": "other",
         "other": {
           "name": "rubygem-msgpack",
-          "version": "1.8.4",
-          "downloadUrl": "https://github.com/msgpack/msgpack-ruby/archive/refs/tags/v1.8.4.tar.gz"
+          "version": "1.8.7",
+          "downloadUrl": "https://github.com/msgpack/msgpack-ruby/archive/refs/tags/v1.8.7.tar.gz"
         }
       }
     },
@@ -27334,8 +27324,8 @@
         "type": "other",
         "other": {
           "name": "rubygem-nokogiri",
-          "version": "1.19.4",
-          "downloadUrl": "https://github.com/sparklemotion/nokogiri/archive/refs/tags/v1.19.4.tar.gz"
+          "version": "1.19.7",
+          "downloadUrl": "https://github.com/sparklemotion/nokogiri/archive/refs/tags/v1.19.7.tar.gz"
         }
       }
     },
@@ -27784,8 +27774,8 @@
         "type": "other",
         "other": {
           "name": "runc",
-          "version": "1.4.3",
-          "downloadUrl": "https://github.com/opencontainers/runc/archive/v1.4.3.tar.gz"
+          "version": "1.4.5",
+          "downloadUrl": "https://github.com/opencontainers/runc/archive/v1.4.5.tar.gz"
         }
       }
     },
@@ -28386,8 +28376,8 @@
         "type": "other",
         "other": {
           "name": "shadow-utils",
-          "version": "4.14.3",
-          "downloadUrl": "https://github.com/shadow-maint/shadow/releases/download/4.14.3/shadow-4.14.3.tar.xz"
+          "version": "4.14.9",
+          "downloadUrl": "https://github.com/shadow-maint/shadow/releases/download/4.14.9/shadow-4.14.9.tar.xz"
         }
       }
     },
@@ -29066,8 +29056,8 @@
         "type": "other",
         "other": {
           "name": "SymCrypt-OpenSSL",
-          "version": "1.10.2",
-          "downloadUrl": "https://github.com/microsoft/SymCrypt-OpenSSL/archive/v1.10.2.tar.gz"
+          "version": "1.10.4",
+          "downloadUrl": "https://github.com/microsoft/SymCrypt-OpenSSL/archive/v1.10.4.tar.gz"
         }
       }
     },
@@ -29886,8 +29876,8 @@
         "type": "other",
         "other": {
           "name": "unbound",
-          "version": "1.26.2",
-          "downloadUrl": "https://github.com/NLnetLabs/unbound/archive/release-1.26.2.tar.gz"
+          "version": "1.26.3",
+          "downloadUrl": "https://github.com/NLnetLabs/unbound/archive/release-1.26.3.tar.gz"
         }
       }
     },
@@ -30196,8 +30186,8 @@
         "type": "other",
         "other": {
           "name": "valkey",
-          "version": "8.0.12",
-          "downloadUrl": "https://github.com/valkey-io/valkey/archive/refs/tags/8.0.12.tar.gz"
+          "version": "8.0.14",
+          "downloadUrl": "https://github.com/valkey-io/valkey/archive/refs/tags/8.0.14.tar.gz"
         }
       }
     },
@@ -30236,8 +30226,8 @@
         "type": "other",
         "other": {
           "name": "vim",
-          "version": "9.2.1244",
-          "downloadUrl": "https://github.com/vim/vim/archive/v9.2.1244.tar.gz"
+          "version": "9.2.1545",
+          "downloadUrl": "https://github.com/vim/vim/archive/v9.2.1545.tar.gz"
         }
       }
     },
@@ -31268,8 +31258,8 @@
         "type": "other",
         "other": {
           "name": "xorg-x11-server-Xwayland",
-          "version": "24.1.14",
-          "downloadUrl": "https://www.x.org/pub/individual/xserver/xwayland-24.1.14.tar.xz"
+          "version": "24.1.15",
+          "downloadUrl": "https://www.x.org/pub/individual/xserver/xwayland-24.1.15.tar.xz"
         }
       }
     },

@@ -10,7 +10,7 @@ Summary:        Declarative, security-first OS lifecycle agent designed primaril
 Name:           trident
 # Use hard-coded versions for distro build
 Version:        0.30.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 License:        MIT
 Vendor:         Microsoft Corporation
 Group:          Applications/System
@@ -29,6 +29,7 @@ Source0:        https://github.com/microsoft/trident/archive/refs/tags/v%{versio
 #   tar -czf %%{name}-%%{version}-cargo.tar.gz vendor/
 #
 Source1:        %{name}-%{version}-cargo.tar.gz
+Patch0:         CVE-2026-124851.patch
 %endif
 
 BuildRequires:  openssl-devel
@@ -249,12 +250,13 @@ The Trident ACL components required to orchestrate servicing of ACL images.
 %if %{undefined rpm_ver}
 # Use cargo with source and vendor tarballs for distro build
 %prep
-%autosetup -n %{name}-%{version} -p1
+%autosetup -N -n %{name}-%{version}
 
 # Do vendor expansion here manually by
 # calling `tar x` and setting up
 # .cargo/config to use it.
 tar fx %{SOURCE1}
+%autopatch -p1
 mkdir -p .cargo
 
 cat >.cargo/config << EOF
@@ -334,6 +336,9 @@ mkdir -p "$pcrlockroot"
 )
 
 %changelog
+* Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.30.0-2
+- Patch for CVE-2026-124851
+
 * Wed Oct 28 2026 Brian Fjeldstad <bfjelds@microsoft.com> - 0.30.0-1
 - Update to version 0.30.0
 
@@ -346,7 +351,7 @@ mkdir -p "$pcrlockroot"
 * Wed Jul 29 2026 Brian Fjeldstad <bfjelds@microsoft.com> - 0.26.0-1
 - Update to version 0.26.0
 
-* Wed Jun 18 2026 Brian Fjeldstad <bfjelds@microsoft.com> 0.24.0-1
+* Thu Jun 18 2026 Brian Fjeldstad <bfjelds@microsoft.com> 0.24.0-1
 - Update to version 0.24.0
 
 * Thu Mar 26 2026 Brian Fjeldstad <bfjelds@microsoft.com> 0.22.0-1
