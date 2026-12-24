@@ -1,5 +1,5 @@
 # Retrieved from 'deps/npm/package.json' inside the sources tarball.
-%define npm_version 11.19.1
+%define npm_version 11.21.3
 
 %global nodejs_datadir %{_datarootdir}/nodejs
 
@@ -15,7 +15,7 @@ Summary:        A JavaScript runtime built on Chrome's V8 JavaScript engine.
 Name:           nodejs
 # WARNINGS: MUST check and update the 'npm_version' macro for every version update of this package.
 #           The version of NPM can be found inside the sources under 'deps/npm/package.json'.
-Version:        24.22.3
+Version:        24.24.0
 Release:        1%{?dist}
 License:        BSD AND MIT AND Public Domain AND NAIST-2003 AND Artistic-2.0
 Vendor:         Microsoft Corporation
@@ -35,6 +35,7 @@ Patch2:         CVE-2024-22195.patch
 Patch3:         CVE-2020-28493.patch
 Patch4:         CVE-2024-34064.patch
 Patch5:         CVE-2025-27516.patch
+Patch6:         remove-emudhra-ca-root.patch
 
 BuildRequires:  brotli-devel >= 1.2.1
 BuildRequires:  c-ares-devel
@@ -151,9 +152,12 @@ for FILE in .gitmodules .gitignore .npmignore .travis.yml \*.py[co]; do
 done
 
 # Install the full-icu data files
+# Use the copy shipped in the Node.js tarball rather than the stock ICU
+# release: Node refreshes its tz data between ICU releases, and the stock
+# file would override the newer tz data built into the node binary.
 mkdir -p %{buildroot}%{icudatadir}
 %if 0%{?little_endian}
-unzip -d %{buildroot}%{icudatadir} %{SOURCE2} icudt%{icu_major}l.dat
+bzip2 -dc deps/icu-small/source/data/in/icudt%{icu_major}l.dat.bz2 > %{buildroot}%{icudatadir}/icudt%{icu_major}l.dat
 %else
 unzip -d %{buildroot}%{icudatadir} %{SOURCE1} icudt%{icu_major}b.dat
 %endif
@@ -193,6 +197,23 @@ make cctest
 %{_prefix}/lib/node_modules/*
 
 %changelog
+* Wed Dec 09 2026 Kanishk Bansal <kanbansal@microsoft.com> - 24.24.0-1
+- Upgrade to 24.24.0 for CVE-2026-143941, CVE-2026-143942, CVE-2026-143943,
+  CVE-2026-143948, CVE-2026-143884, CVE-2026-143936, CVE-2026-143937,
+  CVE-2026-143938, CVE-2026-143940, CVE-2026-143947, CVE-2026-143949,
+  CVE-2026-144275, CVE-2026-144276, CVE-2026-144277, CVE-2026-144283,
+  CVE-2026-123873.
+  
+* Mon Dec 07 2026 Jon Slobodzian <joslobo@microsoft.com> - 24.23.0-2
+- Remove emSign Root CA - G1 from the embedded CA bundle.
+
+* Tue Dec 01 2026 Kanishk Bansal <kanbansal@microsoft.com> - 24.23.0-1
+- Upgrade to 24.23.0
+
+* Tue Nov 17 2026 Kanishk Bansal <kanbansal@microsoft.com> - 24.22.3-2
+- Ship the ICU data file bundled in the Node.js tarball in full-i18n instead of
+  the stock ICU 78.3 one, so installing full-i18n no longer rolls tz back to 2026a
+
 * Wed Nov 11 2026 Kanishk Bansal <kanbansal@microsoft.com> - 24.22.3-1
 - Upgrade to 24.22.3 for CVE-2026-123863, CVE-2026-123864, CVE-2026-123865, 
   CVE-2026-123866, CVE-2026-123872, CVE-2026-123874, CVE-2026-126051,

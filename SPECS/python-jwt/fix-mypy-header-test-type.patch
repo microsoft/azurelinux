@@ -1,0 +1,12 @@
+diff --git a/tests/test_api_jws.py b/tests/test_api_jws.py
+index 33e3573..beec9d8 100644
+--- a/tests/test_api_jws.py
++++ b/tests/test_api_jws.py
+@@ -921,6 +921,7 @@ class TestJWS:
+ 
+         header, *_ = token.split(".")
+         header = json.loads(base64url_decode(header))
++        assert isinstance(header, dict)
+ 
+         assert "some_decimal" in header
+         assert header["some_decimal"] == "it worked"

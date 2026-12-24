@@ -1,7 +1,7 @@
 Summary:        Cloud instance init scripts
 Name:           cloud-init
 Version:        24.3.1
-Release:        3%{?dist}
+Release:        4%{?dist}
 License:        GPLv3
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -13,6 +13,7 @@ Patch0:         Add-Network-Interface-Renaming-Support-for-CAPM3-Met.patch
 Patch1:         no-single-process.patch
 Patch2:         CVE-2024-6174.patch
 Patch3:         CVE-2024-11584.patch
+Patch4:         CVE-2026-122155.patch
 %define cl_services cloud-config.service cloud-config.target cloud-final.service cloud-init.service cloud-init.target cloud-init-local.service
 BuildRequires:  automake
 BuildRequires:  dbus
@@ -144,6 +145,9 @@ make check %{?_smp_mflags}
 %config(noreplace) %{_sysconfdir}/cloud/cloud.cfg.d/10-azure-kvp.cfg
 
 %changelog
+* Fri Dec 11 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 24.3.1-4
+- Patch for CVE-2026-122155
+
 * Fri Apr 03 2026 Dan Streetman <ddstreet@ieee.org> - 24.3.1-3
 - Fix no-single-process patch typo
 
