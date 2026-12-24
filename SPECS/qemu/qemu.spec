@@ -439,7 +439,7 @@ Obsoletes: sgabios-bin <= 1:0.20180715git-10.fc38
 Summary: QEMU is a FAST! processor emulator
 Name: qemu
 Version: 10.1.0
-Release: 3%{?dist}
+Release: 5%{?dist}
 License: Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND FSFAP AND GPL-1.0-or-later AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-2.0-or-later WITH GCC-exception-2.0 AND LGPL-2.0-only AND LGPL-2.0-or-later AND LGPL-2.1-only AND LGPL-2.1-or-later AND MIT AND LicenseRef-Fedora-Public-Domain AND CC-BY-3.0
 URL: http://www.qemu.org/
 
@@ -464,6 +464,72 @@ Patch14:  CVE-2026-93834.patch
 Patch15:  CVE-2026-124559.patch
 Patch16:  CVE-2026-125683.patch
 Patch17:  CVE-2026-126657.patch
+Patch18:  CVE-2026-101291.patch
+Patch19:  CVE-2026-135813.patch
+Patch20:  CVE-2026-12080.patch
+Patch21:  CVE-2026-3886.patch
+Patch22:  CVE-2026-41435.patch
+Patch23:  CVE-2026-41436.patch
+Patch24:  CVE-2026-41437.patch
+Patch25:  CVE-2026-41438.patch
+Patch26:  CVE-2026-41439.patch
+Patch27:  CVE-2026-41440.patch
+Patch28:  CVE-2026-48002.patch
+Patch29:  CVE-2026-48003.patch
+Patch30:  CVE-2026-48004.patch
+Patch31:  CVE-2026-48915.patch
+Patch32:  CVE-2026-50624.patch
+Patch33:  CVE-2026-50625.patch
+Patch34:  CVE-2026-50626.patch
+Patch35:  CVE-2026-5744.patch
+Patch36:  CVE-2026-5761.patch
+Patch37:  CVE-2026-5763.patch
+Patch38:  CVE-2026-6425.patch
+Patch39:  CVE-2026-8343.patch
+Patch40:  CVE-2026-118490.patch
+Patch41:  CVE-2026-123069.patch
+Patch42:  CVE-2026-123070.patch
+Patch43:  CVE-2026-123071.patch
+Patch44:  CVE-2026-142016.patch
+Patch45:  CVE-2026-142127.patch
+Patch46:  CVE-2026-15264.patch
+Patch47:  CVE-2026-15578.patch
+Patch48:  CVE-2026-15705.patch
+Patch49:  CVE-2026-16043.patch
+Patch50:  CVE-2026-16288.patch
+Patch51:  CVE-2026-16457.patch
+Patch52:  CVE-2026-17516.patch
+Patch53:  CVE-2026-17588.patch
+Patch54:  CVE-2026-18054.patch
+Patch55:  CVE-2026-18204.patch
+Patch56:  CVE-2026-18237.patch
+Patch57:  CVE-2026-18410.patch
+Patch58:  CVE-2026-18609.patch
+Patch59:  CVE-2026-58581.patch
+Patch60:  CVE-2026-58582.patch
+Patch61:  CVE-2026-61402.patch
+Patch62:  CVE-2026-61403.patch
+Patch63:  CVE-2026-61405.patch
+Patch64:  CVE-2026-61406.patch
+Patch65:  CVE-2026-61475.patch
+Patch66:  CVE-2026-61476.patch
+Patch67:  CVE-2026-63109.patch
+Patch68:  CVE-2026-63110.patch
+Patch69:  CVE-2026-63318.patch
+Patch70:  CVE-2026-63319.patch
+Patch71:  CVE-2026-63320.patch
+Patch72:  CVE-2026-63321.patch
+Patch73:  CVE-2026-63323.patch
+Patch74:  CVE-2026-63324.patch
+Patch75:  CVE-2026-6502.patch
+Patch76:  CVE-2026-65928.patch
+Patch77:  CVE-2026-65929.patch
+Patch78:  CVE-2026-66019.patch
+Patch79:  CVE-2026-66020.patch
+Patch80:  CVE-2026-66021.patch
+Patch81:  CVE-2026-66022.patch
+Patch82:  CVE-2026-66899.patch
+Patch83:  0003-qtest-accept-padded-netfilter-frames.patch
 
 Source10: qemu-guest-agent.service
 Source11: 99-qemu-guest-agent.rules
@@ -3606,6 +3672,12 @@ fi
 # endif !tools_only
 %endif
 %changelog
+* Sat Dec 19 2026 Kanishk Bansal <kanbansal@microsoft.com> - 10.1.0-5
+- Update netfilter qtests to accept Ethernet padding after the CVE-2026-118490 fix.
+
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 10.1.0-4
+- Patch for CVE-2026-101291, CVE-2026-135813, CVE-2026-8343, CVE-2026-6425, CVE-2026-5763, CVE-2026-5761, CVE-2026-5744, CVE-2026-50626, CVE-2026-50625, CVE-2026-50624, CVE-2026-48915, CVE-2026-48004, CVE-2026-48003, CVE-2026-48002, CVE-2026-41440, CVE-2026-41439, CVE-2026-41438, CVE-2026-41437, CVE-2026-41436, CVE-2026-41435, CVE-2026-3886, CVE-2026-12080, CVE-2026-66899, CVE-2026-66022, CVE-2026-66021, CVE-2026-66020, CVE-2026-66019, CVE-2026-65929, CVE-2026-65928, CVE-2026-6502, CVE-2026-63324, CVE-2026-63323, CVE-2026-63321, CVE-2026-63320, CVE-2026-63319, CVE-2026-63318, CVE-2026-63110, CVE-2026-63109, CVE-2026-61476, CVE-2026-61475, CVE-2026-61406, CVE-2026-61405, CVE-2026-61403, CVE-2026-61402, CVE-2026-58582, CVE-2026-58581, CVE-2026-18609, CVE-2026-18410, CVE-2026-18237, CVE-2026-18204, CVE-2026-18054, CVE-2026-17588, CVE-2026-17516, CVE-2026-16457, CVE-2026-16288, CVE-2026-16043, CVE-2026-15705, CVE-2026-15578, CVE-2026-15264, CVE-2026-142127, CVE-2026-142016, CVE-2026-123071, CVE-2026-123070, CVE-2026-123069, CVE-2026-118490
+
 * Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 10.1.0-3
 - Patch for CVE-2026-126657, CVE-2026-125683, CVE-2026-124559
 
