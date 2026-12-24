@@ -3,7 +3,7 @@
 Summary:        Routing daemon
 Name:           frr
 Version:        10.5.5
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        GPL-2.0-or-later
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -20,6 +20,7 @@ Patch5:         0001-Fix-frr-c90-complaint-error.patch
 Patch6:         0006-fix-bison-output-file-directives.patch
 Patch7:         CVE-2026-120033.patch
 Patch8:         CVE-2026-120221.patch
+Patch9:         CVE-2026-119776.patch
 BuildRequires:  autoconf
 BuildRequires:  automake
 BuildRequires:  bison
@@ -199,6 +200,9 @@ rm tests/lib/*grpc*
 %{_sysusersdir}/%{name}.conf
 
 %changelog
+* Thu Dec 24 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 10.5.5-3
+- Patch for CVE-2026-119776
+
 * Thu Nov 19 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 10.5.5-2
 - Patch for CVE-2026-120221, CVE-2026-120033
 
