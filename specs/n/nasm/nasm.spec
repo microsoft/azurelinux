@@ -12,7 +12,7 @@
 Summary: A portable x86 assembler which uses Intel-like syntax
 Name: nasm
 Version: 2.16.03
-Release: 9%{?dist}
+Release: 10%{?dist}
 License: BSD-2-Clause
 URL: http://www.nasm.us
 Source0: https://www.nasm.us/pub/nasm/releasebuilds/%{version}/%{name}-%{version}.tar.xz
@@ -21,6 +21,7 @@ Source1: https://www.nasm.us/pub/nasm/releasebuilds/%{version}/%{name}-%{version
 Patch0: nasm-CVE-2026-6067.patch
 # https://github.com/netwide-assembler/nasm/issues/222
 Patch1: nasm-CVE-2026-6068.patch
+Patch2: CVE-2025-8842.patch
 BuildRequires: perl(Env)
 BuildRequires: autoconf
 BuildRequires: automake
