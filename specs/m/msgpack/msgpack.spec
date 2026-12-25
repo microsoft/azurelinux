@@ -3,7 +3,7 @@
 
 Name:		msgpack
 Version:	3.1.0
-Release: 23%{?dist}
+Release: 24%{?dist}
 Summary:	Binary-based efficient object serialization library
 
 # Automatically converted from old format: Boost - review is highly recommended.
@@ -12,6 +12,7 @@ URL:		http://msgpack.org
 Source0:	https://github.com/msgpack/msgpack-c/releases/download/cpp-%{version}/%{name}-%{version}.tar.gz
 Patch0:	0001-Fixed-724.patch
 Patch1:     msgpack-cmake4.patch
+Patch2: CVE-2026-135169.patch
 
 BuildRequires: make
 BuildRequires: cmake
