@@ -2,7 +2,7 @@
 ## (rpmautospec version 0.8.3)
 ## RPMAUTOSPEC: autorelease
 %define autorelease(e:s:pb:n) %{?-p:0.}%{lua:
-    release_number = 16;
+    release_number = 17;
     base_release_number = tonumber(rpm.expand("%{?-b*}%{!?-b:1}"));
     print(release_number + base_release_number - 1);
 }%{?-e:.%{-e*}}%{?-s:.%{-s*}}%{!?-n:%{?dist}}
@@ -40,6 +40,7 @@ Source0:        %{gosource}
 
 BuildRequires:  golang(github.com/gorilla/websocket)
 
+Patch0: CVE-2026-35469.patch
 %description
 %{common_description}
 
@@ -47,6 +48,8 @@ BuildRequires:  golang(github.com/gorilla/websocket)
 
 %prep
 %goprep
+
+%patch -P0 -p1
 
 %install
 %gopkginstall
