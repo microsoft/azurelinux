@@ -1,0 +1,70 @@
+# Azure Linux maintains these modules, including security backports, as separate
+# components. Do not replace their RPMs with Fedora's newly bundled subpackages.
+[metadata]
+category = "azl-pruning"
+upstream-status = "needs-upstream-hook"
+
+[[overlays]]
+description = "Keep mod_http2 owned by the separate Azure Linux component"
+type = "spec-remove-subpackage"
+package = "mod_http2"
+
+[[overlays]]
+description = "Keep mod_md owned by the separate Azure Linux component"
+type = "spec-remove-subpackage"
+package = "mod_md"
+
+[[overlays]]
+description = "Do not build bundled HTTP/2 modules shipped by mod_http2"
+type = "spec-search-replace"
+section = "%build"
+regex = '^\s*--enable-http2 --enable-proxy-http2 \\$'
+replacement = '        --disable-http2 --disable-proxy-http2 \'
+
+[[overlays]]
+description = "Do not build the bundled ACME module shipped by mod_md"
+type = "spec-search-replace"
+section = "%build"
+regex = '^\s*--enable-md \\$'
+replacement = '        --disable-md \'
+
+[[overlays]]
+description = "Do not install configuration owned by the separate module components"
+type = "spec-search-replace"
+section = "%install"
+regex = '^\s*00-brotli\.conf 10-h2\.conf 10-proxy_h2\.conf 01-md\.conf; do$'
+replacement = '         00-brotli.conf; do'
+
+[[overlays]]
+description = "Leave the ACME state directory to the separate mod_md package"
+type = "spec-search-replace"
+section = "%install"
+regex = '^\s*\$RPM_BUILD_ROOT%\{_localstatedir\}/lib/httpd/md \\$'
+replacement = '         \'
+
+[[overlays]]
+description = "Remove exclusions for bundled module files that are no longer installed"
+type = "spec-search-replace"
+section = "%files"
+package = "core"
+regex = '^%exclude %\{_(sysconfdir|libdir)\}/httpd/(conf\.modules\.d/(01-md|10-h2|10-proxy_h2)\.conf|modules/mod_(http2|proxy_http2|md)\.so)$'
+
+[[overlays]]
+description = "Drop unused bundled HTTP/2 configuration sources"
+type = "spec-remove-tag"
+tag = "Source36"
+
+[[overlays]]
+description = "Drop unused bundled HTTP/2 proxy configuration sources"
+type = "spec-remove-tag"
+tag = "Source37"
+
+[[overlays]]
+description = "Drop unused bundled ACME configuration sources"
+type = "spec-remove-tag"
+tag = "Source38"
+
+[[overlays]]
+description = "Drop the state-directory patch for the bundled ACME module we do not build"
+type = "patch-remove"
+file = "httpd-2.4.71-mod_md-state_dir.patch"
