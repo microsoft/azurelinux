@@ -49,7 +49,7 @@ ExcludeArch: %{ix86}
 
 Name:           ocaml
 Version:        5.3.0
-Release: 7%{?dist}
+Release: 8%{?dist}
 
 Summary:        OCaml compiler and programming environment
 
@@ -80,6 +80,7 @@ Source2:        ocaml_files.py
 # Fedora-specific patches
 Patch:          0001-Don-t-add-rpaths-to-libraries.patch
 Patch:          0002-configure-Allow-user-defined-C-compiler-flags.patch
+Patch2: CVE-2026-28364.patch
 
 BuildRequires:  make
 BuildRequires:  git-core
