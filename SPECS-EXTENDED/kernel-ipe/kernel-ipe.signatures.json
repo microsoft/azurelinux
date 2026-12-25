@@ -1,14 +1,14 @@
 {
   "Signatures": {
     "azurelinux-ca-20230216.pem": "d545401163c75878319f01470455e6bc18a5968e39dd964323225e3fe308849b",
-    "config": "62d44efa46d7d975f0f937c847d41d8c43345e0ffc215bfbd7241945a4bace3e",
-    "config_aarch64": "3e589c6b7d98df7f9f530aa9be4a15d5ad1901fe6ab5a19d96fdaaca419f1c6b",
+    "config": "914f5999a24161424a8b8fabe96efcde83207900b87b3cacaff2b71718256f58",
+    "config_aarch64": "a788b241f76f5af811294f5d0a0ebaf2deee135d50a78e1b1c224af683e3c89a",
     "cpupower": "d7518767bf2b1110d146a49c7d42e76b803f45eb8bd14d931aa6d0d346fae985",
     "cpupower.service": "b057fe9e5d0e8c36f485818286b80e3eba8ff66ff44797940e99b1fd5361bb98",
     "sha512hmac-openssl.sh": "02ab91329c4be09ee66d759e4d23ac875037c3b56e5a598e32fd1206da06a27f",
     "azl-ipe-boot-policy.pol": "f2b7941bd3b721aadc8e937d0472c36fe5e140221f7bb54af6ef905884e0372c",
     "Makefile": "1c2e740407215ed9b9cbbc09f9102bc99c08b370bbe2cbb0490aefdc9eb70455",
     "tarfs.c": "066084e1ca2c1e7ba83e76a6696cf17928e7efb46a2b1670a7a1f597c2d9bc51",
-    "kernel-6.6.165.1.tar.gz": "b145be7bd9e9eae102e8d49e5aee624614299523a3c07a3c349efdd0e456e509"
+    "kernel-6.6.165.2.tar.gz": "7c32a18f9e6362ec0f39d46f9bd28a7205831389bf6564a176d47119d7a9cbb6"
   }
 }
