@@ -15,7 +15,7 @@
 
 Name: rubygem-%{gem_name}
 Version: 6.4.3
-Release: 12%{?dist}
+Release: 13%{?dist}
 Summary: A simple, fast, threaded, and highly concurrent HTTP 1.1 server
 # MIT: lib/puma/sd_notify.rb
 # https://github.com/puma/puma/issues/3311
@@ -50,6 +50,7 @@ Patch6: rubygem-puma-6.4.2-Update-all-certs.patch
 # anymore.
 # https://github.com/puma/puma/pull/3333
 Patch7: rubygem-puma-3.4.2-CI-Ruby-head-changed-odd-backtick-in-error-messages-to.patch
+Patch8: CVE-2026-47736.patch
 
 BuildRequires: openssl-devel
 BuildRequires: ruby(release)
@@ -116,6 +117,8 @@ rm -f ext/puma_http11/http11_parser.c
 ragel ext/puma_http11/http11_parser.rl -G2 -I ext/puma_http11 \
   -o ext/puma_http11/http11_parser.c
 %endif
+
+%patch -P8 -p1
 
 %build
 gem build ../%{gem_name}-%{version}.gemspec
