@@ -1,0 +1,55 @@
+[metadata]
+category = "azl-compatibility"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Use the CVE-2026-56852 text backport when RPM macros build with GO111MODULE=off"
+type = "spec-append-lines"
+section = "%prep"
+lines = [
+    "mkdir -p %{gobuilddir}/src/golang.org/x",
+    "ln -s \"$PWD/third_party/golang.org/x/text\" %{gobuilddir}/src/golang.org/x/text",
+    "",
+]
+
+[[overlays]]
+description = "Retain the CVE-2026-56852 local replacement module metadata in the devel RPM"
+type = "spec-append-lines"
+section = "%install"
+lines = [
+    "install -m 0644 third_party/golang.org/x/text/go.mod %{buildroot}%{gopath}/src/%{goipath}/third_party/golang.org/x/text/go.mod",
+    "echo '%{gopath}/src/%{goipath}/third_party/golang.org/x/text/go.mod' >> %{name}-devel.file-list",
+    "",
+]
+
+[[overlays]]
+description = "Include licenses for the dependencies bundled by CVE-2026-56852 and CVE-2026-116591"
+type = "spec-search-replace"
+regex = '^%global golicenses\s+LICENSE$'
+replacement = "%global golicenses LICENSE bundled-licenses"
+
+[[overlays]]
+description = "Keep distinct license notices for CVE-2026-56852 and CVE-2026-116591 without basename collisions"
+type = "spec-append-lines"
+section = "%prep"
+lines = [
+    "mkdir -p bundled-licenses",
+    "cp third_party/golang.org/x/text/LICENSE bundled-licenses/golang-text-LICENSE",
+    "cp third_party/golang.org/x/text/PATENTS bundled-licenses/golang-text-PATENTS",
+    "cp internal/compress/LICENSE bundled-licenses/compress-LICENSE",
+    "cp internal/compress/snappy/LICENSE bundled-licenses/snappy-LICENSE",
+    "cp internal/compress/zstd/internal/xxhash/LICENSE.txt bundled-licenses/xxhash-LICENSE",
+    "",
+]
+
+[[overlays]]
+description = "Include bundled dependency notices in the binary RPM for CVE-2026-56852 and CVE-2026-116591"
+type = "spec-search-replace"
+regex = '^%license LICENSE$'
+replacement = "%license LICENSE bundled-licenses"
+
+[[overlays]]
+description = "Declare the bundled dependency licenses introduced by CVE-2026-56852 and CVE-2026-116591"
+type = "spec-update-tag"
+tag = "License"
+value = "Apache-2.0 AND BSD-3-Clause AND MIT"
