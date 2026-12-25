@@ -17,7 +17,7 @@ GRPC to JSON proxy generator following the gRPC HTTP spec.}
 %global godocs          docs examples ADOPTERS.md CONTRIBUTING.md README.md
 
 Name:           %{goname}
-Release: 20%{?dist}
+Release: 21%{?dist}
 Summary:        GRPC to JSON proxy generator following the gRPC HTTP spec
 
 # Upstream license specification: BSD-3-Clause
@@ -26,6 +26,7 @@ License:        LicenseRef-Callaway-BSD
 URL:            %{gourl}
 Source0:        %{gosource}
 
+Patch0: CVE-2026-37236.patch
 %description
 %{common_description}
 
@@ -38,6 +39,8 @@ sed -i 's/\r$//' examples/internal/proto/examplepb/unannotated_echo_service.yaml
 find . -name ".gitignore" -exec rm {} \;
 find . -name ".swagger-codegen" -exec rm -rf {} +
 find . -name ".swagger-codegen-ignore" -exec rm {} \;
+
+%patch -P0 -p1
 
 %generate_buildrequires
 %go_generate_buildrequires
