@@ -7,20 +7,19 @@ Name:           perl-XML-LibXML
 # https://bugzilla.redhat.com/show_bug.cgi?id=469480
 # it might not be needed anymore
 # this module is maintained, the other is not
-Version:        2.0209
-Release:        3%{?dist}
+Version:        2.0213
+Release:        1%{?dist}
 Summary:        Perl interface to the libxml2 library
 License:        (GPL+ or Artistic) and MIT
 URL:            https://metacpan.org/release/XML-LibXML
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
-Source0:        https://cpan.metacpan.org/authors/id/S/SH/SHLOMIF/XML-LibXML-%{version}.tar.gz
+Source0:        https://cpan.metacpan.org/authors/id/T/TO/TODDR/XML-LibXML-%{version}.tar.gz
 # Fix parsing ampersand entities in SAX interface, CPAN RT#131498,
 # posted to the upstream.
 Patch0:         XML-LibXML-2.0202-Parse-an-ampersand-entity-in-SAX-interface.patch
 # To reduce dependencies replace Alien::Libxml2 with pkg-config
-Patch1:         XML-LibXML-2.0208-Use-pkgconfig-instead-of-Alien-Libxml2.patch
-Patch2:         CVE-2026-8177.patch
+Patch1:         XML-LibXML-2.0212-Use-pkgconfig-instead-of-Alien-Libxml2.patch
 BuildRequires:  coreutils
 BuildRequires:  findutils
 BuildRequires:  glibc-common
@@ -175,7 +174,7 @@ fi
 
 %files
 %license LICENSE
-%doc Changes HACKING.txt README TODO
+%doc AI_POLICY.md Changes HACKING.txt README.md
 %{perl_vendorarch}/auto/XML
 %{perl_vendorarch}/XML
 %{_mandir}/man3/*.3*
@@ -184,6 +183,12 @@ fi
 %{_libexecdir}/%{name}
 
 %changelog
+* Thu Dec 17 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 2.0213-1
+- Auto-upgrade to 2.0213 - for CVE-2026-8246
+- Remove CVE-2026-8177.patch, fixed upstream in 2.0211
+- Rebase SAX ampersand and pkgconfig patches from Fedora for 2.0213
+- Update %%doc list for files shipped by 2.0213
+
 * Fri May 22 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.0209-3
 - Patch for CVE-2026-8177
 
