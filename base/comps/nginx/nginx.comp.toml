@@ -1,17 +1,4 @@
-# Retain Fedora f43 packaging while the version overlay picks up upstream CVE fixes.
-# https://src.fedoraproject.org/rpms/nginx/c/6ebadb853abcd63dcd144ee6068757317ac0639c
+# Use Fedora f44's native 1.30.9 packaging instead of a temporary version overlay.
+# https://src.fedoraproject.org/rpms/nginx/c/bab49b75ecd448bb33c935f8c7db6e7fbf456896
 [components.nginx]
-spec = { type = "upstream", upstream-commit = "6ebadb853abcd63dcd144ee6068757317ac0639c" }
-
-# Remove these downloads together with the version overlay once Fedora catches up.
-[[components.nginx.source-files]]
-filename = "nginx-1.30.9.tar.gz"
-hash = "ac9d2bdee6da1f98e12eedf25775048dab2ca2253a4979f54f0402eaaf414039"
-hash-type = "SHA256"
-origin = { type = "download", uri = "https://nginx.org/download/nginx-1.30.9.tar.gz" }
-
-[[components.nginx.source-files]]
-filename = "nginx-1.30.9.tar.gz.asc"
-hash = "cba4de5dac1143d4ef8a368e76de595ae19506edc592c90499ff00197329b839"
-hash-type = "SHA256"
-origin = { type = "download", uri = "https://nginx.org/download/nginx-1.30.9.tar.gz.asc" }
+spec = { type = "upstream", upstream-distro = { name = "fedora", version = "44" }, upstream-commit = "bab49b75ecd448bb33c935f8c7db6e7fbf456896" }
