@@ -3,13 +3,25 @@
 
 Name:           perl-Net-Server
 Version:        2.014
-Release: 12%{?dist}
+Release: 13%{?dist}
 Summary:        Extensible, general Perl server engine
 License:        GPL-1.0-or-later OR Artistic-1.0-Perl
 URL:            https://metacpan.org/release/Net-Server
 Source0:        https://cpan.metacpan.org/modules/by-module/Net/Net-Server-%{version}.tar.gz
 # Only initialize existing Net::SSLeay methods (RT#154333)
 Patch0:         https://github.com/rhandom/perl-net-server/pull/Net-Server-2.014-Fix-using-OpenSSL-ENGINE-API-routines.patch
+Patch1: CVE-2026-124294.patch
+Patch2: CVE-2026-124296.patch
+Patch3: CVE-2026-135843.patch
+Patch4: CVE-2026-124306.patch
+Patch5: CVE-2026-124292.patch
+Patch6: CVE-2026-124299.patch
+Patch7: CVE-2026-124301.patch
+Patch8: CVE-2026-124295.patch
+Patch9: CVE-2026-124303.patch
+Patch10: CVE-2026-124298.patch
+Patch11: CVE-2026-124297.patch
+Patch12: CVE-2026-124304.patch
 
 BuildArch:      noarch
 BuildRequires:  coreutils
