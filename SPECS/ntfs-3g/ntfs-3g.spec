@@ -1,12 +1,12 @@
 Summary:        Linux NTFS userspace driver
 Name:           ntfs-3g
 Version:        2022.10.3
-Release:        6%{?dist}
+Release:        7%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 URL:            https://www.tuxera.com/company/open-source/
-Source0:        https://tuxera.com/opensource/%{name}_ntfsprogs-%{version}.tgz
+Source0:        https://sources.buildroot.net/ntfs-3g/%{name}_ntfsprogs-%{version}.tgz
 Patch0:         ntfs-3g_ntfsprogs-2011.10.9-RC-ntfsck-unsupported-return-0.patch
 Patch1:         CVE-2023-52890.patch
 Patch2:         CVE-2026-40706.patch
@@ -18,6 +18,10 @@ Patch7:         CVE-2026-46569.patch
 Patch8:         CVE-2026-46570.patch
 Patch9:         CVE-2026-46571.patch
 Patch10:        CVE-2026-138546.patch
+Patch11:        CVE-2026-156899.patch
+Patch12:        CVE-2026-156904.patch
+Patch13:        CVE-2026-156906.patch
+Patch14:        CVE-2026-156908.patch
 
 BuildRequires:  fuse-devel
 BuildRequires:  gnutls-devel
@@ -180,6 +184,9 @@ rm -rf %{buildroot}%{_defaultdocdir}/%{name}/README
 %exclude %{_mandir}/man8/ntfs-3g*
 
 %changelog
+* Tue Dec 22 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2022.10.3-7
+- Patch for CVE-2026-156908, CVE-2026-156906, CVE-2026-156904, CVE-2026-156899
+
 * Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2022.10.3-6
 - Patch for CVE-2026-138546
 
