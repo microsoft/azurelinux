@@ -1,0 +1,35 @@
+# Fedora f43 ships expat 2.9.0. Remove this overlay once Fedora packages 2.11.0 or newer.
+# https://github.com/libexpat/libexpat/blob/R_2_11_0/expat/Changes
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Upgrade to 2.11.0 for parser and xmlwf security fixes"
+type = "spec-update-tag"
+tag = "Version"
+value = "2.11.0"
+
+[[overlays]]
+description = "Fetch the 2.11.0 release archive from its upstream tag"
+type = "spec-update-tag"
+tag = "Source0"
+value = "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-%{version}.tar.gz"
+
+[[overlays]]
+description = "Keep upstream signature verification for the 2.11.0 archive"
+type = "spec-update-tag"
+tag = "Source1"
+value = "https://github.com/libexpat/libexpat/releases/download/R_2_11_0/expat-%{version}.tar.gz.asc"
+
+[[overlays]]
+description = "Remove the obsolete 2.9.0 archive checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(expat-2\.9\.0\.tar\.gz\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Remove the obsolete 2.9.0 signature checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(expat-2\.9\.0\.tar\.gz\.asc\) = [0-9a-f]+(?:\r?\n|$)'
