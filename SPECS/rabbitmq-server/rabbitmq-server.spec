@@ -2,7 +2,7 @@
 Summary:        rabbitmq-server
 Name:           rabbitmq-server
 Version:        3.13.7
-Release:        13%{?dist}
+Release:        14%{?dist}
 License:        Apache-2.0 and MPL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -87,6 +87,7 @@ Patch74:		CVE-2026-144255.patch
 Patch75:		CVE-2026-144254.patch
 Patch76:		CVE-2026-144236.patch
 Patch77:		CVE-2026-145663.patch
+Patch78:		CVE-2026-136252.patch
 
 BuildRequires:  elixir
 BuildRequires:  erlang
@@ -143,6 +144,9 @@ done
 %{_libdir}/rabbitmq/lib/rabbitmq_server-%{version}/*
 
 %changelog
+* Mon Dec 21 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.13.7-14
+- Patch for CVE-2026-136252
+
 * Fri Dec 04 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.13.7-13
 - Patch for CVE-2026-144255, CVE-2026-144253, CVE-2026-144252, CVE-2026-144251, CVE-2026-144250, CVE-2026-144249,
   CVE-2026-144248, CVE-2026-144247, CVE-2026-144240, CVE-2026-144239, CVE-2026-144237, CVE-2026-144235,
