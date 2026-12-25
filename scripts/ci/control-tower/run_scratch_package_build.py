@@ -1,48 +1,43 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
-"""Submit a scratch package build to Control Tower and wait as requested."""
+"""Submit PR package validation to Control Tower and wait for its verdict."""
 
 from __future__ import annotations
 
 import argparse
+import re
 from pathlib import Path
 
+import client as ct
 import package_build
-
-SCRATCH_PACKAGE_PATH = "/api/Scenario/packages"
 
 
 def build_request(
     environment: str,
     components: list[str],
     *,
-    branch: str | None = None,
-    commit_sha: str | None = None,
+    commit_sha: str,
 ) -> package_build.ScenarioRequest:
-    """Build the scratch package scenario request."""
-    if branch is not None and commit_sha is not None:
-        msg = "branch and commit_sha are mutually exclusive"
-        raise ValueError(msg)
+    """Build the PR-validation package scenario request."""
+    if not re.fullmatch(r"[0-9a-fA-F]{40}", commit_sha):
+        raise ValueError("commit_sha must be exactly 40 hexadecimal characters")
 
     payload: package_build.ScenarioPayload = {
         "environment": environment,
         "packages": components,
+        "commitSha": commit_sha,
     }
-    if branch is not None:
-        payload["branch"] = branch
-    if commit_sha is not None:
-        payload["commitSha"] = commit_sha
 
     return package_build.ScenarioRequest(
-        context="scratch-package-build",
-        path=SCRATCH_PACKAGE_PATH,
+        context="pr-validation",
+        path=ct.PR_VALIDATION_PATH,
         payload=payload,
     )
 
 
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Submit a scratch package-build job to the Control Tower service.",
+        description="Submit a PR-validation package-build job to the Control Tower service.",
     )
     parser.add_argument(
         "--api-audience",
@@ -65,16 +60,10 @@ def _parse_args() -> argparse.Namespace:
         required=True,
         help="Distro-config RPM build-environment name (e.g. '4.0').",
     )
-    source = parser.add_mutually_exclusive_group()
-    source.add_argument(
-        "--branch",
-        default=None,
-        help="Source branch override. The environment branch is used when omitted.",
-    )
-    source.add_argument(
+    parser.add_argument(
         "--commit-sha",
-        default=None,
-        help="Source commit override. The environment branch is used when omitted.",
+        required=True,
+        help="Pinned source commit to build and test.",
     )
     parser.add_argument(
         "--poll-timeout-seconds",
@@ -82,21 +71,15 @@ def _parse_args() -> argparse.Namespace:
         default=600,
         help="Maximum time to wait for the job to reach a terminal status (default: 600).",
     )
-    parser.add_argument(
-        "--wait-for-completion",
-        action="store_true",
-        default=False,
-        help="Require the build to reach a successful terminal state before returning.",
-    )
     return parser.parse_args()
 
 
 def main() -> None:
-    """Submit a scratch package build for the changed components."""
+    """Submit a PR-validation package build for the changed components."""
     args = _parse_args()
     components = package_build.load_build_components(args.changed_components_file)
     if not components:
-        print("No components need a rebuild -- skipping scratch package-build submission.")
+        print("No components need a rebuild -- skipping PR-validation submission.")
         return
 
     package_build.submit_and_monitor(
@@ -105,11 +88,10 @@ def main() -> None:
         request=build_request(
             args.environment,
             components,
-            branch=args.branch,
             commit_sha=args.commit_sha,
         ),
         poll_timeout_seconds=args.poll_timeout_seconds,
-        wait_for_completion=args.wait_for_completion,
+        wait_for_completion=True,
     )
 
 

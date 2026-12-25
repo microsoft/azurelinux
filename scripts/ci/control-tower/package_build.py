@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -23,6 +24,44 @@ class ScenarioRequest:
     context: str
     path: str
     payload: ScenarioPayload
+
+
+def _accept_submission(
+    response: ct.JsonObject,
+    request: ScenarioRequest,
+    *,
+    base_url: str,
+) -> str:
+    """Validate a submission response and return its pollable job ID."""
+    if request.path != ct.PR_VALIDATION_PATH:
+        print(f"{request.context} response:")
+        print(json.dumps(response, indent=2, default=str))
+        job_id = response.get("jobId")
+        if isinstance(job_id, str) and job_id:
+            return job_id
+        raise RuntimeError(
+            f"Control Tower '{request.context}' response did not include a 'jobId'. Cannot confirm job acceptance."
+        )
+
+    workflow = response.get("workflow")
+    raw_job_id = workflow.get("jobId") if isinstance(workflow, dict) else None
+    if not isinstance(raw_job_id, str) or not re.fullmatch(
+        r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", raw_job_id, re.IGNORECASE
+    ):
+        raise RuntimeError(
+            "Control Tower 'pr-validation' returned malformed workflow.jobId; expected a canonical UUID."
+        )
+
+    expected_path = f"/workflow/{raw_job_id}"
+    workflow_link = response.get("workflowLink")
+    if workflow_link != expected_path:
+        print(
+            "##[warning]Control Tower 'pr-validation' returned an unexpected "
+            f"'workflowLink'; using the canonical route {expected_path!r}.",
+            flush=True,
+        )
+    print(f"Control Tower workflow: {base_url}{expected_path}", flush=True)
+    return raw_job_id
 
 
 def load_build_components(path: Path) -> list[str]:
@@ -79,6 +118,37 @@ def load_build_components(path: Path) -> list[str]:
     return sorted(set(components))
 
 
+def _monitor_pr_validation(
+    request_context: ct.RequestContext,
+    job_id: str,
+    poll_timeout_seconds: int,
+) -> None:
+    """Wait for and enforce the bounded PR-validation verdict."""
+    final, timed_out = ct.poll_pr_validation_until_terminal(
+        request_context,
+        job_id,
+        poll_timeout_seconds,
+    )
+    if timed_out:
+        print(
+            f"##[error]PR validation job {job_id} did not reach a verdict within "
+            f"{poll_timeout_seconds}s -- failing the check."
+        )
+        raise SystemExit(1)
+
+    state = final.get("state")
+    if state == "passed":
+        print(f"Control Tower PR validation job {job_id} passed.")
+        return
+    if state == "failed":
+        print(f"##[error]Control Tower PR validation job {job_id} failed its build or test checks.")
+    else:
+        print(
+            f"##[error]Control Tower PR validation job {job_id} failed because of an infrastructure or workflow error."
+        )
+    raise SystemExit(1)
+
+
 def submit_and_monitor(
     *,
     api_audience: str,
@@ -106,23 +176,11 @@ def submit_and_monitor(
             request.payload,
             context=request.context,
         )
-    except RuntimeError as exc:
-        print(f"##[error]{exc}")
-        raise SystemExit(1) from exc
-
-    print(f"{request.context} response:")
-    print(json.dumps(build_response, indent=2, default=str))
-
-    job_id = build_response.get("jobId")
-    if not isinstance(job_id, str) or not job_id:
-        print(
-            f"##[error]Control Tower '{request.context}' response did not include a 'jobId'. "
-            "Cannot confirm job acceptance."
-        )
-        raise SystemExit(1)
-
-    print(f"Polling job {job_id} for up to {poll_timeout_seconds}s for a terminal status...")
-    try:
+        job_id = _accept_submission(build_response, request, base_url=base_url)
+        print(f"Polling job {job_id} for up to {poll_timeout_seconds}s for a terminal status...")
+        if request.path == ct.PR_VALIDATION_PATH:
+            _monitor_pr_validation(request_context, job_id, poll_timeout_seconds)
+            return
         final, timed_out = ct.poll_until_terminal(
             request_context,
             job_id,

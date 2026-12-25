@@ -215,9 +215,92 @@ def test_refreshed_token_is_shared_by_submission_and_polling(
 
     assert submission == {"jobId": "job-id"}
     assert status == {"status": "Completed"}
-    assert session.request.call_args_list[2].kwargs["headers"]["Authorization"] == (
-        f"Bearer {_REFRESHED_AUTH_VALUE}"
+    assert session.request.call_args_list[2].kwargs["headers"]["Authorization"] == (f"Bearer {_REFRESHED_AUTH_VALUE}")
+
+
+def test_pr_validation_status_uses_verdict_route_and_shared_authorization() -> None:
+    """Poll the scenario verdict route with the same bearer-token state."""
+    response = Mock(ok=True, status_code=HTTPStatus.OK)
+    response.json.return_value = {
+        "jobId": "job-id",
+        "workflowLink": "/workflow/job-id",
+        "state": "running",
+    }
+    session = Mock()
+    request = Mock(return_value=response)
+    session.request = request
+    request_context = client.RequestContext(
+        session=session,
+        base_url="https://control-tower.example",
+        credential=Mock(),
+        audience="api://control-tower",
+        token_holder=client.TokenHolder(token=_INITIAL_AUTH_VALUE),
     )
+
+    status = client.get_pr_validation_status(request_context, "job-id")
+
+    assert status["state"] == "running"
+    request_call = request.call_args
+    assert request_call.args == (
+        "GET",
+        "https://control-tower.example/api/Scenario/pr-validation/job-id",
+    )
+    assert request_call.kwargs["headers"]["Authorization"] == f"Bearer {_INITIAL_AUTH_VALUE}"
+
+
+def test_pr_validation_status_reports_not_found_without_parsing_body(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Fail a missing verdict endpoint without consuming an error body."""
+    response = Mock(ok=False, status_code=HTTPStatus.NOT_FOUND)
+    parse_json = Mock(side_effect=AssertionError("404 body must not be parsed"))
+    monkeypatch.setattr(
+        client,
+        "_request_with_refresh",
+        Mock(return_value=response),
+    )
+    monkeypatch.setattr(client, "_parse_json_object", parse_json)
+
+    with pytest.raises(RuntimeError, match=r"not found \(HTTP 404\)"):
+        client.get_pr_validation_status(Mock(), "job-id")
+
+    parse_json.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("path", "mentions_tmt"),
+    [
+        (client.PR_VALIDATION_PATH, True),
+        ("/api/Scenario/official/packages", False),
+    ],
+)
+def test_conflict_diagnosis_is_specific_to_pr_validation(
+    monkeypatch: pytest.MonkeyPatch,
+    path: str,
+    *,
+    mentions_tmt: bool,
+) -> None:
+    """Treat only the PR-validation 409 as the known TMT-disabled setup error."""
+    response = Mock(
+        ok=False,
+        status_code=HTTPStatus.CONFLICT,
+        reason="Conflict",
+        request=Mock(method="POST"),
+        url=f"https://control-tower.example{path}",
+        text="conflict",
+    )
+    response.json.return_value = {"message": "conflict"}
+    monkeypatch.setattr(client, "_request_with_refresh", Mock(return_value=response))
+
+    with pytest.raises(RuntimeError) as exc_info:
+        client.post_scenario(
+            Mock(),
+            path,
+            {"packages": ["bash"]},
+            context="test",
+        )
+
+    assert ("TMT is disabled" in str(exc_info.value)) is mentions_tmt
 
 
 @pytest.mark.parametrize(
@@ -231,38 +314,48 @@ def test_refreshed_token_is_shared_by_submission_and_polling(
         ({"buildTasks": [{"kojiInfo": {"kojiTaskNumber": "12345"}}]}, (set(), False)),
         ({"buildTasks": [{"kojiInfo": {"kojiTaskNumber": 12345}}]}, ({12345}, True)),
         (
-            {"buildTasks": [
-                {"kojiInfo": {"kojiTaskNumber": 12345}},
-                {"kojiInfo": {"kojiTaskNumber": 67890}},
-            ]},
+            {
+                "buildTasks": [
+                    {"kojiInfo": {"kojiTaskNumber": 12345}},
+                    {"kojiInfo": {"kojiTaskNumber": 67890}},
+                ]
+            },
             ({12345, 67890}, True),
         ),
         (
-            {"buildTasks": [
-                {"kojiInfo": {"kojiTaskNumber": 12345}},
-                {"kojiInfo": {"kojiTaskNumber": 12345}},
-            ]},
+            {
+                "buildTasks": [
+                    {"kojiInfo": {"kojiTaskNumber": 12345}},
+                    {"kojiInfo": {"kojiTaskNumber": 12345}},
+                ]
+            },
             ({12345}, True),
         ),
         (
-            {"buildTasks": [
-                {"kojiInfo": {"kojiTaskNumber": 12345}},
-                {"kojiInfo": None},
-            ]},
+            {
+                "buildTasks": [
+                    {"kojiInfo": {"kojiTaskNumber": 12345}},
+                    {"kojiInfo": None},
+                ]
+            },
             ({12345}, False),
         ),
         (
-            {"buildTasks": [
-                {"kojiInfo": None},
-                {"kojiInfo": {"kojiTaskNumber": 12345}},
-            ]},
+            {
+                "buildTasks": [
+                    {"kojiInfo": None},
+                    {"kojiInfo": {"kojiTaskNumber": 12345}},
+                ]
+            },
             ({12345}, False),
         ),
         (
-            {"buildTasks": [
-                {"kojiInfo": {"kojiTaskNumber": 12345}},
-                None,
-            ]},
+            {
+                "buildTasks": [
+                    {"kojiInfo": {"kojiTaskNumber": 12345}},
+                    None,
+                ]
+            },
             ({12345}, False),
         ),
     ],
@@ -354,12 +447,14 @@ def test_poll_logs_koji_tasks_incrementally_until_all_assigned(
         "get_job_status",
         Mock(side_effect=[{"status": "Running"}] * 4 + [{"status": "Completed"}]),
     )
-    get_koji_task_numbers = Mock(side_effect=[
-        (set(), False),
-        ({12345}, False),
-        ({12345}, False),
-        ({67890, 12345}, True),
-    ])
+    get_koji_task_numbers = Mock(
+        side_effect=[
+            (set(), False),
+            ({12345}, False),
+            ({12345}, False),
+            ({67890, 12345}, True),
+        ]
+    )
     monkeypatch.setattr(client, "get_koji_task_numbers", get_koji_task_numbers)
     monkeypatch.setattr(client.time, "sleep", Mock())
     request_context = Mock()
@@ -368,9 +463,7 @@ def test_poll_logs_koji_tasks_incrementally_until_all_assigned(
 
     assert final == {"status": "Completed"}
     assert not timed_out
-    task_lines = [
-        line for line in capsys.readouterr().out.splitlines() if "Koji task IDs:" in line
-    ]
+    task_lines = [line for line in capsys.readouterr().out.splitlines() if "Koji task IDs:" in line]
     assert task_lines == [
         "Job job-id Koji task IDs: {12345}",
         "Job job-id Koji task IDs: {67890}",
@@ -396,6 +489,120 @@ def test_poll_checks_koji_on_first_terminal_status(
     assert not timed_out
     assert ("Koji task IDs:" in capsys.readouterr().out) is bool(result[0])
     get_koji_task_numbers.assert_called_once_with(request_context, "job-id")
+
+
+@pytest.mark.parametrize("terminal_state", ["passed", "failed", "error"])
+def test_pr_validation_poll_tracks_transitions_to_verdict(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    terminal_state: str,
+) -> None:
+    """Continue only while running, then return the terminal verdict."""
+    job_id = "job-id"
+    statuses = [
+        {
+            "jobId": job_id,
+            "workflowLink": f"/workflow/{job_id}",
+            "state": "running",
+        },
+        {
+            "jobId": job_id,
+            "workflowLink": f"/workflow/{job_id}",
+            "state": terminal_state,
+            "reason": None if terminal_state == "passed" else "first failure",
+        },
+    ]
+    get_status = Mock(side_effect=statuses)
+    monkeypatch.setattr(client, "get_pr_validation_status", get_status)
+    monkeypatch.setattr(client.time, "sleep", Mock())
+
+    final, timed_out = client.poll_pr_validation_until_terminal(
+        Mock(),
+        job_id,
+        10,
+    )
+
+    assert final == statuses[-1]
+    assert not timed_out
+    assert get_status.call_count == len(statuses)
+    output = capsys.readouterr().out
+    assert "state: running (elapsed" in output
+    assert f"state: {terminal_state}" in output
+
+
+@pytest.mark.parametrize(
+    "status",
+    [
+        {
+            "jobId": "other-id",
+            "workflowLink": "/workflow/job-id",
+            "state": "passed",
+        },
+        {
+            "jobId": "job-id",
+            "workflowLink": "/workflow/other-id",
+            "state": "passed",
+        },
+        {
+            "jobId": "job-id",
+            "workflowLink": "/workflow/job-id",
+            "state": "queued",
+        },
+        {
+            "jobId": "job-id",
+            "workflowLink": "/workflow/job-id",
+            "state": "passed",
+            "reason": "unexpected",
+        },
+        {
+            "jobId": "job-id",
+            "workflowLink": "/workflow/job-id",
+            "state": 1,
+        },
+    ],
+)
+def test_pr_validation_poll_rejects_mismatched_or_malformed_status(
+    monkeypatch: pytest.MonkeyPatch,
+    status: client.JsonObject,
+) -> None:
+    """Do not turn a mismatched, unknown, or malformed response into a pass."""
+    monkeypatch.setattr(
+        client,
+        "get_pr_validation_status",
+        Mock(return_value=status),
+    )
+
+    with pytest.raises(RuntimeError, match="Control Tower PR validation status"):
+        client.poll_pr_validation_until_terminal(Mock(), "job-id", 10)
+
+
+def test_pr_validation_poll_reports_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Bound a never-ending running verdict with a timeout result."""
+    status = {
+        "jobId": "job-id",
+        "workflowLink": "/workflow/job-id",
+        "state": "running",
+    }
+    monkeypatch.setattr(
+        client,
+        "get_pr_validation_status",
+        Mock(return_value=status),
+    )
+    monotonic = Mock(side_effect=[0, 0, 11])
+    monkeypatch.setattr(client.time, "monotonic", monotonic)
+
+    final, timed_out = client.poll_pr_validation_until_terminal(
+        Mock(),
+        "job-id",
+        10,
+    )
+
+    assert final == status
+    assert timed_out
+    assert "Local poll timeout" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize(

@@ -26,6 +26,11 @@ def lifecycle_mocks(monkeypatch: pytest.MonkeyPatch) -> tuple[Mock, Mock, Mock, 
     monkeypatch.setattr(package_build.ct, "get_token", Mock(return_value="token"))
     monkeypatch.setattr(package_build.ct, "make_session", Mock(return_value=object()))
     monkeypatch.setattr(package_build.ct, "poll_until_terminal", poll_until_terminal)
+    monkeypatch.setattr(
+        package_build.ct,
+        "poll_pr_validation_until_terminal",
+        poll_until_terminal,
+    )
     monkeypatch.setattr(package_build.ct, "post_scenario", post_scenario)
     monkeypatch.setattr(package_build.ct, "print_final_status", print_final_status)
     monkeypatch.setattr(package_build.ct, "report_failure", report_failure)
@@ -197,7 +202,7 @@ class TestOfficialPackageBuildRequest:
     """Verify the official package scenario contract."""
 
     def test_request_uses_official_endpoint_and_minimal_payload(self) -> None:
-        """Keep source and scratch controls out of official requests."""
+        """Keep PR-validation controls out of official requests."""
         request = run_official_package_build.build_request("4.0", ["bash", "curl"])
         expected = package_build.ScenarioRequest(
             context="official-package-build",
@@ -220,55 +225,185 @@ class TestOfficialPackageBuildRequest:
             pytest.fail(f"Unexpected official PR rejection exit code: {exc_info.value.code!r}")
 
 
-class TestScratchPackageBuildRequest:
-    """Verify the scratch package scenario contract."""
+class TestPrValidationPackageBuildRequest:
+    """Verify the PR-validation package scenario contract."""
 
-    def test_request_uses_plural_endpoint_and_source_override(self) -> None:
-        """Send the PR commit without legacy target or scratch controls."""
+    @pytest.mark.parametrize("workflow_link", [None, "/workflow/other"])
+    def test_nested_job_id_and_canonical_workflow_link_are_used(
+        self,
+        lifecycle_mocks: tuple[Mock, Mock, Mock, Mock],
+        capsys: pytest.CaptureFixture[str],
+        workflow_link: str | None,
+    ) -> None:
+        """Accept the nested UUID and use a canonical CT route for display."""
+        job = "e78e829b-80bd-4359-911f-084d434fa976"
+        post, poll, _, _ = lifecycle_mocks
+        post.return_value = {
+            "workflow": {"jobId": job},
+            "workflowLink": workflow_link or f"/workflow/{job}",
+        }
+        poll.return_value = (
+            {
+                "jobId": job,
+                "workflowLink": f"/workflow/{job}",
+                "state": "passed",
+            },
+            False,
+        )
+        package_build.submit_and_monitor(
+            api_audience="api://control-tower",
+            api_base_url="https://ct.example/",
+            request=run_scratch_package_build.build_request("4.0", ["bash"], commit_sha="a" * 40),
+            poll_timeout_seconds=10,
+            wait_for_completion=True,
+        )
+
+        poll.assert_called_once_with(post.call_args.args[0], job, 10)
+        output = capsys.readouterr().out
+        assert f"Control Tower workflow: https://ct.example/workflow/{job}" in output
+        assert f"PR validation job {job} passed" in output
+        assert '"workflow":' not in output
+        assert ("##[warning]" in output) is (workflow_link is not None)
+
+    @pytest.mark.parametrize("job_id", ["not-a-uuid", "e78e829b80bd4359911f084d434fa976", ""])
+    def test_malformed_nested_job_id_fails_before_polling(
+        self,
+        lifecycle_mocks: tuple[Mock, Mock, Mock, Mock],
+        capsys: pytest.CaptureFixture[str],
+        job_id: str,
+    ) -> None:
+        """Reject missing and malformed PR-validation workflow job IDs clearly."""
+        post_scenario, poll_until_terminal, _, _ = lifecycle_mocks
+        post_scenario.return_value = {
+            "workflow": {"jobId": job_id},
+            "workflowLink": f"/workflow/{job_id}",
+        }
+
+        with pytest.raises(SystemExit) as exc_info:
+            package_build.submit_and_monitor(
+                api_audience="api://control-tower",
+                api_base_url="https://ct.example/",
+                request=run_scratch_package_build.build_request(
+                    "4.0",
+                    ["bash"],
+                    commit_sha="a" * 40,
+                ),
+                poll_timeout_seconds=10,
+                wait_for_completion=True,
+            )
+
+        assert exc_info.value.code == 1
+        assert "malformed workflow.jobId; expected a canonical UUID" in capsys.readouterr().out
+        poll_until_terminal.assert_not_called()
+
+    @pytest.mark.parametrize("environment", ["4.0", "other-environment"])
+    def test_request_pins_pr_head_and_changed_packages(self, environment: str) -> None:
+        """Send only the configured environment, PR commit and changed packages."""
         request = run_scratch_package_build.build_request(
-            "4.0",
+            environment,
             ["bash", "curl"],
             commit_sha="0123456789abcdef0123456789abcdef01234567",
         )
         expected = package_build.ScenarioRequest(
-            context="scratch-package-build",
-            path="/api/Scenario/packages",
+            context="pr-validation",
+            path="/api/Scenario/pr-validation",
             payload={
-                "environment": "4.0",
+                "environment": environment,
                 "packages": ["bash", "curl"],
                 "commitSha": "0123456789abcdef0123456789abcdef01234567",
             },
         )
 
-        if request != expected:
-            pytest.fail(f"Unexpected scratch package-build request: {request!r}")
+        assert request == expected
 
-    def test_request_supports_branch_override(self) -> None:
-        """Send an optional branch override without a commit override."""
-        request = run_scratch_package_build.build_request(
-            "4.0",
-            ["bash"],
-            branch="users/test/topic",
-        )
-        expected = package_build.ScenarioRequest(
-            context="scratch-package-build",
-            path="/api/Scenario/packages",
-            payload={
-                "environment": "4.0",
-                "packages": ["bash"],
-                "branch": "users/test/topic",
+    @pytest.mark.parametrize("commit_sha", ["a" * 39, "a" * 41, "g" * 40, "a" * 40 + "\n"])
+    def test_request_rejects_non_40_hex_commit_sha(self, commit_sha: str) -> None:
+        """Reject source revisions that do not match the authoritative API contract."""
+        with pytest.raises(ValueError, match="40 hexadecimal"):
+            run_scratch_package_build.build_request("4.0", ["bash"], commit_sha=commit_sha)
+
+    @pytest.mark.parametrize(
+        ("state", "message"),
+        [
+            ("failed", "failed its build or test checks"),
+            ("error", "infrastructure or workflow error"),
+        ],
+    )
+    def test_terminal_pr_validation_failures_exit(
+        self,
+        lifecycle_mocks: tuple[Mock, Mock, Mock, Mock],
+        capsys: pytest.CaptureFixture[str],
+        state: str,
+        message: str,
+    ) -> None:
+        """Map failed and error verdicts to different blocking failures."""
+        job_id = "e78e829b-80bd-4359-911f-084d434fa976"
+        post_scenario, poll_until_terminal, print_final_status, report_failure = lifecycle_mocks
+        post_scenario.return_value = {
+            "workflow": {"jobId": job_id},
+            "workflowLink": f"/workflow/{job_id}",
+        }
+        poll_until_terminal.return_value = (
+            {
+                "jobId": job_id,
+                "workflowLink": f"/workflow/{job_id}",
+                "state": state,
+                "reason": "untrusted service detail",
             },
+            False,
         )
 
-        if request != expected:
-            pytest.fail(f"Unexpected scratch branch request: {request!r}")
-
-    def test_branch_and_commit_overrides_are_rejected(self) -> None:
-        """Reject ambiguous scratch source selection."""
-        with pytest.raises(ValueError, match="mutually exclusive"):
-            run_scratch_package_build.build_request(
-                "4.0",
-                ["bash"],
-                branch="users/test/topic",
-                commit_sha="0123456789abcdef0123456789abcdef01234567",
+        with pytest.raises(SystemExit, match="1"):
+            package_build.submit_and_monitor(
+                api_audience="api://control-tower",
+                api_base_url="https://ct.example/",
+                request=run_scratch_package_build.build_request(
+                    "4.0",
+                    ["bash"],
+                    commit_sha="a" * 40,
+                ),
+                poll_timeout_seconds=10,
+                wait_for_completion=True,
             )
+
+        output = capsys.readouterr().out
+        assert message in output
+        assert "untrusted service detail" not in output
+        print_final_status.assert_not_called()
+        report_failure.assert_not_called()
+
+    def test_pr_validation_timeout_always_exits(
+        self,
+        lifecycle_mocks: tuple[Mock, Mock, Mock, Mock],
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """A PR verdict gate cannot accept a timeout as an asynchronous pass."""
+        job_id = "e78e829b-80bd-4359-911f-084d434fa976"
+        post_scenario, poll_until_terminal, _, _ = lifecycle_mocks
+        post_scenario.return_value = {
+            "workflow": {"jobId": job_id},
+            "workflowLink": f"/workflow/{job_id}",
+        }
+        poll_until_terminal.return_value = (
+            {
+                "jobId": job_id,
+                "workflowLink": f"/workflow/{job_id}",
+                "state": "running",
+            },
+            True,
+        )
+
+        with pytest.raises(SystemExit, match="1"):
+            package_build.submit_and_monitor(
+                api_audience="api://control-tower",
+                api_base_url="https://ct.example/",
+                request=run_scratch_package_build.build_request(
+                    "4.0",
+                    ["bash"],
+                    commit_sha="a" * 40,
+                ),
+                poll_timeout_seconds=10,
+                wait_for_completion=False,
+            )
+
+        assert "did not reach a verdict" in capsys.readouterr().out

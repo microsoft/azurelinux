@@ -52,6 +52,7 @@ TERMINAL_FAILURE_STATUSES = frozenset({"Failed", "Cancelled", "CancelledByAdmin"
 # stays terminal on purpose: a missing/blank status is a real problem, not an
 # unrecognized-but-valid new state.
 TERMINAL_STATUSES = TERMINAL_FAILURE_STATUSES | {SUCCESS_STATUS}
+PR_VALIDATION_PATH = "/api/Scenario/pr-validation"
 _MAX_ERROR_BODY_CHARS = 4000
 _PIPELINE_CREDENTIAL_ENV = {
     "client_id": "AZURESUBSCRIPTION_CLIENT_ID",
@@ -81,24 +82,14 @@ class RequestContext:
 
 def make_credential() -> TokenCredential:
     """Create a renewable pipeline credential or a local Azure CLI credential."""
-    values = {
-        argument: os.environ.get(variable)
-        for argument, variable in _PIPELINE_CREDENTIAL_ENV.items()
-    }
+    values = {argument: os.environ.get(variable) for argument, variable in _PIPELINE_CREDENTIAL_ENV.items()}
     configured = [argument for argument, value in values.items() if value]
     if not configured:
         return AzureCliCredential()
 
-    missing = [
-        variable
-        for argument, variable in _PIPELINE_CREDENTIAL_ENV.items()
-        if not values[argument]
-    ]
+    missing = [variable for argument, variable in _PIPELINE_CREDENTIAL_ENV.items() if not values[argument]]
     if missing:
-        raise RuntimeError(
-            "Missing Azure Pipelines credential variables: "
-            + ", ".join(sorted(missing))
-        )
+        raise RuntimeError("Missing Azure Pipelines credential variables: " + ", ".join(sorted(missing)))
 
     return AzurePipelinesCredential(
         tenant_id=cast("str", values["tenant_id"]),
@@ -293,6 +284,10 @@ def post_scenario(
         url,
         json_payload=payload,
     )
+    if path == PR_VALIDATION_PATH and response.status_code == HTTPStatus.CONFLICT:
+        raise RuntimeError(
+            "Control Tower PR validation setup failed because TMT is disabled.\n" + format_error(response)
+        )
     if not response.ok:
         raise RuntimeError(f"Control Tower '{context}' request failed.\n" + format_error(response))
     return _parse_json_object(response, f"Control Tower '{context}'")
@@ -308,6 +303,43 @@ def get_job_status(
     if not response.ok:
         raise RuntimeError("Control Tower job status request failed.\n" + format_error(response))
     return _parse_json_object(response, "Control Tower job status")
+
+
+def get_pr_validation_status(
+    request_context: RequestContext,
+    job_id: str,
+) -> JsonObject:
+    """GET one PR-validation workflow status using the shared authorization."""
+    url = f"{request_context.base_url}{PR_VALIDATION_PATH}/{job_id}"
+    response = _request_with_refresh(request_context, "GET", url)
+    if response.status_code == HTTPStatus.NOT_FOUND:
+        raise RuntimeError(f"Control Tower PR validation job {job_id} was not found (HTTP 404).")
+    if not response.ok:
+        raise RuntimeError("Control Tower PR validation status request failed.\n" + format_error(response))
+    return _parse_json_object(response, "Control Tower PR validation status")
+
+
+def _validate_pr_validation_status(
+    status: JsonObject,
+    expected_job_id: str,
+) -> str:
+    """Validate the PR-validation response contract and return its state."""
+    returned_job_id = status.get("jobId")
+    if returned_job_id != expected_job_id:
+        raise RuntimeError("Control Tower PR validation status returned a mismatched jobId.")
+
+    expected_link = f"/workflow/{expected_job_id}"
+    if status.get("workflowLink") != expected_link:
+        raise RuntimeError("Control Tower PR validation status returned a malformed workflowLink.")
+
+    state = status.get("state")
+    if not isinstance(state, str) or state not in {"running", "passed", "failed", "error"}:
+        raise RuntimeError("Control Tower PR validation status returned an unknown or malformed state.")
+
+    reason = status.get("reason")
+    if (state == "passed" and reason is not None) or (reason is not None and not isinstance(reason, str)):
+        raise RuntimeError("Control Tower PR validation status returned a malformed reason field.")
+    return state
 
 
 def get_koji_task_numbers(
@@ -462,6 +494,34 @@ def poll_until_terminal(
 
         interval_seconds = _poll_interval_seconds(elapsed)
         time.sleep(min(interval_seconds, max(1, int(remaining))))
+
+
+def poll_pr_validation_until_terminal(
+    request_context: RequestContext,
+    job_id: str,
+    poll_timeout_seconds: int,
+) -> tuple[JsonObject, bool]:
+    """Poll a PR-validation workflow until its bounded verdict."""
+    start = time.monotonic()
+    deadline = start + poll_timeout_seconds
+    while True:
+        status = get_pr_validation_status(request_context, job_id)
+        state = _validate_pr_validation_status(status, job_id)
+        elapsed = int(time.monotonic() - start)
+
+        print(f"PR validation {job_id} state: {state} (elapsed {elapsed}s)", flush=True)
+        if state != "running":
+            return status, False
+
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            print(
+                f"##[warning]Local poll timeout of {poll_timeout_seconds}s reached "
+                f"while PR validation {job_id} was still running.",
+            )
+            return status, True
+
+        time.sleep(min(_poll_interval_seconds(elapsed), remaining))
 
 
 def print_final_status(final: JsonObject) -> None:
