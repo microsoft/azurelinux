@@ -6,7 +6,7 @@
 
 Name: rubygem-%{gem_name}
 Version: 2.3.2
-Release: 15%{?dist}
+Release: 16%{?dist}
 Summary: A ruby module for reading and writing zip files
 License: Ruby OR BSD-2-Clause
 URL: http://github.com/rubyzip/rubyzip
@@ -21,6 +21,7 @@ Patch1: rubygem-rubyzip-2.3.2-fix-test_extract_incorrect_size-in-s390x-arch.patc
 # Make test compatibility with zlib-ng.
 # https://github.com/rubyzip/rubyzip/pull/447/commits/99d8f59eaf8baebf971fb603b437d24a26d93c3a
 Patch2: rubygem-rubyzip-3.0.0-Change-encryption-test-less-implementation-specific.patch
+Patch3: CVE-2026-85396.patch
 BuildRequires: ruby(release)
 BuildRequires: rubygems-devel
 BuildRequires: ruby
@@ -47,6 +48,7 @@ pushd %{_builddir}
 %patch 2 -p1
 popd
 
+%patch -P3 -p1
 %build
 gem build ../%{gem_name}-%{version}.gemspec
 %gem_install
