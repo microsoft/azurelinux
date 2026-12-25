@@ -3,7 +3,7 @@
 
 Name:           python-cbor2
 Version:        5.6.5
-Release: 12%{?dist}
+Release: 13%{?dist}
 Summary:        Python CBOR (de)serializer with extensive tag support
 License:        MIT
 URL:            https://github.com/agronholm/cbor2
@@ -11,6 +11,7 @@ Source:         %{pypi_source cbor2}
 # CVE-2025-64076
 # https://github.com/agronholm/cbor2/pull/265
 Patch:          0001-Fix-bug-in-decode_definite_long_string-that-causes-incorrect-chunk-length-calculation-265.patch
+Patch1: CVE-2026-26209.patch
 
 BuildRequires:  gcc
 BuildRequires:  python3-devel
