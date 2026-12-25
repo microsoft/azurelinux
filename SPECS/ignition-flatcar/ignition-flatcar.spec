@@ -24,7 +24,7 @@ Version:                2.22.0
 %global dracutlibdir %{_prefix}/lib/dracut
 
 Name:           ignition-flatcar
-Release:        9%{?dist}
+Release:        10%{?dist}
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 Summary:        First boot installer and configuration tool
@@ -64,6 +64,8 @@ Patch26:        CVE-2026-116586.patch
 Patch27:        CVE-2026-116587.patch
 Patch28:        CVE-2026-128085.patch
 Patch29:        fix-systemd-version-format-verb.patch
+Patch30:        CVE-2026-97044.patch
+Patch31:        CVE-2026-97047.patch
 
 BuildRequires: libblkid-devel
 BuildRequires: systemd-rpm-macros
@@ -215,6 +217,9 @@ VERSION=%{version} GOARCH=%{goarch} ./test
 %endif
 
 %changelog
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.22.0-10
+- Patch for CVE-2026-97047, CVE-2026-97044
+
 * Wed Nov 25 2026 Sumit Jena <v-sumitjena@microsoft.com> - 2.22.0-9
 - Patch for CVE-2026-128085 and CVE-2026-128086
 - Remove CVE-2026-29181 patch, fixed upstream in otel v1.41.0
