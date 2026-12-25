@@ -1,0 +1,6 @@
+# The crates.io archive matches the registry SHA256 and Fedora's lookaside SHA512.
+[[components.rust-cookie.source-files]]
+filename = "cookie-0.18.3.crate"
+hash = "6b4bf11081deeee6db9d6c94c7fb072d68617a6f1078291feef76fb788410697681e9e18f60561440b9155dff0682e54bd33af7bdc887173c372acdc434cb256"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://static.crates.io/crates/cookie/cookie-0.18.3.crate" }
