@@ -14,7 +14,7 @@
 
 Name:          geos
 Version:       3.14.1
-Release: 5%{?dist}
+Release: 6%{?dist}
 Summary:       GEOS is a C++ port of the Java Topology Suite
 
 License:       LGPL-2.1-only
@@ -35,6 +35,7 @@ BuildRequires: mingw64-gcc-c++
 %endif
 
 
+Patch0: CVE-2026-137070.patch
 %description
 GEOS (Geometry Engine - Open Source) is a C++ port of the Java Topology
 Suite (JTS). As such, it aims to contain the complete functionality of
