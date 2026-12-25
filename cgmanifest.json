@@ -8391,8 +8391,13 @@
         "type": "other",
         "other": {
           "name": "kernel-hwe",
+<<<<<<< HEAD
           "version": "6.18.66.2",
           "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/azl3-hwe/6.18.66.2.tar.gz"
+=======
+          "version": "6.18.71.2",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/azl3-hwe/6.18.71.2.tar.gz"
+>>>>>>> f059e7e994 ([AUTOPATCHER-kernel-hwe] kernel-hwe upgrade to version 6.18.71.2 - branch fasttrack/3.0 (#21341))
         }
       }
     },
@@ -8401,8 +8406,13 @@
         "type": "other",
         "other": {
           "name": "kernel-hwe-headers",
+<<<<<<< HEAD
           "version": "6.18.66.2",
           "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/azl3-hwe/6.18.66.2.tar.gz"
+=======
+          "version": "6.18.71.2",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/azl3-hwe/6.18.71.2.tar.gz"
+>>>>>>> f059e7e994 ([AUTOPATCHER-kernel-hwe] kernel-hwe upgrade to version 6.18.71.2 - branch fasttrack/3.0 (#21341))
         }
       }
     },
