@@ -29,7 +29,7 @@
 # exists to stop us from accidentally vendoring the wrong input.
 #
 # Canonical toolchain used to vendor dependencies:
-#   go  : go1.26.4
+#   go  : go1.26.11
 #
 # Bumping the telegraf version: update PKG_VERSION and SRC_TARBALL_SHA512 below,
 # then update the matching hashes in telegraf.comp.toml.
@@ -43,11 +43,11 @@ set -euo pipefail
 # Hard-coded inputs — the complete, documented recipe
 # ---------------------------------------------------------------------------
 readonly PKG_NAME="telegraf"
-readonly PKG_VERSION="1.38.2"
+readonly PKG_VERSION="1.38.4"
 
 # Upstream source archive — expected in the current working directory.
 readonly SRC_TARBALL_NAME="telegraf-${PKG_VERSION}.tar.gz"
-readonly SRC_TARBALL_SHA512="36c419978e98da9809e18865053399dd2198abc3d650f54424e3eb359ff8dfcb615f8b0a82dba484d03acfe5abe51a160a41ef486e5602f99400bd69e7afe48d"
+readonly SRC_TARBALL_SHA512="5431566af12194bbf98f698ba4de68bb2f312377f185be403cef1cd9e9ae4fbb6cecadb35ea517e3a8b0c9e1304e12b576a55f445b643c9da1dd63b7625c8c8f"
 
 # azldev's custom source workflow archives the `vendor/` directory placed here.
 readonly OUT_FOLDER="/azldev-gen/output"
@@ -110,7 +110,7 @@ echo "  OK (${SRC_TARBALL_SHA512})"
 # ---------------------------------------------------------------------------
 # Toolchain report — the documented "tolerance" for reproducibility
 # ---------------------------------------------------------------------------
-echo "Toolchain (canonical: go1.26.4):"
+echo "Toolchain (canonical: go1.26.11):"
 echo "  go -> $(go version 2>/dev/null || echo 'NOT FOUND')"
 
 pushd "${WORKDIR}" > /dev/null
