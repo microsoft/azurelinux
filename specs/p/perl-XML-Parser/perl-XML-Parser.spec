@@ -3,7 +3,7 @@
 
 Name:           perl-XML-Parser
 Version:        2.57
-Release: 5%{?dist}
+Release: 6%{?dist}
 Summary:        Perl module for parsing XML documents
 
 License:        GPL-1.0-or-later OR Artistic-1.0-Perl
@@ -60,6 +60,7 @@ Requires:       perl(URI::file)
 %global __provides_exclude %{?__provides_exclude:%__provides_exclude|}perl\\(XML::Parser\\)$
 %global __provides_exclude %{?__provides_exclude:%__provides_exclude|}perl\\(Devel::CheckLib\\)
 
+Patch0: CVE-2026-149992.patch
 %description
 This module provides ways to parse XML documents. It is built on top
 of XML::Parser::Expat, which is a lower level interface to James
@@ -90,6 +91,8 @@ for F in t/*.t; do
     perl -i -MConfig -ple 'print $Config{startperl} if $. == 1 && !s{\A#!.*perl\b}{$Config{startperl}}' "$F"
     chmod +x "$F"
 done
+
+%patch -P0 -p1
 
 %build
 perl Makefile.PL INSTALLDIRS=vendor NO_PACKLIST=1 NO_PERLLOCAL=1 OPTIMIZE="$RPM_OPT_FLAGS"
