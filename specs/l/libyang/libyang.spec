@@ -15,7 +15,7 @@
 
 Name: libyang
 Version: 3.12.2
-Release: 6%{?dist}
+Release: 7%{?dist}
 Summary: YANG data modeling language library
 Url: https://github.com/CESNET/libyang
 Source: %{url}/archive/%{name}-%{version}.tar.gz
@@ -25,6 +25,7 @@ License: BSD-3-Clause
 Patch1: disable-test_structure.patch
 Patch2: CVE-2026-44673.patch
 Patch3: CVE-2026-41401.patch
+Patch4: CVE-2026-136908.patch
 
 BuildRequires:  cmake
 BuildRequires:  doxygen
