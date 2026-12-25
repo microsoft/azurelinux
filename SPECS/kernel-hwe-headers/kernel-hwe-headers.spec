@@ -1,9 +1,8 @@
 # This package doesn't contain any binaries, thus no debuginfo package is needed.
 %global debug_package %{nil}
-
 Summary:        Linux API header files
 Name:           kernel-hwe-headers
-Version:        6.18.66.2
+Version:        6.18.68.1
 Release:        2%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
@@ -36,8 +35,11 @@ cp -rv usr/include/* /%{buildroot}%{_includedir}
 %{_includedir}/*
 
 %changelog
-* Mon Dec 14 2026 Mitch Zhu <mitchzhu@microsoft.com> - 6.18.66.2-2
+* Fri Dec 18 2026 Mitch Zhu <mitchzhu@microsoft.com> - 6.18.68.1-2
 - Bump release to match kernel-hwe.
+
+* Thu Dec 17 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.68.1-1
+- Auto-upgrade to 6.18.68.1
 
 * Thu Dec 10 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.66.2-1
 - Auto-upgrade to 6.18.66.2
