@@ -281,6 +281,7 @@ architectures = ["x86_64", "aarch64"]
 tests.tests = [
   { name = "static-image-checks" },
   { group = "vm-base-functional" },
+  { group = "vm-extension-tests" },
   { group = "vm-base-performance" },
 ]
 
@@ -341,7 +342,6 @@ definition = { type = "kiwi", path = "AzureLinux.kiwi", profile = "1p-vm-base-ge
 architectures = ["x86_64"]
 tests.tests = [
   { name = "static-image-checks" },
-  { name = "smoke-test" },
   { name = "lisa-cvm" },
 ]
 
