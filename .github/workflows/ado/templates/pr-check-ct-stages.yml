@@ -19,6 +19,9 @@
 parameters:
   - name: artifactBaseName
     type: string
+  # PR target branch used to select the distro-config RPM build-environment.
+  - name: baseBranch
+    type: string
   - name: containerImage
     type: string
   # Named map of deployment identifier to apiAudience, apiBaseAFDUrl,
@@ -27,9 +30,6 @@ parameters:
   - name: deployments
     type: object
   - name: outputDirectory
-    type: string
-  # Distro-config RPM build-environment used by Control Tower.
-  - name: packageEnvironment
     type: string
   # Max seconds run_scratch_package_build.py waits for the Control Tower build
   # to reach a terminal state. Keep below the job's timeoutInMinutes so the
@@ -62,14 +62,14 @@ stages:
             pool:
               type: ${{ parameters.poolType }}
             variables:
+              - name: baseBranch
+                value: ${{ parameters.baseBranch }}
               - name: LinuxContainerImage
                 value: ${{ parameters.containerImage }}
               - name: ob_artifactBaseName
                 value: ${{ parameters.artifactBaseName }}-${{ deployment.key }}
               - name: ob_outputDirectory
                 value: ${{ parameters.outputDirectory }}/${{ deployment.key }}
-              - name: packageEnvironment
-                value: ${{ parameters.packageEnvironment }}
               - name: pollTimeoutSeconds
                 value: ${{ parameters.pollTimeoutSeconds }}
             steps:
@@ -153,8 +153,8 @@ stages:
                         python3 scripts/ci/control-tower/run_scratch_package_build.py \
                           --api-audience "$API_AUDIENCE" \
                           --api-base-url "$API_BASE_URL" \
+                          --base-branch "$BASE_BRANCH" \
                           --changed-components-file "$CHANGED_COMPONENTS_FILE" \
-                          --environment "$PACKAGE_ENVIRONMENT" \
                           --commit-sha "$SOURCE_COMMIT" \
                           --wait-for-completion \
                           --poll-timeout-seconds "$POLL_TIMEOUT_SECONDS"
@@ -163,8 +163,8 @@ stages:
                       # to avoid cyclical same-named variable references.
                       API_AUDIENCE: ${{ deployment.value.apiAudience }}
                       API_BASE_URL: ${{ deployment.value.apiBaseAFDUrl }}
+                      BASE_BRANCH: $(baseBranch)
                       CHANGED_COMPONENTS_FILE: $(changedComponentsFile)
-                      PACKAGE_ENVIRONMENT: $(packageEnvironment)
                       POLL_TIMEOUT_SECONDS: $(pollTimeoutSeconds)
                       SOURCE_COMMIT: $(sourceCommit)
                       # Secret predefined variables are not auto-exposed.

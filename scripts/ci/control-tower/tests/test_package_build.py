@@ -226,7 +226,7 @@ class TestScratchPackageBuildRequest:
     def test_request_uses_plural_endpoint_and_source_override(self) -> None:
         """Send the PR commit without legacy target or scratch controls."""
         request = run_scratch_package_build.build_request(
-            "4.0",
+            "refs/heads/4.0",
             ["bash", "curl"],
             commit_sha="0123456789abcdef0123456789abcdef01234567",
         )
@@ -262,6 +262,29 @@ class TestScratchPackageBuildRequest:
 
         if request != expected:
             pytest.fail(f"Unexpected scratch branch request: {request!r}")
+
+    @pytest.mark.parametrize(
+        ("base_branch", "expected"),
+        [
+            ("refs/heads/4.0", "4.0"),
+            ("feature/package-validation", "feature/package-validation"),
+        ],
+    )
+    def test_base_branch_selects_existing_environment(
+        self,
+        base_branch: str,
+        expected: str,
+    ) -> None:
+        """Map normalized PR target branches to the existing scratch environment."""
+        request = run_scratch_package_build.build_request(base_branch, ["bash"])
+
+        assert request.payload["environment"] == expected
+
+    @pytest.mark.parametrize("base_branch", ["", "refs/heads/"])
+    def test_empty_base_branch_is_rejected(self, base_branch: str) -> None:
+        """Fail clearly instead of submitting an empty package environment."""
+        with pytest.raises(ValueError, match="non-empty"):
+            run_scratch_package_build.build_request(base_branch, ["bash"])
 
     def test_branch_and_commit_overrides_are_rejected(self) -> None:
         """Reject ambiguous scratch source selection."""

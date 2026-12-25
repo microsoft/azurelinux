@@ -118,8 +118,8 @@ extends:
               serviceConnection: CT-Endpoints-Access-ServiceConnection-PROD
               skipPackageBuilds: false
           outputDirectory: $(Build.ArtifactStagingDirectory)/output
-          # Distro-config RPM build-environment for the 4.0 branch.
-          packageEnvironment: "4.0"
+          # Distro-config RPM build-environment derived from the PR target branch.
+          baseBranch: $(System.PullRequest.TargetBranch)
           # This check WAITS for the Control Tower build to finish (pass/fail),
           # so the job must cover the full build. pollTimeoutSeconds caps how
           # long run_scratch_package_build.py waits (21600 = 6h, our worst-case build);
