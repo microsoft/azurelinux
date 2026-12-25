@@ -1,0 +1,9 @@
+[metadata]
+category = "azl-release-management"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Bump the manual release for CVE-2026-115484 and CVE-2026-115486"
+type = "spec-update-tag"
+tag = "Release"
+value = "0.git%{shortcommit0}%{?dist}.3"
