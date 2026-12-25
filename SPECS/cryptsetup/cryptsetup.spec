@@ -2,7 +2,7 @@
 Summary:        A utility for setting up encrypted disks
 Name:           cryptsetup
 Version:        2.4.3
-Release:        6%{?dist}
+Release:        7%{?dist}
 License:        GPLv2+ AND LGPLv2+
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -10,6 +10,10 @@ Group:          Applications/System
 URL:            https://gitlab.com/cryptsetup/cryptsetup
 Source0:        https://www.kernel.org/pub/linux/utils/cryptsetup/v2.4/%{name}-%{version}.tar.xz
 Patch0:         cryptsetup-add-system-library-paths.patch
+Patch1:         CVE-2026-154192.patch
+Patch2:         CVE-2026-154196.patch
+Patch3:         CVE-2026-154197.patch
+Patch4:         CVE-2026-154198.patch
 BuildRequires:  device-mapper-devel
 BuildRequires:  findutils
 BuildRequires:  gcc
@@ -86,8 +90,7 @@ This package contains cryptsetup-reencrypt utility which
 can be used for offline reencryption of disk in situ.
 
 %prep
-%setup -q -n cryptsetup-%{version}
-%patch 0 -p1
+%autosetup -p1 -n cryptsetup-%{version}
 chmod -x misc/dracut_90reencrypt/*
 
 %build
@@ -149,6 +152,9 @@ find %{buildroot} -type f -name "*.la" -delete -print
 %{_sbindir}/cryptsetup-ssh
 
 %changelog
+* Mon Dec 21 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.4.3-7
+- Patch for CVE-2026-154198, CVE-2026-154197, CVE-2026-154196, CVE-2026-154192
+
 * Fri May 24 2024 Sharath Srikanth Chellappa <sharathsr@microsoft.com> - 2.4.3-6
 - Cherry picking a change to circumvent cryptsetup build error
 
