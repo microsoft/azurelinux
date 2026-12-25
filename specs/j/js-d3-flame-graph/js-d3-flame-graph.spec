@@ -6,7 +6,7 @@
 
 Name:           js-d3-flame-graph
 Version:        4.0.7
-Release: 14%{?dist}
+Release: 15%{?dist}
 Summary:        A D3.js plugin that produces flame graphs
 
 BuildArch:      noarch
@@ -22,6 +22,7 @@ Source2:        Makefile
 Source3:        list_bundled_nodejs_packages.py
 
 Patch1:         001-remove-unused-frontend-crypto-and-patch-md4.patch
+Patch2: CVE-2026-145165.patch
 
 BuildRequires:  web-assets-devel
 BuildRequires:  nodejs
@@ -77,6 +78,8 @@ Documentation and example files for js-d3-flame-graph.
 
 %patch -P1 -p1
 
+
+%patch -P2 -p1
 
 %build
 ./node_modules/.bin/webpack --mode production
