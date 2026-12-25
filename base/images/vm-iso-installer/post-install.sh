@@ -16,14 +16,20 @@ UseDNS=yes
 NET
 
 # --- GRUB defaults ---
-cat > /etc/default/grub << 'GRUBDEF'
+# Keep Anaconda's kernel arguments for later grub2-mkconfig runs.
+if [ -f /etc/default/grub ]; then
+    sed -i -E '/^[[:space:]]*(GRUB_TIMEOUT|GRUB_DISTRIBUTOR|GRUB_DEFAULT|GRUB_DISABLE_SUBMENU|GRUB_ENABLE_BLSCFG|GRUB_TERMINAL|GRUB_TERMINAL_INPUT|GRUB_TERMINAL_OUTPUT|GRUB_SERIAL_COMMAND|GRUB_DISABLE_RECOVERY)=/d' /etc/default/grub || exit 1
+fi
+cat >> /etc/default/grub << 'GRUBDEF' || exit 1
+
 GRUB_TIMEOUT=2
 GRUB_DISTRIBUTOR="Azure Linux"
-GRUB_DEFAULT=0
+GRUB_DEFAULT=saved
 GRUB_DISABLE_SUBMENU=true
+GRUB_ENABLE_BLSCFG=true
+GRUB_TERMINAL_INPUT="console serial"
 GRUB_TERMINAL_OUTPUT="console serial"
 GRUB_SERIAL_COMMAND="serial --speed=115200 --unit=0 --word=8 --parity=no --stop=1"
-GRUB_CMDLINE_LINUX="console=ttyS0,115200 console=tty0"
 GRUB_DISABLE_RECOVERY=true
 GRUBDEF
 

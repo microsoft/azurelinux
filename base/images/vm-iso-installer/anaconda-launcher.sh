@@ -1,5 +1,20 @@
 #!/bin/bash
-mkdir -p /run/install
+mkdir -p /run/install || exit 1
+
+# Hold the lock in the launcher, not in Anaconda or its children.
+exec 9>/run/install/anaconda-launcher.lock || exit 1
+flock -n -E 75 9
+case $? in
+    0) ;;
+    75)
+        echo "Anaconda is already being launched by another console."
+        exec /bin/bash --noprofile --norc 9>&-
+        ;;
+    *)
+        echo "Could not acquire the Anaconda launcher lock." >&2
+        exit 1
+        ;;
+esac
 
 # Clean up stale PID file from any previous run
 rm -f /run/user/0/anaconda.pid
@@ -22,7 +37,7 @@ if grep -qo 'inst\.ks=[^ ]*' /proc/cmdline 2>/dev/null; then
     echo "  Custom kickstart detected: $CUSTOM_KS"
     echo "  Launching anaconda with custom kickstart..."
     echo ""
-    /usr/sbin/anaconda --text --kickstart="$CUSTOM_KS"
+    /usr/sbin/anaconda --text --kickstart="$CUSTOM_KS" 9>&-
     RC=$?
     rm -f /run/install/ks.cfg
     if [ $RC -eq 0 ]; then
@@ -32,7 +47,7 @@ if grep -qo 'inst\.ks=[^ ]*' /proc/cmdline 2>/dev/null; then
         systemctl reboot
     else
         echo "Anaconda exited with code $RC. Dropping to shell."
-        exec /bin/bash
+        exec /bin/bash --noprofile --norc 9>&-
     fi
     exit 0
 fi
@@ -64,7 +79,7 @@ echo "=== Kickstart storage config ==="
 grep -E 'autopart|clearpart|part |volgroup|logvol|--encrypted' /run/install/ks.cfg
 echo "==============================="
 echo ""
-/usr/sbin/anaconda --text --kickstart=/run/install/ks.cfg
+/usr/sbin/anaconda --text --kickstart=/run/install/ks.cfg 9>&-
 RC=$?
 
 rm -f /run/install/ks.cfg
@@ -91,8 +106,8 @@ else
     echo "======================================================"
     echo " Anaconda exited with code $RC."
     echo " You are now in the live ISO shell."
-    echo " Run 'anaconda --text' to retry, or investigate logs."
+    echo " Run 'install-azl' to retry, or investigate logs."
     echo " Logs: /tmp/anaconda.log, /tmp/packaging.log"
     echo "======================================================"
-    exec /bin/bash
+    exec /bin/bash --noprofile --norc 9>&-
 fi
