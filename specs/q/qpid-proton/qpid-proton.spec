@@ -11,7 +11,7 @@
 
 Name:           qpid-proton
 Version:        0.40.0
-Release: 15%{?dist}
+Release: 16%{?dist}
 Summary:        A high performance, lightweight messaging library
 # Automatically converted from old format: ASL 2.0 - review is highly recommended.
 License:        Apache-2.0
@@ -19,6 +19,10 @@ URL:            http://qpid.apache.org/proton/
 
 Source0:        %{name}-%{version}.tar.gz
 Patch0:         proton.patch
+Patch1: CVE-2026-105031.patch
+Patch2: CVE-2026-105042.patch
+Patch3: CVE-2026-115942.patch
+Patch4: CVE-2026-114230.patch
 Source1:        licenses.xml
 
 %global proton_licensedir %{_licensedir}/proton
@@ -216,6 +220,10 @@ BuildArch: noarch
 %setup -q -n %{name}-%{version}
 %patch -p1 0
 
+%patch -P1 -p1
+%patch -P2 -p1
+%patch -P3 -p1
+%patch -P4 -p1
 %build
 mkdir -p BLD
 cd BLD
