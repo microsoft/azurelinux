@@ -8,12 +8,14 @@
 # previously-published SRPM (built before the overlays landed) would continue
 # to advertise mingw BuildRequires and break build-dep closure for the AZL
 # repo. Drop this overlay the next time the upstream Release bumps past 0.33.
+# Advance the manual release to 0.35 for the CVE-2026-147166 backport.
+# Advance it to 0.36 for the CVE-2026-33416 backport.
 
 [metadata]
 category = "azl-release-management"
 upstream-status = "inapplicable"
 [[overlays]]
-description = "Bump Release 0.33 → 0.34 to force a rebuild that drops stale mingw BRs"
+description = "Bump Release to 0.36 for CVE-2026-33416, retaining CVE-2026-147166 and mingw pruning"
 type = "spec-search-replace"
 regex = "^Release: 0\\.33%\\{\\?dist\\}$"
-replacement = "Release: 0.34%{?dist}"
+replacement = "Release: 0.36%{?dist}"
