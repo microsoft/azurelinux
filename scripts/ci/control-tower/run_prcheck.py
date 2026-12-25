@@ -1,9 +1,9 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
-"""Call the Control Tower 'prcheck' API and wait for the resulting job to finish.
+"""Call the Control Tower sources upload API and wait for the resulting job to finish.
 
 Flow:
-    1. POST ``/api/Scenario/prcheck`` with the PR context. The service responds
+    1. POST ``/api/Scenario/sources/upload`` with the PR context. The service responds
        with a ``WorkflowJobStatusDto`` describing the job it just queued.
     2. Poll ``/api/Workflow/jobs/status/{jobId}`` until the job reaches a
        terminal state (Completed / Failed / Cancelled / CancelledByAdmin /
@@ -83,7 +83,7 @@ def _load_components_from_file(path: Path) -> list[str]:
 
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Call the Control Tower prcheck API and wait for the job to finish.",
+        description="Call the Control Tower sources upload API and wait for the job to finish.",
     )
     parser.add_argument(
         "--api-audience",
@@ -136,7 +136,7 @@ def _parse_args() -> argparse.Namespace:
 
 
 def _build_payload(args: argparse.Namespace, components: list[str]) -> ct.JsonObject:
-    """Build the Control Tower prcheck request payload."""
+    """Build the Control Tower sources upload request payload."""
     payload: ct.JsonObject = {
         "components": components,
         "buildReason": args.build_reason,
@@ -154,7 +154,7 @@ def _build_payload(args: argparse.Namespace, components: list[str]) -> ct.JsonOb
 
 
 def main() -> None:
-    """Submit a prcheck job and wait for its terminal status."""
+    """Submit a sources upload job and wait for its terminal status."""
     args = _parse_args()
 
     if args.poll_timeout_seconds <= 0:
@@ -174,7 +174,7 @@ def main() -> None:
     # ── Build payload ────────────────────────────────────────────────
     payload = _build_payload(args, components)
 
-    print("Calling Control Tower 'prcheck' endpoint...")
+    print("Calling Control Tower 'sources/upload' endpoint...")
     print("Payload:")
     print(json.dumps(payload, indent=2))
 
@@ -185,24 +185,24 @@ def main() -> None:
     # ── Acquire bearer token ─────────────────────────────────────────
     request_context = ct.make_request_context(base_url, args.api_audience)
 
-    # ── Call prcheck API ─────────────────────────────────────────────
+    # ── Call sources upload API ──────────────────────────────────────
     try:
-        prcheck_response = ct.post_scenario(
+        upload_response = ct.post_scenario(
             request_context,
-            "/api/Scenario/prcheck",
+            "/api/Scenario/sources/upload",
             payload,
-            context="prcheck",
+            context="sources/upload",
         )
     except RuntimeError as exc:
         print(f"##[error]{exc}")
         sys.exit(1)
 
-    print("prcheck response:")
-    print(json.dumps(prcheck_response, indent=2, default=str))
+    print("sources/upload response:")
+    print(json.dumps(upload_response, indent=2, default=str))
 
-    job_id = prcheck_response.get("jobId")
+    job_id = upload_response.get("jobId")
     if not isinstance(job_id, str) or not job_id:
-        print("##[error]Control Tower 'prcheck' response did not include a 'jobId'. Cannot poll for job status.")
+        print("##[error]Control Tower 'sources/upload' response did not include a 'jobId'. Cannot poll for job status.")
         sys.exit(1)
 
     # ── Poll for job completion ──────────────────────────────────────
@@ -218,7 +218,7 @@ def main() -> None:
         sys.exit(1)
 
     if timed_out:
-        # prcheck must run to terminal; timeout = failure regardless of last status.
+        # The upload must run to terminal; timeout = failure regardless of last status.
         last_status = final.get("status", "Unknown")
         print(
             f"##[error]Timed out locally after {args.poll_timeout_seconds}s "

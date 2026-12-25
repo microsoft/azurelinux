@@ -51,6 +51,8 @@ def test_main_uses_pipeline_service_connection(monkeypatch: pytest.MonkeyPatch) 
     run_prcheck.main()
 
     make_credential.assert_called_once_with()
+    assert post_scenario.call_args.args[1] == "/api/Scenario/sources/upload"
+    assert post_scenario.call_args.kwargs["context"] == "sources/upload"
     request_context = post_scenario.call_args.args[0]
     assert request_context.base_url == "https://control-tower.example"
     assert request_context.audience == "api://control-tower"
