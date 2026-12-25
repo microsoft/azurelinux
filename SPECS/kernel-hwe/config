@@ -1,10 +1,6 @@
 #
 # Automatically generated file; DO NOT EDIT.
-<<<<<<< HEAD
-# Linux/x86_64 6.18.66.2 Kernel Configuration
-=======
 # Linux/x86_64 6.18.71.2 Kernel Configuration
->>>>>>> f059e7e994 ([AUTOPATCHER-kernel-hwe] kernel-hwe upgrade to version 6.18.71.2 - branch fasttrack/3.0 (#21341))
 #
 CONFIG_CC_VERSION_TEXT="gcc (GCC) 13.2.0"
 CONFIG_CC_IS_GCC=y
