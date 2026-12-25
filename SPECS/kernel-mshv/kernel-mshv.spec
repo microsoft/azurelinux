@@ -17,8 +17,8 @@
 
 Summary:        Mariner kernel that has MSHV Host support
 Name:           kernel-mshv
-Version:        6.18.58.mshv2
-Release:        2%{?dist}
+Version:        6.18.58.mshv7
+Release:        1%{?dist}
 License:        GPLv2
 Group:          Development/Tools
 Vendor:         Microsoft Corporation
@@ -265,6 +265,19 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %{_includedir}/perf/perf_dlfilter.h
 
 %changelog
+* Thu Dec 24 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.58.mshv7-1
+- Auto-upgrade to 6.18.58.mshv7
+
+* Fri Dec 18 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.58.mshv6-1
+- Auto-upgrade to 6.18.58.mshv6
+
+* Tue Dec 15 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.58.mshv5-1
+- Auto-upgrade to 6.18.58.mshv5
+- Remove the obsolete KVM MMU context reset patch.
+
+* Tue Nov 24 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.58.mshv2-3
+- Unconditionally reset the KVM MMU context when emulating INIT
+
 * Wed Nov 04 2026 Jocelyn Berrendonner <jocelynb@microsoft.com> - 6.18.58.mshv2-2
 - x86_64: enable CONFIG_MLX5_SF and CONFIG_MLX5_VFIO_PCI for GPU and InfiniBand
   passthrough on L1VH hosts
