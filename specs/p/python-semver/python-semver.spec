@@ -5,7 +5,7 @@
 
 Name:           python-%{modname}
 Version:        3.0.4
-Release: 7%{?dist}
+Release: 8%{?dist}
 Summary:        Python helper for Semantic Versioning
 
 License:        BSD-3-Clause
@@ -22,6 +22,7 @@ BuildRequires:  python3dist(pytest-cov)
 %global _description %{expand:
 A Python module for semantic versioning. Simplifies comparing versions.}
 
+Patch0: CVE-2026-140095.patch
 %description %{_description}
 
 %package -n     python3-%{modname}
