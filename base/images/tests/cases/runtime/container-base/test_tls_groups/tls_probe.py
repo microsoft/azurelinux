@@ -18,8 +18,14 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from scapy.layers.tls.extensions import TLS_Ext_SupportedGroups
-from scapy.layers.tls.handshake import TLS13HelloRetryRequest, TLS13ServerHello, TLSClientHello, TLSServerKeyExchange
+from scapy.layers.tls.extensions import TLS_Ext_SignatureAlgorithms, TLS_Ext_SupportedGroups
+from scapy.layers.tls.handshake import (
+    TLS13HelloRetryRequest,
+    TLS13ServerHello,
+    TLSCertificateVerify,
+    TLSClientHello,
+    TLSServerKeyExchange,
+)
 from scapy.layers.tls.keyexchange import ServerECDHNamedCurveParams
 from scapy.layers.tls.keyexchange_tls13 import (
     TLS_Ext_KeyShare_CH,
@@ -89,13 +95,17 @@ def _observations(output: str, returncode: int, server_output: str = "") -> dict
     client = TLSClientHello(hellos[0])
     supported = client.getlayer(TLS_Ext_SupportedGroups)
     shares = client.getlayer(TLS_Ext_KeyShare_CH)
+    signatures = client.getlayer(TLS_Ext_SignatureAlgorithms)
 
     # This dissector also handles TLS 1.2 ServerHello's compatible layout.
     servers = [TLS13ServerHello(message) for message in _messages(output, "ServerHello")]
     hrr = sum(isinstance(server, TLS13HelloRetryRequest) for server in servers)
     selected: int | None = None
+    cipher: int | None = None
     resumed = False
     for server in servers:
+        if not isinstance(server, TLS13HelloRetryRequest):
+            cipher = server.cipher
         retry_share = server.getlayer(TLS_Ext_KeyShare_HRR)
         server_share = server.getlayer(TLS_Ext_KeyShare_SH)
         if retry_share is not None:
@@ -103,12 +113,16 @@ def _observations(output: str, returncode: int, server_output: str = "") -> dict
         elif server_share is not None:
             selected = server_share.server_share.group
         resumed = TLS_Ext_PreSharedKey_SH in server
-    if selected is None:
-        key_exchanges = _messages(output, "ServerKeyExchange")
-        if key_exchanges:
-            parameters = TLSServerKeyExchange(key_exchanges[0]).params
-            if isinstance(parameters, ServerECDHNamedCurveParams):
-                selected = parameters.named_curve
+    key_exchanges = [TLSServerKeyExchange(message) for message in _messages(output, "ServerKeyExchange")]
+    if selected is None and key_exchanges:
+        parameters = key_exchanges[0].params
+        if isinstance(parameters, ServerECDHNamedCurveParams):
+            selected = parameters.named_curve
+    certificate_verifies = [
+        TLSCertificateVerify(message) for message in _messages(output, "CertificateVerify")
+    ]
+    signed_messages = certificate_verifies or key_exchanges
+    signature = signed_messages[0].sig.sig_alg if signed_messages else None
 
     return {
         "returncode": returncode,
@@ -116,6 +130,10 @@ def _observations(output: str, returncode: int, server_output: str = "") -> dict
         "supported_groups": list(supported.groups) if supported is not None else [],
         "initial_key_shares": [share.group for share in shares.client_shares] if shares is not None else [],
         "selected_group": selected,
+        "selected_cipher": cipher,
+        "selected_signature": signature,
+        "offered_ciphers": list(client.ciphers),
+        "offered_signatures": list(signatures.sig_algs) if signatures is not None else [],
         "hello_retry_requests": hrr,
         "resumed": resumed,
         "verified": "Verification: OK" in output,
@@ -176,10 +194,12 @@ def _exchange(args: argparse.Namespace, directory: Path, server_log: BinaryIO) -
     client_command = ["openssl", "s_client", "-connect", f"127.0.0.1:{port}", protocol, "-servername", "localhost",
                       "-CAfile", cert, "-verify_return_error", "-verify_hostname",
                       "wrong.invalid" if args.wrong_host else "localhost", "-brief", "-msg", "-ign_eof"]
-    if args.server_groups:
-        server_command.extend(["-groups", args.server_groups])
-    if args.client_groups:
-        client_command.extend(["-groups", args.client_groups])
+    for role, command in (("server", server_command), ("client", client_command)):
+        for setting, option in (("groups", "-groups"),
+                                ("ciphers", "-cipher" if args.tls12 else "-ciphersuites"),
+                                ("sigalgs", "-sigalgs")):
+            if value := getattr(args, f"{role}_{setting}"):
+                command.extend([option, value])
     if args.prefer_provider:
         for command in (server_command, client_command):
             command.extend(["-propquery", f"?provider={args.prefer_provider}"])
@@ -225,6 +245,10 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--server-groups")
     parser.add_argument("--client-groups")
+    parser.add_argument("--server-ciphers")
+    parser.add_argument("--client-ciphers")
+    parser.add_argument("--server-sigalgs")
+    parser.add_argument("--client-sigalgs")
     parser.add_argument("--tls12", action="store_true")
     parser.add_argument("--certificate", choices=("rsa", "ecdsa", "mldsa"), default="rsa")
     parser.add_argument("--resume", action="store_true")

@@ -72,6 +72,8 @@ class Outcome:
         advertised: Ordered supported_groups in the first ClientHello;
             None skips this check.
         failure_kind: Required rejection cause, or None for a successful exchange.
+        cipher: Required IANA cipher suite; None skips this check.
+        signature: Required IANA signature scheme; None skips this check.
     """
 
     group: Group | None
@@ -81,6 +83,8 @@ class Outcome:
     resumed: bool = False
     advertised: tuple[Group, ...] | None = None
     failure_kind: str | None = None
+    cipher: int | None = None
+    signature: int | None = None
 
 
 @dataclass(frozen=True)
@@ -122,17 +126,13 @@ GROUPS = {
     "ffdhe6144": Group.FFDHE6144,
     "ffdhe8192": Group.FFDHE8192,
 }
-POLICIES = (
-    Policy("DEFAULT", groups=(
-        "X25519MLKEM768", "SecP256r1MLKEM768", "SecP384r1MLKEM1024",
-        "X25519", "secp256r1", "X448", "secp521r1", "secp384r1",
-        "ffdhe2048", "ffdhe3072", "ffdhe4096", "ffdhe6144", "ffdhe8192",
-    ), shares=(Group.X25519_MLKEM768, Group.X25519), default_group=Group.X25519_MLKEM768),
-    Policy("FIPS", groups=(
-        "SecP256r1MLKEM768", "X25519MLKEM768", "SecP384r1MLKEM1024",
-        "secp256r1", "secp521r1", "secp384r1",
-        "ffdhe2048", "ffdhe3072", "ffdhe4096", "ffdhe6144", "ffdhe8192",
-    ), shares=(Group.P256_MLKEM768, Group.P256), default_group=Group.P256_MLKEM768),
+POLICIES = tuple(
+    Policy(name, groups=(
+        "SecP384r1MLKEM1024", "X25519MLKEM768", "secp384r1", "MLKEM1024",
+        "secp521r1", "secp256r1", "X25519",
+    ), shares=(Group.P384_MLKEM1024, Group.X25519_MLKEM768, Group.P384),
+        default_group=Group.P384_MLKEM1024)
+    for name in ("DEFAULT", "FIPS")
 )
 SCENARIOS = (
     Scenario("request-pq-share", ("--client-groups", "SecP384r1MLKEM1024:*X25519"), {
@@ -150,23 +150,55 @@ SCENARIOS = (
         "FIPS": (Outcome(group=Group.P384_MLKEM1024, shares=(Group.P384_MLKEM1024,)),),
     }),
     Scenario("reuse-classical-share", ("--client-groups", "secp384r1:*secp256r1"), {
-        "DEFAULT": (Outcome(group=Group.P256, shares=(Group.P256,)),),
-        "FIPS": (Outcome(group=Group.P256, shares=(Group.P256,)),),
+        "DEFAULT": (Outcome(group=Group.P384, shares=(Group.P256,), retries=1),),
+        "FIPS": (Outcome(group=Group.P384, shares=(Group.P256,), retries=1),),
     }),
-    Scenario("tls12-client-order", (
+    Scenario("tls12-server-order", (
         "--tls12", "--client-groups", "secp521r1:secp256r1:secp384r1:X25519",
     ), {
-        "DEFAULT": (Outcome(group=Group.P521, shares=()),),
-        "FIPS": (Outcome(group=Group.P521, shares=()),),
+        "DEFAULT": (Outcome(group=Group.P384, shares=()),),
+        "FIPS": (Outcome(group=Group.P384, shares=()),),
+    }),
+    Scenario("tls12-server-cipher-order", (
+        "--tls12",
+        "--server-ciphers", "ECDHE-RSA-AES256-GCM-SHA384:ECDHE-RSA-AES128-GCM-SHA256",
+        "--client-ciphers", "ECDHE-RSA-AES128-GCM-SHA256:ECDHE-RSA-AES256-GCM-SHA384",
+    ), {
+        "DEFAULT": (Outcome(group=Group.P384, shares=(), cipher=0xC030),),
+        "FIPS": (Outcome(group=Group.P384, shares=(), cipher=0xC030),),
+    }),
+    Scenario("tls13-server-cipher-order", (
+        "--server-ciphers", "TLS_AES_256_GCM_SHA384:TLS_AES_128_GCM_SHA256",
+        "--client-ciphers", "TLS_AES_128_GCM_SHA256:TLS_AES_256_GCM_SHA384",
+    ), {
+        "DEFAULT": (Outcome(group=Group.P384_MLKEM1024, cipher=0x1302),),
+        "FIPS": (Outcome(group=Group.P384_MLKEM1024, cipher=0x1302),),
+    }),
+    Scenario("tls12-server-signature-order", (
+        "--tls12",
+        "--server-sigalgs", "rsa_pss_rsae_sha384:rsa_pss_rsae_sha256",
+        "--client-sigalgs", "rsa_pss_rsae_sha256:rsa_pss_rsae_sha384",
+    ), {
+        "DEFAULT": (Outcome(group=Group.P384, shares=(), signature=0x0805),),
+        "FIPS": (Outcome(group=Group.P384, shares=(), signature=0x0805),),
+    }),
+    Scenario("tls13-server-signature-order", (
+        "--server-sigalgs", "rsa_pss_rsae_sha384:rsa_pss_rsae_sha256",
+        "--client-sigalgs", "rsa_pss_rsae_sha256:rsa_pss_rsae_sha384",
+    ), {
+        "DEFAULT": (Outcome(group=Group.P384_MLKEM1024, signature=0x0805),),
+        "FIPS": (Outcome(group=Group.P384_MLKEM1024, signature=0x0805),),
     }),
     Scenario("no-common-group", ("--server-groups", "secp384r1", "--client-groups", "X25519"), {
         "DEFAULT": (Outcome(group=None, success=False, failure_kind="no-shared-group"),),
         "FIPS": (Outcome(group=None, success=False, failure_kind="no-shared-group"),),
     }),
     Scenario("hostname-rejection", ("--wrong-host",), {
-        "DEFAULT": (Outcome(group=Group.X25519_MLKEM768, shares=(Group.X25519_MLKEM768, Group.X25519),
+        "DEFAULT": (Outcome(group=Group.P384_MLKEM1024,
+                            shares=(Group.P384_MLKEM1024, Group.X25519_MLKEM768, Group.P384),
                             success=False, failure_kind="hostname-mismatch"),),
-        "FIPS": (Outcome(group=Group.P256_MLKEM768, shares=(Group.P256_MLKEM768, Group.P256),
+        "FIPS": (Outcome(group=Group.P384_MLKEM1024,
+                         shares=(Group.P384_MLKEM1024, Group.X25519_MLKEM768, Group.P384),
                          success=False, failure_kind="hostname-mismatch"),),
     }),
     Scenario("application-override", ("--server-groups", "X25519", "--client-groups", "X25519"), {
@@ -182,7 +214,7 @@ def _cases() -> list[Case]:
     Per policy: one default pair, each GROUPS entry in both endpoint roles,
     each SCENARIOS row, two certificate variants, two provider preferences
     and one two-connection resumption case. With the current tables this is
-    42 cases per policy, 84 total. The default certificate is RSA.
+    53 cases per policy, 106 total. The default certificate is RSA.
 
     POLICIES supplies defaults and single-group acceptance expectations;
     SCENARIOS supplies explicit outcomes for more specialized peer inputs.
@@ -208,6 +240,18 @@ def _cases() -> list[Case]:
         cases.extend(
             Case(policy, scenario.name, scenario.arguments, scenario.outcomes[policy.name]) for scenario in SCENARIOS
         )
+        for preferred, lower in zip(policy.groups, policy.groups[1:], strict=False):
+            expected = Outcome(group=GROUPS[preferred], shares=(GROUPS[lower],), retries=1)
+            cases.append(Case(
+                policy, f"strict-order-{preferred}-over-{lower}",
+                ("--client-groups", f"{preferred}:*{lower}"), (expected,),
+            ))
+        cases.append(Case(
+            policy, "reversed-top-three-shares",
+            ("--client-groups", "*secp384r1:*X25519MLKEM768:*SecP384r1MLKEM1024"),
+            (Outcome(group=Group.P384_MLKEM1024,
+                     shares=(Group.P384, Group.X25519_MLKEM768, Group.P384_MLKEM1024)),),
+        ))
         cases.extend(
             Case(policy, f"authentication-{certificate}", ("--certificate", certificate), (default,))
             for certificate in ("ecdsa", "mldsa")
@@ -240,6 +284,12 @@ def _assert_outcome(connection: dict[str, Any], expected: Outcome) -> None:
         assert connection["initial_key_shares"] == list(expected.shares), connection
     if expected.advertised is not None:
         assert connection["supported_groups"] == list(expected.advertised), connection
+    if expected.cipher is not None:
+        assert connection["selected_cipher"] == expected.cipher, connection
+        assert connection["offered_ciphers"][0] != expected.cipher, connection
+    if expected.signature is not None:
+        assert connection["selected_signature"] == expected.signature, connection
+        assert connection["offered_signatures"][0] != expected.signature, connection
 
 
 @pytest.mark.parametrize("case", _cases(), ids=lambda case: f"{case.policy.name}-{case.name}")
