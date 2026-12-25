@@ -1,3 +1,12 @@
 [components.'mariadb10.11']
 # Release: 2%{?with_debug:.debug}%{?dist}
 release = { calculation = "manual" }
+
+# Upstream release tarball; SHA512 matches archive.mariadb.org sha512sums.txt
+# and the tarball verifies against its .asc (MariaDB Signing Key
+# 177F4010FE56CA3336300305F1656F24C74CD1D8).
+[[components.'mariadb10.11'.source-files]]
+filename = "mariadb-10.11.20.tar.gz"
+hash = "d2b07d6a3c48821463a4d7c05941bdb6d4fbb361e3f5d4f0516904da964d7e239abe56947ce046e3d6a127d475908257667e4d52f151015217252bd01541888e"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://archive.mariadb.org/mariadb-10.11.20/source/mariadb-10.11.20.tar.gz" }
