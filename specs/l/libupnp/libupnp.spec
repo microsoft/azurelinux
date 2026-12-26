@@ -4,7 +4,7 @@
 Version: 1.14.31
 Summary: Universal Plug and Play (UPnP) SDK
 Name: libupnp
-Release: 5%{?dist}
+Release: 6%{?dist}
 # Automatically converted from old format: BSD - review is highly recommended.
 License: LicenseRef-Callaway-BSD
 URL: https://github.com/pupnp/pupnp
@@ -15,6 +15,10 @@ BuildRequires: make
 BuildRequires: libtool
 
 
+Patch0: CVE-2026-57486.patch
+Patch1: CVE-2026-57487.patch
+Patch2: CVE-2026-77630.patch
+Patch3: CVE-2026-57488.patch
 %description
 The Universal Plug and Play (UPnP) SDK for Linux provides 
 support for building UPnP-compliant control points, devices, 
