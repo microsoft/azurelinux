@@ -5,7 +5,7 @@
 
 Name:           libarchive
 Version: 3.8.9
-Release: 5%{?dist}
+Release: 6%{?dist}
 Summary:        A library for handling streaming archive formats
 
 # Licenses:
