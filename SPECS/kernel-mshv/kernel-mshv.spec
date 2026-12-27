@@ -17,8 +17,8 @@
 
 Summary:        Mariner kernel that has MSHV Host support
 Name:           kernel-mshv
-Version:        6.18.58.mshv2
-Release:        2%{?dist}
+Version:        6.18.58.mshv6
+Release:        3%{?dist}
 License:        GPLv2
 Group:          Development/Tools
 Vendor:         Microsoft Corporation
@@ -29,6 +29,7 @@ Source2:        cbl-mariner-ca-20211013.pem
 Source3:        50_mariner_mshv.cfg
 Source4:        50_mariner_mshv_menuentry
 Source5:        config_aarch64
+Source6:        sha512hmac-openssl.sh
 BuildRequires:  audit-devel
 BuildRequires:  bash
 BuildRequires:  bc
@@ -167,6 +168,10 @@ install -vm 644 vmlinux %{buildroot}%{_libdir}/debug/lib/modules/%{uname_r}/vmli
 # `perf test vmlinux` needs it
 ln -s vmlinux-%{uname_r} %{buildroot}%{_libdir}/debug/lib/modules/%{uname_r}/vmlinux
 
+# hmac sign the kernel for FIPS
+%{sha512hmac} %{buildroot}/boot/vmlinuz-%{uname_r} | sed -e "s,$RPM_BUILD_ROOT,," > %{buildroot}/boot/.vmlinuz-%{uname_r}.hmac
+cp %{buildroot}/boot/.vmlinuz-%{uname_r}.hmac %{buildroot}/lib/modules/%{uname_r}/.vmlinuz.hmac
+
 # Symlink /lib/modules/uname/vmlinuz to boot partition
 mkdir -p %{buildroot}/lib/modules/%{uname_r}
 ln -s /boot/vmlinuz-%{uname_r} %{buildroot}/lib/modules/%{uname_r}/vmlinuz
@@ -231,6 +236,7 @@ echo "initrd of kernel %{uname_r} removed" >&2
 /boot/System.map-%{uname_r}
 /boot/config-%{uname_r}
 /boot/vmlinuz-%{uname_r}
+/boot/.vmlinuz-%{uname_r}.hmac
 %ifarch x86_64
 /boot/efi/vmlinuz-%{uname_r}
 %endif
@@ -238,6 +244,7 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %config %{_sysconfdir}/grub.d/50_mariner_mshv_menuentry
 %defattr(0644,root,root)
 /lib/modules/%{uname_r}/*
+/lib/modules/%{uname_r}/.vmlinuz.hmac
 %exclude /lib/modules/%{uname_r}/build
 
 %files devel
@@ -265,6 +272,23 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %{_includedir}/perf/perf_dlfilter.h
 
 %changelog
+* Fri Dec 18 2026 Siddharth Chintamaneni <siddharthc@microsoft.com> - 6.18.58.mshv6-3
+- x86_64: enable legacy cgroup v1 controllers (CONFIG_MEMCG_V1, CONFIG_CPUSETS_V1)
+  and pressure stall information tracking (CONFIG_PSI)
+
+* Fri Dec 18 2026 Saul Paredes <saulparedes@microsoft.com> - 6.18.58.mshv6-2
+- Ship the vmlinuz hmac files checked by dracut-fips at boot, as in the kernel package
+
+* Fri Dec 18 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.58.mshv6-1
+- Auto-upgrade to 6.18.58.mshv6
+
+* Tue Dec 15 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.58.mshv5-1
+- Auto-upgrade to 6.18.58.mshv5
+- Remove the obsolete KVM MMU context reset patch.
+
+* Tue Nov 24 2026 Rachel Menge <rachelmenge@microsoft.com> - 6.18.58.mshv2-3
+- Unconditionally reset the KVM MMU context when emulating INIT
+
 * Wed Nov 04 2026 Jocelyn Berrendonner <jocelynb@microsoft.com> - 6.18.58.mshv2-2
 - x86_64: enable CONFIG_MLX5_SF and CONFIG_MLX5_VFIO_PCI for GPU and InfiniBand
   passthrough on L1VH hosts

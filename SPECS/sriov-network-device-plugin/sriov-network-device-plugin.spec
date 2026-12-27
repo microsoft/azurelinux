@@ -1,7 +1,7 @@
 Summary:        Plugin for discovering and advertising networking resources
 Name:           sriov-network-device-plugin
 Version:        3.7.0
-Release:        10%{?dist}
+Release:        12%{?dist}
 License:        MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -13,7 +13,9 @@ Patch1:         CVE-2026-78660.patch
 Patch2:         CVE-2026-78669.patch
 Patch3:         CVE-2026-78661.patch
 Patch4:         CVE-2026-97045.patch
-BuildRequires: golang >= 1.25
+Patch5:         CVE-2026-97044.patch
+Patch6:         CVE-2026-97047.patch
+BuildRequires: golang
 Requires:       gawk
 Requires:       hwdata
 
@@ -40,6 +42,12 @@ install -D -m0755 images/ddptool-1.0.1.12.tar.gz %{buildroot}%{_datadir}/%{name}
 %{_datadir}/%{name}/ddptool-1.0.1.12.tar.gz
 
 %changelog
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.7.0-12
+- Patch for CVE-2026-97047, CVE-2026-97044
+
+* Tue Nov 24 2026 Muhammad Falak R Wani <mwani@microsoft.com> - 3.7.0-11
+- Remove 'BuildRequires: golang >= 1.25' pin; the default Go toolchain satisfies it.
+
 * Tue Nov 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.7.0-10
 - Patch for CVE-2026-97045, CVE-2026-78661
 
