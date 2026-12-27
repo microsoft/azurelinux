@@ -5,7 +5,7 @@
 Summary:        Exporter for machine metrics
 Name:           prometheus-node-exporter
 Version:        1.7.0
-Release:        6%{?dist}
+Release:        7%{?dist}
 # Upstream license specification: Apache-2.0
 License:        ASL 2.0 AND MIT
 Vendor:         Microsoft Corporation
@@ -42,6 +42,8 @@ Patch6:         CVE-2026-78660.patch
 Patch7:         CVE-2026-78663.patch
 Patch8:         CVE-2026-78669.patch
 Patch9:         CVE-2026-97032.patch
+Patch10:        CVE-2026-97044.patch
+Patch11:        CVE-2026-97047.patch
 
 BuildRequires:  golang
 BuildRequires:  systemd-rpm-macros
@@ -111,6 +113,9 @@ getent passwd 'prometheus' >/dev/null || useradd -r -g 'prometheus' -d '%{_share
 %dir %attr(0755,prometheus,prometheus) %{_sharedstatedir}/prometheus/node-exporter
 
 %changelog
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.7.0-7
+- Patch for CVE-2026-97047, CVE-2026-97044
+
 * Tue Oct 13 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.7.0-6
 - Patch for CVE-2026-97032, CVE-2026-78669, CVE-2026-78663, CVE-2026-78660, CVE-2026-78659
 
