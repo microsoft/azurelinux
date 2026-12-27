@@ -5,7 +5,7 @@
 Summary:        Azure Linux release files
 Name:           azurelinux-release
 Version:        %{dist_version}.0
-Release:        53%{?dist}
+Release:        54%{?dist}
 License:        MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -118,6 +118,9 @@ install -Dm0644 %{SOURCE4} -t %{buildroot}%{_sysctldir}/
 %{_sysctldir}/*.conf
 
 %changelog
+* Mon Nov 30 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 3.0-54
+- Bump release for December 2026 Update
+
 * Tue Nov 10 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 3.0-53
 - Bump release for November 2026 Update 2
 

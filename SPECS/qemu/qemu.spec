@@ -439,7 +439,7 @@ Obsoletes: sgabios-bin <= 1:0.20180715git-10.fc38
 Summary: QEMU is a FAST! processor emulator
 Name: qemu
 Version: 10.1.0
-Release: 2%{?dist}
+Release: 3%{?dist}
 License: Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND FSFAP AND GPL-1.0-or-later AND GPL-2.0-only AND GPL-2.0-or-later AND GPL-2.0-or-later WITH GCC-exception-2.0 AND LGPL-2.0-only AND LGPL-2.0-or-later AND LGPL-2.1-only AND LGPL-2.1-or-later AND MIT AND LicenseRef-Fedora-Public-Domain AND CC-BY-3.0
 URL: http://www.qemu.org/
 
@@ -461,6 +461,9 @@ Patch11:  CVE-2026-3196.patch
 Patch12:  CVE-2026-3842.patch
 Patch13:  CVE-2026-81627.patch
 Patch14:  CVE-2026-93834.patch
+Patch15:  CVE-2026-124559.patch
+Patch16:  CVE-2026-125683.patch
+Patch17:  CVE-2026-126657.patch
 
 Source10: qemu-guest-agent.service
 Source11: 99-qemu-guest-agent.rules
@@ -3603,6 +3606,9 @@ fi
 # endif !tools_only
 %endif
 %changelog
+* Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 10.1.0-3
+- Patch for CVE-2026-126657, CVE-2026-125683, CVE-2026-124559
+
 * Thu Oct 01 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 10.1.0-2
 - Patch for CVE-2026-93834, CVE-2026-81627
 
