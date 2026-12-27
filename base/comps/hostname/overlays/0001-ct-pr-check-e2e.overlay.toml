@@ -1,0 +1,8 @@
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Mark the hostname spec for a temporary CT PR-check end-to-end test run"
+type = "spec-prepend-lines"
+lines = ["# DO NOT MERGE: CT PR-check end-to-end test vehicle."]
