@@ -1,7 +1,7 @@
 Summary:        Cross-platform, Python-agnostic binary package manager
 Name:           conda
 Version:        24.3.0
-Release:        5%{?dist}
+Release:        6%{?dist}
 License:        BSD-3-Clause AND Apache-2.0
 # The conda code is BSD-3-Clause
 # adapters/ftp.py is Apache-2.0
@@ -201,7 +201,8 @@ install -m 0644 -Dt %{buildroot}%{bash_completionsdir}/ %SOURCE1
 
 %check
 %if 0%{?with_check}
-pip3 install iniconfig flask pytest-xprocess flaky pytest-timeout 
+pip3 install packaging==23.2
+pip3 install iniconfig flask pytest-xprocess flaky pytest-timeout==2.4.0
 export PATH=%{buildroot}%{_bindir}:$PATH
 PYTHONPATH=%{buildroot}%{python3_sitelib} conda info
 
@@ -403,6 +404,9 @@ PYTHONPATH=%{buildroot}%{python3_sitelib} conda info
 %{_datadir}/conda/condarc.d/
 
 %changelog
+* Mon Nov 30 2026 Kshitiz Godara <kgodara@microsoft.com> - 24.3.0-6
+- Pin packaging and pytest-timeout before installing Conda test dependencies.
+
 * Wed Sep 23 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 24.3.0-5
 - Patch for CVE-2026-53940
 
