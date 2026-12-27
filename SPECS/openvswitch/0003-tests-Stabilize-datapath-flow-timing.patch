@@ -1,0 +1,14 @@
+diff --git a/tests/ofproto-dpif.at b/tests/ofproto-dpif.at
+index 03ead11..40b8d0a 100644
+--- a/tests/ofproto-dpif.at
++++ b/tests/ofproto-dpif.at
+@@ -1232,0 +1233,2 @@ add_of_ports br0 1 10 11 12 13 14
++# Keep flows from expiring while the 1000 packets are injected.
++AT_CHECK([ovs-appctl time/stop], [0], [ignore])
+@@ -2785 +2787,2 @@ AT_CHECK([ovs-ofctl -O OpenFlow13 add-meter br0 'meter=controller pktps stats ba
+-dnl Advance time by 1 second.
++dnl Freeze the meter between packet injections and advance time explicitly.
++AT_CHECK([ovs-appctl time/stop], [0], [ignore])
+@@ -5518,0 +5522,2 @@ setting minimum fragment size successful
++# Keep fragment flows from expiring between the two zones.
++AT_CHECK([ovs-appctl time/stop], [0], [ignore])
