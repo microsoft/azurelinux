@@ -1,0 +1,8 @@
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Use constant format strings in the tests, because the vet check in go test rejects the package otherwise"
+type = "patch-add"
+source = "0001-tests-use-constant-format-strings.patch"

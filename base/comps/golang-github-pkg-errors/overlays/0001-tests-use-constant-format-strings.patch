@@ -1,0 +1,46 @@
+From aac126f14b6ac596e93b7ff1129a7ddf0ca6a373 Mon Sep 17 00:00:00 2001
+From: Azure Linux Automation
+ <41898282+github-actions[bot]@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 02:28:10 +0000
+Subject: [PATCH] tests: use constant format strings for Wrapf and
+ WithMessagef
+
+TestWrapf and TestWithMessagef pass a table field as the format string and
+no arguments. The printf check that "go test" runs through "go vet" reports
+this as a "non-constant format string" and fails the package before any test
+runs.
+
+Pass the message as an argument to a constant "%s" format. The expected
+results do not change, and the table entries that wrap io.EOF still cover
+format strings with and without format specifiers.
+
+Downstream-only: written for Azure Linux, not submitted upstream.
+---
+ errors_test.go | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/errors_test.go b/errors_test.go
+index 2089b2f..734a4ff 100644
+--- a/errors_test.go
++++ b/errors_test.go
+@@ -125,7 +125,7 @@ func TestWrapf(t *testing.T) {
+ 	}
+ 
+ 	for _, tt := range tests {
+-		got := Wrapf(tt.err, tt.message).Error()
++		got := Wrapf(tt.err, "%s", tt.message).Error()
+ 		if got != tt.want {
+ 			t.Errorf("Wrapf(%v, %q): got: %v, want %v", tt.err, tt.message, got, tt.want)
+ 		}
+@@ -217,7 +217,7 @@ func TestWithMessagef(t *testing.T) {
+ 	}
+ 
+ 	for _, tt := range tests {
+-		got := WithMessagef(tt.err, tt.message).Error()
++		got := WithMessagef(tt.err, "%s", tt.message).Error()
+ 		if got != tt.want {
+ 			t.Errorf("WithMessage(%v, %q): got: %q, want %q", tt.err, tt.message, got, tt.want)
+ 		}
+-- 
+2.56.1
+
