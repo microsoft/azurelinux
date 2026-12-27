@@ -1,0 +1,8 @@
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Read everything that the test server sends before expecting a timeout, because test_interrupt hangs the build if the data arrives in two parts"
+type = "patch-add"
+source = "../0003-tests-Read-all-data-before-expecting-a-timeout.patch"

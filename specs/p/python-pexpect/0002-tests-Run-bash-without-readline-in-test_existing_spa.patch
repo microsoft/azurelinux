@@ -1,0 +1,42 @@
+From 112961c85f24a078ccdfa192709b8dd0329fb5e7 Mon Sep 17 00:00:00 2001
+From: Azure Linux Automation
+ <41898282+github-actions[bot]@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 08:32:48 +0000
+Subject: [PATCH 2/3] tests: Run bash without readline in test_existing_spawn
+
+The test hands an interactive bash with echo enabled to REPLWrapper,
+which turns the terminal's ECHO flag off and then sends a command that
+sets PS1 and PS2. Readline reads the ECHO flag when it prepares the
+terminal for a prompt, and from then on echoes input itself. If bash
+shows its first prompt before REPLWrapper clears the flag, as happens on
+a busy machine, the command is echoed. The echo contains both new
+prompts, so REPLWrapper takes it for real prompts and run_command()
+fails with "ValueError: Continuation prompt found - input was
+incomplete".
+
+Start bash with --noediting, so that only the terminal echoes input and
+REPLWrapper can reliably turn it off. The test still covers what it is
+for: an existing spawn with echo enabled.
+
+Downstream-only: written for Azure Linux, not submitted upstream.
+---
+ tests/test_replwrap.py | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/tests/test_replwrap.py b/tests/test_replwrap.py
+index 5ac782a..7d029d7 100644
+--- a/tests/test_replwrap.py
++++ b/tests/test_replwrap.py
+@@ -87,7 +87,8 @@ class REPLWrapTestCase(unittest.TestCase):
+         self.assertEqual(res.strip().splitlines(), ['1 2', '3 4'])
+ 
+     def test_existing_spawn(self):
+-        child = pexpect.spawn("bash", timeout=5, encoding='utf-8')
++        # readline would echo the input itself if it starts before echo is off.
++        child = pexpect.spawn("bash --noediting", timeout=5, encoding='utf-8')
+         repl = replwrap.REPLWrapper(child, re.compile('[$#]'),
+                                     "PS1='{0}' PS2='{1}' "
+                                     "PROMPT_COMMAND=''")
+-- 
+2.56.1
+

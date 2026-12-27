@@ -1,0 +1,8 @@
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Run bash without readline in test_existing_spawn, because readline echoes the prompt change on busy builders"
+type = "patch-add"
+source = "../0002-tests-Run-bash-without-readline-in-test_existing_spa.patch"
