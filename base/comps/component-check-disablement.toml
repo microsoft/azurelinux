@@ -36,7 +36,6 @@ components = [
     "golang-github-onsi-ginkgo-2",
     "golang-github-onsi-gomega",
     "golang-github-pelletier-toml",
-    "golang-github-pkg-errors",
     "golang-github-pkg-sftp",
     "golang-github-pmezard-difflib",
     "golang-github-rcrowley-metrics",

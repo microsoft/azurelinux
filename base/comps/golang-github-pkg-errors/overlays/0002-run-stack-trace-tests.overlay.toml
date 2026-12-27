@@ -1,0 +1,15 @@
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Accept the name that the Go compiler gives an inlined closure, which made TestStackTrace fail"
+type = "patch-add"
+source = "0002-tests-accept-inlined-closure-name.patch"
+
+[[overlays]]
+description = "Run TestStackTrace and TestStackTraceFormat again by emptying the list of tests that a loop skips"
+type = "spec-search-replace"
+section = "%check"
+regex = '^for test in "TestStackTrace" "TestStackTraceFormat" \\$'
+replacement = 'for test in \'

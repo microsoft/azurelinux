@@ -1,0 +1,37 @@
+From 43e7d2b18a50b7c0bcae08321c15f0a1b792e4b8 Mon Sep 17 00:00:00 2001
+From: Azure Linux Automation
+ <41898282+github-actions[bot]@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 02:28:10 +0000
+Subject: [PATCH] tests: accept the name of an inlined closure in
+ TestStackTrace
+
+TestStackTrace expects the closure nested in its second closure to be named
+"TestStackTrace.func2.1". When the Go compiler inlines the outer closure
+into the test, it names the inlined copy of the nested one
+"TestStackTrace.TestStackTrace.func2.func3" instead. The stack trace itself
+is correct: the file, the line and the calling frames are as expected.
+
+Accept both names. The expected value is already a regular expression. Keep
+the change on one line, because the tests in this file check line numbers.
+
+Downstream-only: written for Azure Linux, not submitted upstream.
+---
+ stack_test.go | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/stack_test.go b/stack_test.go
+index aa10a72..0c44c6c 100644
+--- a/stack_test.go
++++ b/stack_test.go
+@@ -145,7 +145,7 @@ func TestStackTrace(t *testing.T) {
+ 				return Errorf("hello %s", fmt.Sprintf("world: %s", "ooh"))
+ 			}()
+ 		}()), []string{
+-			`github.com/pkg/errors.TestStackTrace.func2.1` +
++			`github.com/pkg/errors.TestStackTrace.(func2.1|TestStackTrace.func2.func3)` +
+ 				"\n\t.+/github.com/pkg/errors/stack_test.go:145", // this is the stack of Errorf
+ 			`github.com/pkg/errors.TestStackTrace.func2` +
+ 				"\n\t.+/github.com/pkg/errors/stack_test.go:146", // this is the stack of Errorf's caller
+-- 
+2.56.1
+
