@@ -18,7 +18,6 @@ components = [
     "golang-github-cenkalti-backoff4",
     "golang-github-coreos-systemd",
     "golang-github-evanphx-json-patch",
-    "golang-github-gobwas-glob",
     "golang-github-gogo-protobuf",
     "golang-github-google-cel",
     "golang-github-google-gofuzz",
