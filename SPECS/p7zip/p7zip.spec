@@ -1,7 +1,7 @@
 Summary:        Very high compression ratio file archiver
 Name:           p7zip
 Version:        16.02
-Release:        23%{?dist}
+Release:        24%{?dist}
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 # Files under C/Compress/Lzma/ are dual LGPL or CPL
@@ -32,6 +32,12 @@ Patch14:        0001-fix-out-of-mem.patch
 # Patch to fix CVE-2018-5996 is for RAR functionality compression bug.
 # It is not vulnerable hence adding nopatch
 Patch15:        CVE-2018-5996.nopatch
+Patch16:        CVE-2026-139948.patch
+Patch17:        CVE-2026-139949.patch
+Patch18:        CVE-2026-139950.patch
+Patch19:        CVE-2026-139951.patch
+Patch20:        CVE-2026-138296.patch
+Patch21:        CVE-2026-139947.patch
 
 BuildRequires:  make
 BuildRequires:  gcc
@@ -105,6 +111,9 @@ make install \
 mv %{buildroot}%{_docdir}/p7zip/DOC/* %{buildroot}%{_docdir}/p7zip
 rmdir %{buildroot}%{_docdir}/p7zip/DOC/
 
+# Package the manual license page only as %license.
+rm %{buildroot}%{_docdir}/p7zip/MANUAL/general/license.htm
+
 %check
 make test
 
@@ -127,10 +136,15 @@ make test
 %{_mandir}/man1/7z.1*
 
 %files doc
+%license DOC/MANUAL/general/license.htm
 %{_docdir}/p7zip/MANUAL
 %doc contrib/
 
 %changelog
+* Wed Dec 09 2026 Kanishk Bansal <kanbansal@microsoft.com> - 16.02-24
+- Patch for CVE-2026-138296, CVE-2026-139947, CVE-2026-139948, CVE-2026-139949, CVE-2026-139950, CVE-2026-139951
+- Install the manual license page with %license instead of as documentation.
+
 * Wed Sep 20 2023 Jon Slobodzian <joslobo@microsoft.com> - 16.02-23
 - Recompile with stack-protection fixed gcc version (CVE-2023-4039)
 
@@ -429,4 +443,3 @@ make test
 
 * Sun Aug 29 2004 Marcin Zajaczkowski <mszpak@wp.pl>
  - initial release
-
