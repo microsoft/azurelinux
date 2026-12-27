@@ -3,7 +3,6 @@
 [component-groups.check-skip-initial-failures]
 description = "Components with check failures during initial distro bringup"
 components = [
-    "bats",
     "breezy",
     "containerd",
     "dnf",
