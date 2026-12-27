@@ -1,0 +1,12 @@
+# The pretty formatter runs `tput cols`, which exits with an error when TERM is
+# unset, so every test that uses that formatter fails. Upstream's CI sets the
+# same value for the same reason (.github/workflows/tests.yml).
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Set TERM in %check: Koji's builders do not set it, and the tests of the pretty formatter need it for tput"
+type = "spec-prepend-lines"
+section = "%check"
+lines = ["export TERM=linux"]
