@@ -1,0 +1,9 @@
+[metadata]
+category = "azl-release-management"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Reserve a release floor for the temporary CT PR-check end-to-end side-tag build"
+type = "spec-set-tag"
+tag = "Release"
+value = "0.1227000.%{checkout}%{?dist}"
