@@ -2,7 +2,7 @@
 %define _confdir %{_sysconfdir}
 Summary:        The Apache HTTP Server
 Name:           httpd
-Version:        2.4.71
+Version:        2.4.72
 Release:        1%{?dist}
 License:        Apache-2.0
 Vendor:         Microsoft Corporation
@@ -345,6 +345,9 @@ fi
 %{_libexecdir}/httpd-ssl-pass-dialog
 
 %changelog
+* Sun Dec 13 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 2.4.72-1
+- Auto-upgrade to 2.4.72 - for CVE-2026-137884, CVE-2026-58577, CVE-2026-137827, CVE-2026-141404, CVE-2026-138785, CVE-2026-130902, CVE-2026-128881, CVE-2026-138782, CVE-2026-135118, CVE-2026-121991, CVE-2026-106165, CVE-2026-140065, CVE-2026-136280, CVE-2026-130807
+
 * Thu Nov 12 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 2.4.71-1
 - Auto-upgrade to 2.4.71 - for CVE-2026-119618, CVE-2026-106023, CVE-2026-109163
 
