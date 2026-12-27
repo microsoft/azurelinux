@@ -30,7 +30,7 @@
 
 Summary:        Linux Kernel
 Name:           kernel-hwe
-Version:        6.18.68.1
+Version:        6.18.71.2
 Release:        2%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
@@ -431,8 +431,11 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %{_sysconfdir}/bash_completion.d/bpftool
 
 %changelog
-* Sun Dec 27 2026 Mitch Zhu <mitchzhu@microsoft.com> - 6.18.68.1-2
+* Sun Dec 27 2026 Mitch Zhu <mitchzhu@microsoft.com> - 6.18.71.2-2
 - Expose immutable single-device Btrfs backing to IPE at mount time.
+
+* Thu Dec 24 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.71.2-1
+- Auto-upgrade to 6.18.71.2
 
 * Thu Dec 17 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.68.1-1
 - Auto-upgrade to 6.18.68.1

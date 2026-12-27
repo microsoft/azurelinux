@@ -1,0 +1,38 @@
+From: Billie Alsup <balsup@cisco.com>
+Subject: [PATCH] omuxsock: do not close and reopen the socket for every message
+
+doAction() calls doTryResume() before every message, and doTryResume()
+unconditionally closed the socket and opened a new one. Each forwarded
+message therefore cost close() + socket() in addition to sendto().
+
+Only open the socket when it is not already open. The socket is an
+unconnected SOCK_DGRAM socket and every sendto() names the destination,
+so keeping it open does not change delivery or error handling.
+
+This is item (d) of upstream PR https://github.com/rsyslog/rsyslog/pull/5630
+(commit ff3ec4c31dc3, released in v8.2512.0), backported without the rest of
+that PR's new omuxsock features.
+
+Upstream-Status: Backport [https://github.com/rsyslog/rsyslog/commit/ff3ec4c31dc3]
+---
+--- a/plugins/omuxsock/omuxsock.c
++++ b/plugins/omuxsock/omuxsock.c
+@@ -324,12 +324,13 @@
+ {
+ 	DEFiRet;
+ 
+-	DBGPRINTF("omuxsock trying to resume\n");
+-	closeSocket(pData);
+-	iRet = openSocket(pData);
++	if(pData->sock == INVLD_SOCK) {
++		DBGPRINTF("omuxsock trying to resume\n");
++		iRet = openSocket(pData);
+ 
+-	if(iRet != RS_RET_OK) {
+-		iRet = RS_RET_SUSPENDED;
++		if(iRet != RS_RET_OK) {
++			iRet = RS_RET_SUSPENDED;
++		}
+ 	}
+ 
+ 	RETiRet;

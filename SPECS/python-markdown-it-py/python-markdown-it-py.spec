@@ -9,7 +9,7 @@ High speed & safe by default
 Summary:        Python port of markdown-it
 Name:           python-%{pypi_name}
 Version:        3.0.0
-Release:        6%{?dist}
+Release:        7%{?dist}
 License:        MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -56,7 +56,7 @@ sed -i '/"pytest-cov",/d' pyproject.toml
 %pyproject_save_files markdown_it
 
 %check
-pip3 install iniconfig linkify-it-py pytest-regressions
+pip3 install iniconfig==1.1.1 linkify-it-py==2.2.1 pytest-regressions==2.11.0
 %pytest tests/
 
 %files -n python3-%{pypi_name} -f %{pyproject_files}
@@ -65,6 +65,9 @@ pip3 install iniconfig linkify-it-py pytest-regressions
 %{_bindir}/markdown-it
 
 %changelog
+* Thu Dec 24 2026 Kshitiz Godara <kgodara@microsoft.com> - 3.0.0-7
+- Pin check dependencies to the compatible versions of the package.
+
 * Mon May 13 2024 Sam Meluch <sammeluch@microsoft.com> - 3.0.0-6
 - Add missing dep on pytest for check section
 

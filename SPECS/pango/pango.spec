@@ -1,7 +1,7 @@
 Summary:        library for laying out and rendering of text.
 Name:           pango
 Version:        1.51.2
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        LGPLv2 OR MPLv1.1
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -10,6 +10,8 @@ URL:            https://pango.org
 Source0:        https://download.gnome.org/sources/pango/1.51/%{name}-%{version}.tar.xz
 # All the tests were failing on same reason
 Patch0:         0001-skip-tests-which-are-known-to-fail.patch
+Patch1:         CVE-2026-147322.patch
+Patch2:         CVE-2026-147323.patch
 BuildRequires:  cairo-devel >= 1.18.0
 BuildRequires:  fontconfig
 BuildRequires:  fontconfig-devel
@@ -73,6 +75,9 @@ find %{buildroot} -type f -name "*.la" -delete -print
 %{_libdir}/pkgconfig/pangoft2.pc
 
 %changelog
+* Thu Dec 10 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.51.2-3
+- Patch for CVE-2026-147323, CVE-2026-147322
+
 * Mon Jul 27 2026 Vijayender Putta <v-vijputta@microsoft.com> - 1.51.2-2
 - Fix ptest error
 

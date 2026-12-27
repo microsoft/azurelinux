@@ -1,0 +1,32 @@
+diff --git a/tests/test_api_jwt.py b/tests/test_api_jwt.py
+index c0c3d60..9abc442 100644
+--- a/tests/test_api_jwt.py
++++ b/tests/test_api_jwt.py
+@@ -520,16 +520,25 @@ class TestJWT:
+         jwt_message = jwt.encode(payload, secret)
+ 
+         # With 5 seconds leeway, should be ok
+-        for leeway in (5, timedelta(seconds=5)):
++        for leeway in (5.0,):
+             decoded = jwt.decode(
+                 jwt_message, secret, leeway=leeway, algorithms=["HS256"]
+             )
+             assert decoded == payload
+ 
++        decoded = jwt.decode(
++            jwt_message, secret, leeway=timedelta(seconds=5), algorithms=["HS256"]
++        )
++        assert decoded == payload
++
+         # With 1 seconds, should fail
+-        for leeway in (1, timedelta(seconds=1)):
++        for leeway in (1.0,):
+             with pytest.raises(ExpiredSignatureError):
+                 jwt.decode(jwt_message, secret, leeway=leeway, algorithms=["HS256"])
++        with pytest.raises(ExpiredSignatureError):
++            jwt.decode(
++                jwt_message, secret, leeway=timedelta(seconds=1), algorithms=["HS256"]
++            )
+ 
+     def test_decode_with_notbefore_with_leeway(
+         self, jwt: PyJWT, payload: dict[str, object]
