@@ -6670,8 +6670,8 @@
         "type": "other",
         "other": {
           "name": "hyperv-daemons",
-          "version": "6.6.165.1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.165.1.tar.gz"
+          "version": "6.6.165.2",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.165.2.tar.gz"
         }
       }
     },
@@ -8300,6 +8300,16 @@
       "component": {
         "type": "other",
         "other": {
+          "name": "kata-nvrc",
+          "version": "0.1.9",
+          "downloadUrl": "https://github.com/NVIDIA/nvrc/archive/refs/tags/v0.1.9.tar.gz"
+        }
+      }
+    },
+    {
+      "component": {
+        "type": "other",
+        "other": {
           "name": "kbd",
           "version": "2.2.0",
           "downloadUrl": "http://ftp.altlinux.org/pub/people/legion/kbd/kbd-2.2.0.tar.xz"
@@ -8351,8 +8361,8 @@
         "type": "other",
         "other": {
           "name": "kernel",
-          "version": "6.6.165.1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.165.1.tar.gz"
+          "version": "6.6.165.2",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.165.2.tar.gz"
         }
       }
     },
@@ -8361,8 +8371,8 @@
         "type": "other",
         "other": {
           "name": "kernel-64k",
-          "version": "6.6.165.1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.165.1.tar.gz"
+          "version": "6.6.165.2",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.165.2.tar.gz"
         }
       }
     },
@@ -8371,8 +8381,8 @@
         "type": "other",
         "other": {
           "name": "kernel-headers",
-          "version": "6.6.165.1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.165.1.tar.gz"
+          "version": "6.6.165.2",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.165.2.tar.gz"
         }
       }
     },
@@ -8401,8 +8411,8 @@
         "type": "other",
         "other": {
           "name": "kernel-ipe",
-          "version": "6.6.165.1",
-          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.165.1.tar.gz"
+          "version": "6.6.165.2",
+          "downloadUrl": "https://github.com/microsoft/CBL-Mariner-Linux-Kernel/archive/rolling-lts/mariner-3/6.6.165.2.tar.gz"
         }
       }
     },
@@ -13952,8 +13962,8 @@
         "type": "other",
         "other": {
           "name": "mtools",
-          "version": "4.0.43",
-          "downloadUrl": "ftp://ftp.gnu.org/gnu/mtools/mtools-4.0.43.tar.gz"
+          "version": "4.0.50",
+          "downloadUrl": "https://ftp.gnu.org/gnu/mtools/mtools-4.0.50.tar.gz"
         }
       }
     },
@@ -29046,8 +29056,8 @@
         "type": "other",
         "other": {
           "name": "SymCrypt-OpenSSL",
-          "version": "1.10.2",
-          "downloadUrl": "https://github.com/microsoft/SymCrypt-OpenSSL/archive/v1.10.2.tar.gz"
+          "version": "1.10.4",
+          "downloadUrl": "https://github.com/microsoft/SymCrypt-OpenSSL/archive/v1.10.4.tar.gz"
         }
       }
     },
