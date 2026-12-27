@@ -1,0 +1,20 @@
+# The commit comes from https://github.com/gobwas/glob/pull/70, which was closed
+# without being merged because the v1 rewrite deleted match/debug/debug.go.
+# Drop this when the package moves to a version without that file.
+[metadata]
+category = "upstream-backport"
+upstream-status = "upstreamable"
+commits = [
+    { url = "https://github.com/gobwas/glob/commit/7274325231bc91c3b5b97eb26ebb5ccaa2d2b715" },
+]
+
+[[overlays]]
+description = "Fix the non-constant format strings that go vet rejects when %check tests match/debug"
+type = "patch-add"
+source = "../0001-Fix-non-constant-Fprintf-format-strings.patch"
+
+[[overlays]]
+description = "Apply the patch after %goprep, which does not apply registered patches"
+type = "spec-append-lines"
+section = "%prep"
+lines = ["%autopatch -p1", ""]
