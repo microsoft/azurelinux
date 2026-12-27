@@ -1,0 +1,12 @@
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+bugs = [
+    { url = "https://github.com/pexpect/pexpect/issues/510" },
+    { url = "https://github.com/pexpect/pexpect/issues/799" },
+]
+
+[[overlays]]
+description = "Wait for the child in test_spawn_uses_env, which reads its exit status before it is set on busy builders"
+type = "patch-add"
+source = "../0001-tests-Wait-for-the-child-before-checking-its-exit-st.patch"

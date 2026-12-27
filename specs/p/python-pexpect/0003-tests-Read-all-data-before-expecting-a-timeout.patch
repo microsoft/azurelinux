@@ -1,0 +1,40 @@
+From b08ac620ddc08ed0c19e0bd08de27a79e74a1184 Mon Sep 17 00:00:00 2001
+From: Azure Linux Automation
+ <41898282+github-actions[bot]@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 09:28:12 +0000
+Subject: [PATCH 3/3] tests: Read all data before expecting a timeout
+
+test_interrupt and test_multiple_interrupts start a child process that
+reads once, reports that it has read everything, and expects its next
+read to time out. But the test server sends its greeting and its prompt
+separately. If they do not arrive together, the first read returns only
+the greeting, and the second one returns the prompt instead of timing
+out. The child then exits without setting the timed_out event, and the
+tests wait for that event forever, which hangs the package build.
+
+Read up to the prompt first. It is the last thing that the server sends
+before it waits for an answer, so the next read has to time out.
+
+Downstream-only: written for Azure Linux, not submitted upstream.
+---
+ tests/test_socket.py | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/tests/test_socket.py b/tests/test_socket.py
+index 6521d36..19b5d7e 100644
+--- a/tests/test_socket.py
++++ b/tests/test_socket.py
+@@ -151,8 +151,8 @@ class ExpectTestCase(PexpectTestCase.PexpectTestCase):
+             sock = socket.socket(self.af, socket.SOCK_STREAM)
+             sock.connect((self.host, self.port))
+             session = self.spawn(sock, timeout=10)
+-            # Get all data from server
+-            session.read_nonblocking(size=4096)
++            # Get all data from server. It can arrive in more than one part.
++            session.expect(self.prompt1)
+             all_read.set()
+             # This read should timeout
+             session.read_nonblocking(size=4096)
+-- 
+2.56.1
+

@@ -8,7 +8,7 @@
 Name:           python-%{modname}
 Summary:        Unicode-aware Pure Python Expect-like module
 Version:        4.9.0
-Release: 19%{?dist}
+Release: 20%{?dist}
 
 # All the files have ISC license except the
 # following two that have BSD license:
@@ -22,6 +22,9 @@ Source0:        %{url}/archive/%{version}/%{modname}-%{version}.tar.gz
 Patch:          https://github.com/pexpect/pexpect/pull/794.patch
 # Tests: Avoid the multiprocessing forkserver method (for Python 3.14+ compatibility)
 Patch:          https://github.com/pexpect/pexpect/pull/808.patch
+Patch2: 0001-tests-Wait-for-the-child-before-checking-its-exit-st.patch
+Patch3: 0002-tests-Run-bash-without-readline-in-test_existing_spa.patch
+Patch4: 0003-tests-Read-all-data-before-expecting-a-timeout.patch
 
 BuildRequires:  /usr/bin/man
 %if %{with check}
@@ -85,9 +88,6 @@ rm -rf %{buildroot}%{python3_sitelib}/pexpect/tests
 
 %if %{with check}
 %check
-# Check section disabled: Disabling checks for initial set of failures.
-exit 0
-
 export PYTHONIOENCODING=UTF-8
 # workaround for https://bugzilla.redhat.com/show_bug.cgi?id=1914843
 # upstream: https://github.com/pexpect/pexpect/issues/669

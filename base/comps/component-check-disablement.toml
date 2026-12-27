@@ -104,7 +104,6 @@ components = [
     "python-matplotlib",
     "python-msrest",
     "python-oslo-config",
-    "python-pexpect",
     "python-psutil",
     "python-pyftpdlib",
     "python-scikit-image",

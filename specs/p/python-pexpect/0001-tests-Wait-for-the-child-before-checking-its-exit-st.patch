@@ -1,0 +1,39 @@
+From f76b9733f8a0cbc12d4e7ba88422c803ab9007d6 Mon Sep 17 00:00:00 2001
+From: Azure Linux Automation
+ <41898282+github-actions[bot]@users.noreply.github.com>
+Date: Sun, 27 Dec 2026 08:32:48 +0000
+Subject: [PATCH 1/3] tests: Wait for the child before checking its exit status
+
+test_spawn_uses_env reads the output of its child up to EOF and then
+asserts that child.exitstatus is 0. pexpect only sets exitstatus once it
+has reaped the child, in wait(), isalive() or close(). Whether that has
+happened after EOF depends on timing: the child closes its terminal
+before it has finished exiting, so on a busy machine exitstatus is still
+None and the test fails with "AssertionError: None != 0".
+
+Call child.wait() first. The test still checks the same exit status.
+
+Reported upstream, without a fix:
+https://github.com/pexpect/pexpect/issues/510
+https://github.com/pexpect/pexpect/issues/799
+
+Downstream-only: written for Azure Linux, not submitted upstream.
+---
+ tests/test_env.py | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/tests/test_env.py b/tests/test_env.py
+index ecaaa4b..c716365 100755
+--- a/tests/test_env.py
++++ b/tests/test_env.py
+@@ -65,6 +65,7 @@ class TestCaseEnv(PexpectTestCase.PexpectTestCase):
+             child = pexpect.spawn(script, env=environ)
+             out = child.readline()
+             child.expect(pexpect.EOF)
++            child.wait()
+         self.assertEqual(child.exitstatus, 0)
+         self.assertEqual(out.rstrip(), b'pexpect test value')
+ 
+-- 
+2.56.1
+
