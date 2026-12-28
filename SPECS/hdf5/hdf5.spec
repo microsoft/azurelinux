@@ -12,7 +12,7 @@
 Summary:        A general purpose library and file format for storing scientific data
 Name:           hdf5
 Version:        1.14.6
-Release:        7%{?dist}
+Release:        8%{?dist}
 License:        BSD
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -55,6 +55,9 @@ Patch29:        CVE-2026-120689.patch
 Patch30:        CVE-2026-120754.patch
 Patch31:        CVE-2026-120757.patch
 Patch32:        CVE-2026-120758.patch
+Patch33:        CVE-2026-120760.patch
+Patch34:        CVE-2026-159041.patch
+Patch35:        CVE-2026-19024.patch
 
 # For patches/rpath
 BuildRequires:  automake
@@ -426,6 +429,9 @@ done
 
 
 %changelog
+* Mon Dec 28 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.14.6-8
+- Patch for CVE-2026-19024, CVE-2026-159041, CVE-2026-120760
+
 * Tue Oct 27 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.14.6-7
 - Patch for CVE-2026-19029, CVE-2026-120689, CVE-2026-120758, CVE-2026-120757, CVE-2026-120754
 
