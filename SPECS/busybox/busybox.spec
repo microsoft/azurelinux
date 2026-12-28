@@ -30,6 +30,7 @@ Patch16:        CVE-2026-108119.patch
 Patch17:        CVE-2026-88831.patch
 Patch18:        CVE-2026-88832.patch
 Patch19:        CVE-2026-88839.patch
+Patch20:        CVE-2026-88830.patch
 BuildRequires:  gcc
 BuildRequires:  glibc-static >= 2.38-21%{?dist}
 BuildRequires:  libselinux-devel >= 1.27.7-2
@@ -122,7 +123,7 @@ cd testsuite
 
 %changelog
 * Thu Dec 24 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.36.1-31
-- Patch for CVE-2026-88839, CVE-2026-88832, CVE-2026-88831, CVE-2026-108119
+- Patch for CVE-2026-88839, CVE-2026-88832, CVE-2026-88831, CVE-2026-108119, CVE-2026-88830
 
 * Sun Nov 29 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.36.1-30
 - Patch for CVE-2026-124742
