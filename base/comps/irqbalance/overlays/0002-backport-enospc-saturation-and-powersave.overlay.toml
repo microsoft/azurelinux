@@ -1,0 +1,10 @@
+[metadata]
+category = "upstream-backport"
+upstream-status = "upstreamable"
+commits = [{ url = "https://github.com/Irqbalance/irqbalance/commit/3877aea8a82dfda8724e4b412c18082587080949" }]
+bugs = [{ url = "https://github.com/Irqbalance/irqbalance/pull/366" }]
+
+[[overlays]]
+description = "Keep requeued ENOSPC CPUs saturated and exclude powersave CPUs from fallback"
+type = "patch-add"
+source = "../0002-activate-preserve-enospc-saturation-and-skip-powersave-cpus.patch"

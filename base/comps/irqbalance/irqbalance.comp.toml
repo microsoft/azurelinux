@@ -1,0 +1,8 @@
+[components.irqbalance]
+
+# Use the upstream release until the Fedora 43 spec is updated.
+[[components.irqbalance.source-files]]
+filename = "irqbalance-1.9.5.tar.gz"
+hash = "03734f005f3326900f3c08fa982c76245f1adb04babdf36f1471ab5c169807838215445f707758fe2a4b20299861effc1e66d8fcef661d8f04ae0e5c496f171c"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/Irqbalance/irqbalance/archive/v1.9.5/irqbalance-1.9.5.tar.gz" }
