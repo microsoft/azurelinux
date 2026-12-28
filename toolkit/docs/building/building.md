@@ -884,7 +884,6 @@ Authentication mode for downloading source files for SRPM packing. Valid options
 | USE_CCACHE                       | n                                                                                                      | Use ccache automatically to speed up repeat package builds.
 | MAX_CPU                          |                                                                                                        | Max number of CPUs used for package building. Use 0 for unlimited. Overrides `%_smp_ncpus_max` macro.
 | BUILD_TOOLS_NONPROD              | n                                                                                                      | Enables non-production features in the go build tools.
-| IMAGE_CUSTOMIZER_VERSION_PREVIEW | -dev.\<date>.\<time>+\<commit-id>                                                                      | Overrides the prefix suffix of the Image Customizer version string.
 
 ---
 
