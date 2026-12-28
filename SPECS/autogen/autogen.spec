@@ -1,7 +1,7 @@
 Summary:        The Automated Text and Program Generation Tool
 Name:           autogen
 Version:        5.18.16
-Release:        9%{?dist}
+Release:        10%{?dist}
 License:        GPLv3+
 URL:            https://www.gnu.org/software/autogen/
 Source0:        https://ftp.gnu.org/gnu/autogen/rel%{version}/%{name}-%{version}.tar.xz
@@ -10,6 +10,7 @@ Source0:        https://ftp.gnu.org/gnu/autogen/rel%{version}/%{name}-%{version}
 # accept Guile 3.x versions as well.
 # See https://sourceforge.net/p/autogen/bugs/196/
 Patch1:         allow-guile-3.0.patch
+Patch2:         CVE-2026-102751.patch
 Group:          System Environment/Tools
 Vendor:         Microsoft Corporation
 BuildRequires:  guile-devel
@@ -87,6 +88,9 @@ make -k check
 %exclude /usr/share/info/
 
 %changelog
+* Mon Dec 28 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 5.18.16-10
+- Patch for CVE-2026-102751
+
 * Tue Jan 23 2024 Kanika Nema <kanikanema@microsoft.com> - 5.18.16-9
 - Add a patch to build autogen with guile 3.x
 
