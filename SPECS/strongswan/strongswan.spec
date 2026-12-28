@@ -12,7 +12,7 @@
 
 Name:           strongswan
 Version:        5.9.14
-Release:        11%{?dist}
+Release:        12%{?dist}
 Summary:        An OpenSource IPsec-based VPN and TNC solution
 # Automatically converted from old format: GPLv2+ - review is highly recommended.
 License:        GPL-2.0-or-later
@@ -44,6 +44,15 @@ Patch15:        CVE-2026-78131.patch
 Patch16:        CVE-2026-78132.patch
 Patch17:        CVE-2026-78134.patch
 Patch18:        CVE-2026-78135.patch
+Patch19:        CVE-2026-132811.patch
+Patch20:        CVE-2026-132812.patch
+Patch21:        CVE-2026-132813.patch
+Patch22:        CVE-2026-132816.patch
+Patch23:        CVE-2026-132817.patch
+Patch24:        CVE-2026-132818.patch
+Patch25:        CVE-2026-132819.patch
+Patch26:        CVE-2026-132820.patch
+Patch27:        CVE-2026-132821.patch
 
 BuildRequires:  autoconf
 BuildRequires:  automake
@@ -438,6 +447,9 @@ install -D -m 0644 %{SOURCE3} %{buildroot}/%{_tmpfilesdir}/strongswan-starter.co
 %endif
 
 %changelog
+* Mon Dec 28 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 5.9.14-12
+- Patch for CVE-2026-132821, CVE-2026-132820, CVE-2026-132819, CVE-2026-132818, CVE-2026-132817, CVE-2026-132816, CVE-2026-132813, CVE-2026-132812, CVE-2026-132811
+
 * Fri Sep 11 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 5.9.14-11
 - Patch for CVE-2026-78135, CVE-2026-78134, CVE-2026-78132, CVE-2026-78131, CVE-2026-78130, CVE-2026-78129, CVE-2026-78127, CVE-2026-78126, CVE-2026-78124, CVE-2026-78123
 
