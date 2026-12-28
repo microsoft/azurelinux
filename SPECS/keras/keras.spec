@@ -3,7 +3,7 @@
 Summary:        Keras is a high-level neural networks API.
 Name:           keras
 Version:        3.3.3
-Release:        9%{?dist}
+Release:        10%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -20,6 +20,8 @@ Patch5:        CVE-2026-0897.patch
 Patch6:        CVE-2026-1669.patch
 Patch7:        CVE-2026-12480.patch
 Patch8:        CVE-2026-12484.patch
+Patch9:        CVE-2026-13123.patch
+Patch10:       CVE-2026-13263.patch
 
 # Fix for CVE-2025-9906 included as part of CVE-2025-8747 and kept here as nopatch
 # and commented out, because from patch command perspective, these files
@@ -84,6 +86,9 @@ python3 pip_build.py --install
 
 
 %changelog
+* Mon Dec 28 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.3.3-10
+- Patch for CVE-2026-13263, CVE-2026-13123
+
 * Wed Nov 04 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.3.3-9
 - Patch for CVE-2026-12484
 
