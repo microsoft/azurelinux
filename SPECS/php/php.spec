@@ -32,7 +32,7 @@
 %global with_qdbm     0
 Summary:        PHP scripting language for creating dynamic web sites
 Name:           php
-Version:        8.3.37
+Version:        8.3.38
 Release:        1%{?dist}
 # All files licensed under PHP version 3.01, except
 # Zend is licensed under Zend
@@ -1517,6 +1517,9 @@ systemctl try-restart php-fpm.service >/dev/null 2>&1 || :
 %dir %{_datadir}/php/preload
 
 %changelog
+* Thu Dec 17 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 8.3.38-1
+- Auto-upgrade to 8.3.38 - for CVE-2026-151113, CVE-2026-150630, CVE-2024-8928, CVE-2026-150739, CVE-2026-150387, CVE-2026-151070, CVE-2026-151083, CVE-2026-150691, CVE-2026-150690, CVE-2026-151112, CVE-2026-150728, CVE-2026-151055, CVE-2026-151056, CVE-2026-128988, CVE-2026-150185
+
 * Thu Nov 19 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 8.3.37-1
 - Auto-upgrade to 8.3.37 - for CVE-2026-115560, CVE-2026-126714, CVE-2026-129481,
   CVE-2026-129496, CVE-2026-129538, CVE-2026-129291, CVE-2026-129289, CVE-2026-129292,

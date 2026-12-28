@@ -1,7 +1,7 @@
 {
   "Signatures": {
-    "config": "986e05083e63def2c0f055ccb0eafd2b63d2eccd642db8d918d3b8f39a074fec",
-    "config_aarch64": "2aa389e92cf9aa6a5d59d36fd5785fa3558a456be6480f371fa74463a7b61d93",
-    "kernel-uvm-6.18.58.mshv3.tar.gz": "b521d0c7ea721dfe4d4975eb30799ea18bacfe36d626586827aeb8245d7ac423"
+    "config": "55086ccfa58cddc18b29adfe836312b3c21a4fed98b62b5fe1b733e422a72147",
+    "config_aarch64": "a2ff42fbaebe3010c8f79a1d962a6a5a0d3a67c9ee02d7e028f38d161b92e5c7",
+    "kernel-uvm-6.18.58.mshv5.tar.gz": "b8e365e2fcb1d04c12bd683965d20c8d1968b2ad85996da505632aaf2e65b12f"
   }
 }

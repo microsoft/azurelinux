@@ -2311,6 +2311,7 @@
                 "kata-containers-cc",
                 "kata-nvrc",
                 "kata-packages-uvm",
+                "kata-packages-uvm-hpc",
                 "keras",
                 "kernel-64k-signed",
                 "kernel-hwe-signed",

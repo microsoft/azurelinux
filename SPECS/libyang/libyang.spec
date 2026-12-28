@@ -1,7 +1,7 @@
 Summary:        YANG data modeling language library
 Name:           libyang
 Version:        2.1.148
-Release:        5%{?dist}
+Release:        6%{?dist}
 License:        BSD
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -12,6 +12,7 @@ Patch1:         CVE-2026-41401.patch
 Patch2:         CVE-2026-115327.patch
 Patch3:         CVE-2026-136905.patch
 Patch4:         CVE-2026-136906.patch
+Patch5:         CVE-2026-136908.patch
 BuildRequires:  cmake
 BuildRequires:  doxygen
 BuildRequires:  gcc
@@ -96,6 +97,9 @@ cp -a doc/html %{buildroot}/%{_docdir}/libyang/html
 %{_docdir}/libyang
 
 %changelog
+* Thu Dec 03 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.1.148-6
+- Patch for CVE-2026-136908
+
 * Thu Nov 26 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.1.148-5
 - Patch for CVE-2026-136906, CVE-2026-136905
 
