@@ -1,7 +1,7 @@
 Summary:        Glib networking modules
 Name:           glib-networking
 Version:        2.78.0
-Release:        3%{?dist}
+Release:        4%{?dist}
 License:        GPLv2+ WITH exceptions
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -10,6 +10,7 @@ URL:            https://gitlab.gnome.org/GNOME/glib-networking/
 Source0:        https://download.gnome.org/sources/%{name}/2.78/%{name}-%{version}.tar.xz
 Patch0:         CVE-2026-10028.patch
 Patch1:         CVE-2026-103963.patch
+Patch2:         CVE-2026-113623.patch
 BuildRequires:  gcc
 BuildRequires:  gettext
 BuildRequires:  meson
@@ -49,6 +50,9 @@ implementation.
 %{_libdir}/gio/modules/libgiognutls.so
 
 %changelog
+* Mon Dec 28 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.78.0-4
+- Patch for CVE-2026-113623
+
 * Mon Nov 02 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.78.0-3
 - Patch for CVE-2026-103963
 
