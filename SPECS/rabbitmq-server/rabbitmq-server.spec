@@ -88,6 +88,10 @@ Patch75:		CVE-2026-144254.patch
 Patch76:		CVE-2026-144236.patch
 Patch77:		CVE-2026-145663.patch
 Patch78:		CVE-2026-136252.patch
+Patch79:		CVE-2026-144238.patch
+Patch80:		CVE-2026-144242.patch
+Patch81:		CVE-2026-160623.patch
+Patch82:		CVE-2026-160624.patch
 
 BuildRequires:  elixir
 BuildRequires:  erlang
@@ -145,7 +149,7 @@ done
 
 %changelog
 * Mon Dec 21 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.13.7-14
-- Patch for CVE-2026-136252
+- Patch for CVE-2026-136252, CVE-2026-160624, CVE-2026-160623, CVE-2026-144242, CVE-2026-144238
 
 * Fri Dec 04 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.13.7-13
 - Patch for CVE-2026-144255, CVE-2026-144253, CVE-2026-144252, CVE-2026-144251, CVE-2026-144250, CVE-2026-144249,
