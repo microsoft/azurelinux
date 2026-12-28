@@ -28,7 +28,7 @@ It is compatible with composer-cli and cockpit-composer clients.
 }
 
 Name:           osbuild-composer
-Release: 6%{?dist}
+Release: 7%{?dist}
 Summary:        An image building service based on osbuild
 
 # osbuild-composer doesn't have support for building i686 and armv7hl images
@@ -278,6 +278,7 @@ Patch2: CVE-2026-84304.patch
 Patch3: CVE-2026-116587.patch
 Patch4: CVE-2026-78660.patch
 Patch5: CVE-2026-78669.patch
+Patch6: CVE-2026-160082.patch
 %description
 %{common_description}
 
@@ -295,6 +296,10 @@ Patch5: CVE-2026-78669.patch
 %patch -P3 -p1
 %patch -P4 -p1
 %patch -P5 -p1
+%endif
+
+%if ! 0%{?rhel}
+%patch -P6 -p1
 %endif
 
 %build
