@@ -1,0 +1,19 @@
+[metadata]
+category = "azl-security-compliance"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Support composable OpenSSL group preferences without changing stock policies"
+type = "patch-add"
+source = "../openssl-composable-group-preferences.patch"
+
+[[overlays]]
+description = "Add the opt-in Azure Linux first-party policy separately from its implementation"
+type = "patch-add"
+source = "../azure-linux-1p-policy.patch"
+
+[[overlays]]
+description = "Advance the manual release for composable OpenSSL policy support"
+type = "spec-update-tag"
+tag = "Release"
+value = "2.git%{git_commit_hash}%{?dist}"

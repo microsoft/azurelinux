@@ -1,0 +1,1032 @@
+From fdd3587b9990edd482afd2c3e6e12d6ef05b7412 Mon Sep 17 00:00:00 2001
+From: Tobias Brick <tobiasb@microsoft.com>
+Date: Wed, 23 Dec 2026 18:06:20 +0000
+Subject: [PATCH 2/2] feat(policies): add azure linux first-party module
+
+Compose explicit OpenSSL group membership and group preferences with
+DEFAULT or FIPS. Preserve other base restrictions and backends, and
+honor later module edits. Singleton tiers enforce TLS 1.3 group ranking
+without setting server-only options in shared system defaults.
+
+Use the conventional AZURE-LINUX-1P module name and check both base
+combinations against complete generated backend references in make check.
+
+Signed-off-by: Tobias Brick <tobiasb@microsoft.com>
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+Source repository: https://gitlab.com/tobiasb-ms/fedora-crypto-policies
+Source commit (local; not yet published): fdd3587b9990edd482afd2c3e6e12d6ef05b7412
+No downstream code adaptations.
+---
+ Makefile                                      |   2 +
+ crypto-policies.7.txt                         |  22 ++++
+ policies/modules/AZURE-LINUX-1P.pmod          |  11 ++
+ tests/outputs/DEFAULT:AZURE-LINUX-1P-bind.txt |   9 ++
+ .../outputs/DEFAULT:AZURE-LINUX-1P-gnutls.txt | 114 ++++++++++++++++++
+ tests/outputs/DEFAULT:AZURE-LINUX-1P-java.txt |   4 +
+ tests/outputs/DEFAULT:AZURE-LINUX-1P-krb5.txt |   2 +
+ .../DEFAULT:AZURE-LINUX-1P-libreswan.txt      |   4 +
+ .../outputs/DEFAULT:AZURE-LINUX-1P-libssh.txt |   5 +
+ tests/outputs/DEFAULT:AZURE-LINUX-1P-nss.txt  |   8 ++
+ .../DEFAULT:AZURE-LINUX-1P-openssh.txt        |   8 ++
+ .../DEFAULT:AZURE-LINUX-1P-opensshserver.txt  |   9 ++
+ .../DEFAULT:AZURE-LINUX-1P-openssl_fips.txt   |   4 +
+ .../DEFAULT:AZURE-LINUX-1P-opensslcnf.txt     |  17 +++
+ .../DEFAULT:AZURE-LINUX-1P-rpm-sequoia.txt    |  73 +++++++++++
+ .../DEFAULT:AZURE-LINUX-1P-sequoia.txt        |  73 +++++++++++
+ tests/outputs/FIPS:AZURE-LINUX-1P-bind.txt    |  14 +++
+ tests/outputs/FIPS:AZURE-LINUX-1P-gnutls.txt  |  98 +++++++++++++++
+ tests/outputs/FIPS:AZURE-LINUX-1P-java.txt    |   4 +
+ tests/outputs/FIPS:AZURE-LINUX-1P-krb5.txt    |   2 +
+ .../outputs/FIPS:AZURE-LINUX-1P-libreswan.txt |   4 +
+ tests/outputs/FIPS:AZURE-LINUX-1P-libssh.txt  |   5 +
+ tests/outputs/FIPS:AZURE-LINUX-1P-nss.txt     |   8 ++
+ tests/outputs/FIPS:AZURE-LINUX-1P-openssh.txt |   8 ++
+ .../FIPS:AZURE-LINUX-1P-opensshserver.txt     |   9 ++
+ .../FIPS:AZURE-LINUX-1P-openssl_fips.txt      |   4 +
+ .../FIPS:AZURE-LINUX-1P-opensslcnf.txt        |  17 +++
+ .../FIPS:AZURE-LINUX-1P-rpm-sequoia.txt       |  73 +++++++++++
+ tests/outputs/FIPS:AZURE-LINUX-1P-sequoia.txt |  73 +++++++++++
+ tests/unit/test_azure_linux_1p.py             |  79 ++++++++++++
+ 30 files changed, 763 insertions(+)
+ create mode 100644 policies/modules/AZURE-LINUX-1P.pmod
+ create mode 100644 tests/outputs/DEFAULT:AZURE-LINUX-1P-bind.txt
+ create mode 100644 tests/outputs/DEFAULT:AZURE-LINUX-1P-gnutls.txt
+ create mode 100644 tests/outputs/DEFAULT:AZURE-LINUX-1P-java.txt
+ create mode 100644 tests/outputs/DEFAULT:AZURE-LINUX-1P-krb5.txt
+ create mode 100644 tests/outputs/DEFAULT:AZURE-LINUX-1P-libreswan.txt
+ create mode 100644 tests/outputs/DEFAULT:AZURE-LINUX-1P-libssh.txt
+ create mode 100644 tests/outputs/DEFAULT:AZURE-LINUX-1P-nss.txt
+ create mode 100644 tests/outputs/DEFAULT:AZURE-LINUX-1P-openssh.txt
+ create mode 100644 tests/outputs/DEFAULT:AZURE-LINUX-1P-opensshserver.txt
+ create mode 100644 tests/outputs/DEFAULT:AZURE-LINUX-1P-openssl_fips.txt
+ create mode 100644 tests/outputs/DEFAULT:AZURE-LINUX-1P-opensslcnf.txt
+ create mode 100644 tests/outputs/DEFAULT:AZURE-LINUX-1P-rpm-sequoia.txt
+ create mode 100644 tests/outputs/DEFAULT:AZURE-LINUX-1P-sequoia.txt
+ create mode 100644 tests/outputs/FIPS:AZURE-LINUX-1P-bind.txt
+ create mode 100644 tests/outputs/FIPS:AZURE-LINUX-1P-gnutls.txt
+ create mode 100644 tests/outputs/FIPS:AZURE-LINUX-1P-java.txt
+ create mode 100644 tests/outputs/FIPS:AZURE-LINUX-1P-krb5.txt
+ create mode 100644 tests/outputs/FIPS:AZURE-LINUX-1P-libreswan.txt
+ create mode 100644 tests/outputs/FIPS:AZURE-LINUX-1P-libssh.txt
+ create mode 100644 tests/outputs/FIPS:AZURE-LINUX-1P-nss.txt
+ create mode 100644 tests/outputs/FIPS:AZURE-LINUX-1P-openssh.txt
+ create mode 100644 tests/outputs/FIPS:AZURE-LINUX-1P-opensshserver.txt
+ create mode 100644 tests/outputs/FIPS:AZURE-LINUX-1P-openssl_fips.txt
+ create mode 100644 tests/outputs/FIPS:AZURE-LINUX-1P-opensslcnf.txt
+ create mode 100644 tests/outputs/FIPS:AZURE-LINUX-1P-rpm-sequoia.txt
+ create mode 100644 tests/outputs/FIPS:AZURE-LINUX-1P-sequoia.txt
+ create mode 100644 tests/unit/test_azure_linux_1p.py
+
+diff --git a/Makefile b/Makefile
+index 825326c..90477db 100644
+--- a/Makefile
++++ b/Makefile
+@@ -67,6 +67,8 @@ runcodespell:
+ check:
+ 	@mkdir -p output/compare
+ 	python/build-crypto-policies.py --strict --test --flat policies tests/outputs
++	python/build-crypto-policies.py --strict --policy DEFAULT:AZURE-LINUX-1P --test --flat policies tests/outputs
++	python/build-crypto-policies.py --strict --policy FIPS:AZURE-LINUX-1P --test --flat policies tests/outputs
+ 	python/build-crypto-policies.py --strict --policy FIPS:OSPP --test --flat policies tests/outputs
+ 	python/build-crypto-policies.py --strict --policy FIPS:ECDHE-ONLY --test --flat policies tests/outputs
+ 	python/build-crypto-policies.py --strict --policy FIPS:NO-ENFORCE-EMS --test --flat policies tests/outputs
+diff --git a/crypto-policies.7.txt b/crypto-policies.7.txt
+index 56609d4..7c207df 100644
+--- a/crypto-policies.7.txt
++++ b/crypto-policies.7.txt
+@@ -215,6 +215,28 @@ PROVIDED POLICIES
+   All cryptographic algorithms are disabled (used for debugging only, do not
+   use).
+ 
++AZURE LINUX FIRST-PARTY SUBPOLICY
++-------------------------------
++
++The *AZURE-LINUX-1P* module selects the Azure Linux first-party OpenSSL group
++membership and preferences. Select it as
++*DEFAULT:AZURE-LINUX-1P* or *FIPS:AZURE-LINUX-1P* to retain the selected base's
++other restrictions. It is not a standalone policy and does not change other
++backends. The module replaces OpenSSL group membership with its explicit list:
++the P384/ML-KEM-1024 and X25519/ML-KEM-768 hybrids, P384, ML-KEM-1024, P521,
++P256 and optional X25519. FFDHE groups are not included.
++
++Later modules compose with that membership and those preferences. For example,
++*FIPS:AZURE-LINUX-1P:NO-PQ* removes ML-KEM groups while retaining
++*\*secp384r1/secp521r1/secp256r1/?x25519*.
++Modules are applied left to right; selecting *AZURE-LINUX-1P* after a restriction
++module can re-enable groups that the earlier module removed.
++Selecting *FIPS:AZURE-LINUX-1P* does not itself enable OS-FIPS or establish
++FIPS/FedRAMP certification.
++The singleton tiers enforce server group ranking in TLS 1.3 without changing
++server cipher or signature preference. TLS 1.2 follows client group preference
++unless the application independently enables server preference.
++
+ CRYPTO POLICY DEFINITION FORMAT
+ ------------------------------
+ 
+diff --git a/policies/modules/AZURE-LINUX-1P.pmod b/policies/modules/AZURE-LINUX-1P.pmod
+new file mode 100644
+index 0000000..8fdfc1c
+--- /dev/null
++++ b/policies/modules/AZURE-LINUX-1P.pmod
+@@ -0,0 +1,11 @@
++# Azure Linux first-party OpenSSL preferences for DEFAULT or FIPS.
++# Other backends and non-group restrictions retain their base-policy settings.
++# Selecting FIPS:AZURE-LINUX-1P does not enable OS-FIPS or establish
++# FIPS/FedRAMP certification.
++
++# %suppress_experimental_value_warnings=true
++group@openssl = P384-MLKEM1024 MLKEM768-X25519 SECP384R1 \
++                MLKEM1024 SECP521R1 SECP256R1 X25519
++# %suppress_experimental_value_warnings=false
++
++__openssl_group_preferences@openssl = *SecP384r1MLKEM1024/*X25519MLKEM768/*secp384r1/MLKEM1024/secp521r1/secp256r1/?x25519
+diff --git a/tests/outputs/DEFAULT:AZURE-LINUX-1P-bind.txt b/tests/outputs/DEFAULT:AZURE-LINUX-1P-bind.txt
+new file mode 100644
+index 0000000..2b047ae
+--- /dev/null
++++ b/tests/outputs/DEFAULT:AZURE-LINUX-1P-bind.txt
+@@ -0,0 +1,9 @@
++disable-algorithms "." {
++RSAMD5;
++DSA;
++NSEC3DSA;
++ECCGOST;
++};
++disable-ds-digests "." {
++GOST;
++};
+diff --git a/tests/outputs/DEFAULT:AZURE-LINUX-1P-gnutls.txt b/tests/outputs/DEFAULT:AZURE-LINUX-1P-gnutls.txt
+new file mode 100644
+index 0000000..cd3c6c3
+--- /dev/null
++++ b/tests/outputs/DEFAULT:AZURE-LINUX-1P-gnutls.txt
+@@ -0,0 +1,114 @@
++[global]
++override-mode = allowlist
++
++[overrides]
++secure-hash = SHA256
++secure-hash = SHA384
++secure-hash = SHA512
++secure-hash = SHA3-256
++secure-hash = SHA3-384
++secure-hash = SHA3-512
++secure-hash = SHA224
++secure-hash = SHA3-224
++secure-hash = SHAKE-256
++tls-enabled-mac = AEAD
++tls-enabled-mac = SHA1
++tls-enabled-mac = SHA512
++tls-enabled-group = GROUP-X25519-MLKEM768
++tls-enabled-group = GROUP-SECP256R1-MLKEM768
++tls-enabled-group = GROUP-SECP384R1-MLKEM1024
++tls-enabled-group = GROUP-X25519
++tls-enabled-group = GROUP-SECP256R1
++tls-enabled-group = GROUP-X448
++tls-enabled-group = GROUP-SECP521R1
++tls-enabled-group = GROUP-SECP384R1
++tls-enabled-group = GROUP-FFDHE2048
++tls-enabled-group = GROUP-FFDHE3072
++tls-enabled-group = GROUP-FFDHE4096
++tls-enabled-group = GROUP-FFDHE6144
++tls-enabled-group = GROUP-FFDHE8192
++secure-sig = ML-DSA-44
++secure-sig = ML-DSA-65
++secure-sig = ML-DSA-87
++secure-sig = ECDSA-SHA3-256
++secure-sig = ECDSA-SHA256
++secure-sig = ECDSA-SECP256R1-SHA256
++secure-sig = ECDSA-SHA3-384
++secure-sig = ECDSA-SHA384
++secure-sig = ECDSA-SECP384R1-SHA384
++secure-sig = ECDSA-SHA3-512
++secure-sig = ECDSA-SHA512
++secure-sig = ECDSA-SECP521R1-SHA512
++secure-sig = EdDSA-Ed25519
++secure-sig = EdDSA-Ed448
++secure-sig = RSA-PSS-SHA256
++secure-sig = RSA-PSS-SHA384
++secure-sig = RSA-PSS-SHA512
++secure-sig = RSA-PSS-RSAE-SHA256
++secure-sig = RSA-PSS-RSAE-SHA384
++secure-sig = RSA-PSS-RSAE-SHA512
++secure-sig = RSA-SHA3-256
++secure-sig = RSA-SHA256
++secure-sig = RSA-SHA3-384
++secure-sig = RSA-SHA384
++secure-sig = RSA-SHA3-512
++secure-sig = RSA-SHA512
++secure-sig = ECDSA-SHA224
++secure-sig = RSA-SHA224
++secure-sig = ECDSA-SHA3-224
++secure-sig = RSA-SHA3-224
++secure-sig-for-cert = ML-DSA-44
++secure-sig-for-cert = ML-DSA-65
++secure-sig-for-cert = ML-DSA-87
++secure-sig-for-cert = ECDSA-SHA3-256
++secure-sig-for-cert = ECDSA-SHA256
++secure-sig-for-cert = ECDSA-SECP256R1-SHA256
++secure-sig-for-cert = ECDSA-SHA3-384
++secure-sig-for-cert = ECDSA-SHA384
++secure-sig-for-cert = ECDSA-SECP384R1-SHA384
++secure-sig-for-cert = ECDSA-SHA3-512
++secure-sig-for-cert = ECDSA-SHA512
++secure-sig-for-cert = ECDSA-SECP521R1-SHA512
++secure-sig-for-cert = EdDSA-Ed25519
++secure-sig-for-cert = EdDSA-Ed448
++secure-sig-for-cert = RSA-PSS-SHA256
++secure-sig-for-cert = RSA-PSS-SHA384
++secure-sig-for-cert = RSA-PSS-SHA512
++secure-sig-for-cert = RSA-PSS-RSAE-SHA256
++secure-sig-for-cert = RSA-PSS-RSAE-SHA384
++secure-sig-for-cert = RSA-PSS-RSAE-SHA512
++secure-sig-for-cert = RSA-SHA3-256
++secure-sig-for-cert = RSA-SHA256
++secure-sig-for-cert = RSA-SHA3-384
++secure-sig-for-cert = RSA-SHA384
++secure-sig-for-cert = RSA-SHA3-512
++secure-sig-for-cert = RSA-SHA512
++secure-sig-for-cert = ECDSA-SHA224
++secure-sig-for-cert = RSA-SHA224
++secure-sig-for-cert = ECDSA-SHA3-224
++secure-sig-for-cert = RSA-SHA3-224
++enabled-curve = X25519
++enabled-curve = SECP256R1
++enabled-curve = X448
++enabled-curve = SECP521R1
++enabled-curve = SECP384R1
++enabled-curve = Ed25519
++enabled-curve = Ed448
++tls-enabled-cipher = AES-256-GCM
++tls-enabled-cipher = AES-256-CCM
++tls-enabled-cipher = CHACHA20-POLY1305
++tls-enabled-cipher = AES-256-CBC
++tls-enabled-cipher = AES-128-GCM
++tls-enabled-cipher = AES-128-CCM
++tls-enabled-cipher = AES-128-CBC
++tls-enabled-kx = ECDHE-RSA
++tls-enabled-kx = ECDHE-ECDSA
++tls-enabled-kx = RSA
++tls-enabled-kx = DHE-RSA
++enabled-version = TLS1.3
++enabled-version = TLS1.2
++enabled-version = DTLS1.2
++min-verification-profile = medium
++
++[priorities]
++SYSTEM=NONE
+diff --git a/tests/outputs/DEFAULT:AZURE-LINUX-1P-java.txt b/tests/outputs/DEFAULT:AZURE-LINUX-1P-java.txt
+new file mode 100644
+index 0000000..c816772
+--- /dev/null
++++ b/tests/outputs/DEFAULT:AZURE-LINUX-1P-java.txt
+@@ -0,0 +1,4 @@
++jdk.certpath.disabledAlgorithms=MD2, MD5withDSA, MD5withECDSARIPEMD160withRSA, RIPEMD160withECDSA, RIPEMD160withRSAandMGF1, MD5withRSA, SHA1withRSA, SHA1withDSA, SHA1withECDSA, SHA224withDSA, SHA256withDSA, SHA384withDSA, SHA512withDSA, SHA1withRSAandMGF1, RSA keySize < 2048, DSA keySize < 2048, DH keySize < 2048, EC keySize < 256, SHA1, MD5
++jdk.tls.disabledAlgorithms=MD2, MD5withDSA, MD5withECDSARIPEMD160withRSA, RIPEMD160withECDSA, RIPEMD160withRSAandMGF1, MD5withRSA, SHA1withRSA, SHA1withDSA, SHA1withECDSA, SHA224withDSA, SHA256withDSA, SHA384withDSA, SHA512withDSA, SHA1withRSAandMGF1, RSA keySize < 2048, DSA keySize < 2048, DH keySize < 2048, EC keySize < 256, include jdk.disabled.namedCurves, TLSv1.1, TLSv1, SSLv3, SSLv2, DTLSv1.0, DHE_DSS, RSA_EXPORT, DHE_DSS_EXPORT, DHE_RSA_EXPORT, DH_DSS_EXPORT, DH_RSA_EXPORT, DH_anon, ECDH_anon, DH_RSA, DH_DSS, ECDH, 3DES_EDE_CBC, DES_CBC, RC4_40, RC4_128, DES40_CBC, RC2, anon, NULL, HmacMD5
++jdk.disabled.namedCurves=brainpoolP256r1, brainpoolP384r1, brainpoolP512r1, secp112r1, secp112r2, secp128r1, secp128r2, secp160k1, secp160r1, secp160r2, secp192k1, secp192r1, secp224k1, secp224r1, secp256k1, sect113r1, sect113r2, sect131r1, sect131r2, sect163k1, sect163r1, sect163r2, sect193r1, sect193r2, sect233k1, sect233r1, sect239k1, sect283k1, sect283r1, sect409k1, sect409r1, sect571k1, sect571r1, X9.62 c2tnb191v1, X9.62 c2tnb191v2, X9.62 c2tnb191v3, X9.62 c2tnb239v1, X9.62 c2tnb239v2, X9.62 c2tnb239v3, X9.62 c2tnb359v1, X9.62 c2tnb431r1, X9.62 prime192v2, X9.62 prime192v3, X9.62 prime239v1, X9.62 prime239v2, X9.62 prime239v3, brainpoolP320r1
++jdk.tls.legacyAlgorithms=
+diff --git a/tests/outputs/DEFAULT:AZURE-LINUX-1P-krb5.txt b/tests/outputs/DEFAULT:AZURE-LINUX-1P-krb5.txt
+new file mode 100644
+index 0000000..8a92aec
+--- /dev/null
++++ b/tests/outputs/DEFAULT:AZURE-LINUX-1P-krb5.txt
+@@ -0,0 +1,2 @@
++[libdefaults]
++permitted_enctypes = aes256-cts-hmac-sha384-192 aes128-cts-hmac-sha256-128 aes256-cts-hmac-sha1-96 aes128-cts-hmac-sha1-96 camellia256-cts-cmac camellia128-cts-cmac
+diff --git a/tests/outputs/DEFAULT:AZURE-LINUX-1P-libreswan.txt b/tests/outputs/DEFAULT:AZURE-LINUX-1P-libreswan.txt
+new file mode 100644
+index 0000000..78f6952
+--- /dev/null
++++ b/tests/outputs/DEFAULT:AZURE-LINUX-1P-libreswan.txt
+@@ -0,0 +1,4 @@
++conn %default
++	ike=aes_gcm256-sha2_512+sha2_256-dh19+dh14+dh31+dh21+dh20+dh15+dh16+dh18,chacha20_poly1305-sha2_512+sha2_256-dh19+dh14+dh31+dh21+dh20+dh15+dh16+dh18,aes256-sha2_512+sha2_256-dh19+dh14+dh31+dh21+dh20+dh15+dh16+dh18,aes_gcm128-sha2_512+sha2_256-dh19+dh14+dh31+dh21+dh20+dh15+dh16+dh18,aes128-sha2_256-dh19+dh14+dh31+dh21+dh20+dh15+dh16+dh18
++	esp=aes_gcm256,chacha20_poly1305,aes256-sha2_512+sha1+sha2_256,aes_gcm128,aes128-sha1+sha2_256
++	authby=ecdsa-sha2_256,ecdsa-sha2_384,ecdsa-sha2_512,rsa-sha2_256,rsa-sha2_384,rsa-sha2_512
+diff --git a/tests/outputs/DEFAULT:AZURE-LINUX-1P-libssh.txt b/tests/outputs/DEFAULT:AZURE-LINUX-1P-libssh.txt
+new file mode 100644
+index 0000000..6445df9
+--- /dev/null
++++ b/tests/outputs/DEFAULT:AZURE-LINUX-1P-libssh.txt
+@@ -0,0 +1,5 @@
++Ciphers aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,aes256-ctr,aes128-gcm@openssh.com,aes128-ctr
++MACs hmac-sha2-256-etm@openssh.com,hmac-sha1-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha2-256,hmac-sha1,hmac-sha2-512
++KexAlgorithms curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group14-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512
++HostKeyAlgorithms ecdsa-sha2-nistp256,ecdsa-sha2-nistp256-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521,ecdsa-sha2-nistp521-cert-v01@openssh.com,ssh-ed25519,ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,rsa-sha2-256,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-512-cert-v01@openssh.com
++PubkeyAcceptedKeyTypes ecdsa-sha2-nistp256,ecdsa-sha2-nistp256-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521,ecdsa-sha2-nistp521-cert-v01@openssh.com,ssh-ed25519,ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,rsa-sha2-256,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-512-cert-v01@openssh.com
+diff --git a/tests/outputs/DEFAULT:AZURE-LINUX-1P-nss.txt b/tests/outputs/DEFAULT:AZURE-LINUX-1P-nss.txt
+new file mode 100644
+index 0000000..82970a0
+--- /dev/null
++++ b/tests/outputs/DEFAULT:AZURE-LINUX-1P-nss.txt
+@@ -0,0 +1,8 @@
++library=p11-kit-proxy.so
++name=p11-kit-proxy
++
++
++library=
++name=Policy
++NSS=flags=policyOnly,moduleDB
++config="disallow=ALL allow=HMAC-SHA256:HMAC-SHA1:HMAC-SHA384:HMAC-SHA512:mlkem768x25519:CURVE25519:SECP256R1:SECP521R1:SECP384R1:aes256-gcm/ssl:chacha20-poly1305/ssl:aes256-cbc:aes128-gcm/ssl:aes128-cbc:des-ede3-cbc/pkcs12-legacy,smime:rc2/pkcs12-legacy,smime-legacy:rc2-40-cbc/pkcs12-legacy,smime-legacy:rc2-64-cbc/pkcs12-legacy,smime-legacy:rc2-128-cbc/pkcs12-legacy,smime-legacy:SHA256:SHA384:SHA512:SHA3-256:SHA3-384:SHA3-512:SHA224:SHA3-224:SHA1/pkcs12-legacy:ECDHE-RSA/ssl-key-exchange:ECDHE-ECDSA/ssl-key-exchange:RSA/ssl-key-exchange:DHE-RSA/ssl-key-exchange:RSA-PKCS/smime-key-exchange:RSA-OAEP/smime-key-exchange:DH/smime-key-exchange:ECDH/smime-key-exchange:ECDSA:ED25519:RSA-PSS:RSA-PKCS:tls-version-min=tls1.2:dtls-version-min=dtls1.2:DH-MIN=2048:DSA-MIN=2048:RSA-MIN=2048"
+diff --git a/tests/outputs/DEFAULT:AZURE-LINUX-1P-openssh.txt b/tests/outputs/DEFAULT:AZURE-LINUX-1P-openssh.txt
+new file mode 100644
+index 0000000..d9e5224
+--- /dev/null
++++ b/tests/outputs/DEFAULT:AZURE-LINUX-1P-openssh.txt
+@@ -0,0 +1,8 @@
++Ciphers aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,aes256-ctr,aes128-gcm@openssh.com,aes128-ctr
++MACs hmac-sha2-256-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha2-256,hmac-sha1,umac-128@openssh.com,hmac-sha2-512
++GSSAPIKexAlgorithms gss-curve25519-sha256-,gss-nistp256-sha256-,gss-group14-sha256-,gss-group16-sha512-
++KexAlgorithms mlkem768x25519-sha256,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group14-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512
++PubkeyAcceptedAlgorithms ecdsa-sha2-nistp256,ecdsa-sha2-nistp256-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521,ecdsa-sha2-nistp521-cert-v01@openssh.com,ssh-ed25519,ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,rsa-sha2-256,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-512-cert-v01@openssh.com
++HostbasedAcceptedAlgorithms ecdsa-sha2-nistp256,ecdsa-sha2-nistp256-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521,ecdsa-sha2-nistp521-cert-v01@openssh.com,ssh-ed25519,ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,rsa-sha2-256,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-512-cert-v01@openssh.com
++CASignatureAlgorithms ecdsa-sha2-nistp256,sk-ecdsa-sha2-nistp256@openssh.com,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,ssh-ed25519,sk-ssh-ed25519@openssh.com,rsa-sha2-256,rsa-sha2-512
++RequiredRSASize 2048
+diff --git a/tests/outputs/DEFAULT:AZURE-LINUX-1P-opensshserver.txt b/tests/outputs/DEFAULT:AZURE-LINUX-1P-opensshserver.txt
+new file mode 100644
+index 0000000..2b4a310
+--- /dev/null
++++ b/tests/outputs/DEFAULT:AZURE-LINUX-1P-opensshserver.txt
+@@ -0,0 +1,9 @@
++Ciphers aes256-gcm@openssh.com,chacha20-poly1305@openssh.com,aes256-ctr,aes128-gcm@openssh.com,aes128-ctr
++MACs hmac-sha2-256-etm@openssh.com,hmac-sha1-etm@openssh.com,umac-128-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha2-256,hmac-sha1,umac-128@openssh.com,hmac-sha2-512
++GSSAPIKexAlgorithms gss-curve25519-sha256-,gss-nistp256-sha256-,gss-group14-sha256-,gss-group16-sha512-
++KexAlgorithms mlkem768x25519-sha256,curve25519-sha256,curve25519-sha256@libssh.org,ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group14-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512
++HostKeyAlgorithms ecdsa-sha2-nistp256,ecdsa-sha2-nistp256-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521,ecdsa-sha2-nistp521-cert-v01@openssh.com,ssh-ed25519,ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,rsa-sha2-256,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-512-cert-v01@openssh.com
++PubkeyAcceptedAlgorithms ecdsa-sha2-nistp256,ecdsa-sha2-nistp256-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521,ecdsa-sha2-nistp521-cert-v01@openssh.com,ssh-ed25519,ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,rsa-sha2-256,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-512-cert-v01@openssh.com
++HostbasedAcceptedAlgorithms ecdsa-sha2-nistp256,ecdsa-sha2-nistp256-cert-v01@openssh.com,sk-ecdsa-sha2-nistp256@openssh.com,sk-ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521,ecdsa-sha2-nistp521-cert-v01@openssh.com,ssh-ed25519,ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519@openssh.com,sk-ssh-ed25519-cert-v01@openssh.com,rsa-sha2-256,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-512-cert-v01@openssh.com
++CASignatureAlgorithms ecdsa-sha2-nistp256,sk-ecdsa-sha2-nistp256@openssh.com,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,ssh-ed25519,sk-ssh-ed25519@openssh.com,rsa-sha2-256,rsa-sha2-512
++RequiredRSASize 2048
+diff --git a/tests/outputs/DEFAULT:AZURE-LINUX-1P-openssl_fips.txt b/tests/outputs/DEFAULT:AZURE-LINUX-1P-openssl_fips.txt
+new file mode 100644
+index 0000000..c69d6e1
+--- /dev/null
++++ b/tests/outputs/DEFAULT:AZURE-LINUX-1P-openssl_fips.txt
+@@ -0,0 +1,4 @@
++
++[fips_sect]
++tls1-prf-ems-check = 1
++activate = 1
+diff --git a/tests/outputs/DEFAULT:AZURE-LINUX-1P-opensslcnf.txt b/tests/outputs/DEFAULT:AZURE-LINUX-1P-opensslcnf.txt
+new file mode 100644
+index 0000000..4748f71
+--- /dev/null
++++ b/tests/outputs/DEFAULT:AZURE-LINUX-1P-opensslcnf.txt
+@@ -0,0 +1,17 @@
++CipherString = @SECLEVEL=2:kEECDH:kRSA:kEDH:kPSK:kDHEPSK:kECDHEPSK:kRSAPSK:-aDSS:-3DES:!DES:!RC4:!RC2:!IDEA:-SEED:!eNULL:!aNULL:!MD5:-SHA384:-CAMELLIA:-ARIA:-AESCCM8
++Ciphersuites = TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256:TLS_AES_128_CCM_SHA256
++TLS.MinProtocol = TLSv1.2
++TLS.MaxProtocol = TLSv1.3
++DTLS.MinProtocol = DTLSv1.2
++DTLS.MaxProtocol = DTLSv1.2
++SignatureAlgorithms = ?mldsa44:?mldsa65:?mldsa87:ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:ed25519:ed448:rsa_pss_pss_sha256:rsa_pss_pss_sha384:rsa_pss_pss_sha512:rsa_pss_rsae_sha256:rsa_pss_rsae_sha384:rsa_pss_rsae_sha512:RSA+SHA256:RSA+SHA384:RSA+SHA512:ECDSA+SHA224:RSA+SHA224
++Groups = *SecP384r1MLKEM1024/*X25519MLKEM768/*secp384r1/MLKEM1024/secp521r1/secp256r1/?x25519
++
++[req]
++default_bits = 2048
++
++[openssl_init]
++alg_section = evp_properties
++
++[evp_properties]
++rh-allow-sha1-signatures = no
+diff --git a/tests/outputs/DEFAULT:AZURE-LINUX-1P-rpm-sequoia.txt b/tests/outputs/DEFAULT:AZURE-LINUX-1P-rpm-sequoia.txt
+new file mode 100644
+index 0000000..1af1ac0
+--- /dev/null
++++ b/tests/outputs/DEFAULT:AZURE-LINUX-1P-rpm-sequoia.txt
+@@ -0,0 +1,73 @@
++[hash_algorithms]
++ignore_invalid = [ "sha3-256", "sha3-512" ]
++md5.collision_resistance = "never"
++md5.second_preimage_resistance = "never"
++sha1.collision_resistance = "always"
++sha1.second_preimage_resistance = "always"
++ripemd160.collision_resistance = "never"
++ripemd160.second_preimage_resistance = "never"
++sha224.collision_resistance = "always"
++sha224.second_preimage_resistance = "always"
++sha256.collision_resistance = "always"
++sha256.second_preimage_resistance = "always"
++sha384.collision_resistance = "always"
++sha384.second_preimage_resistance = "always"
++sha512.collision_resistance = "always"
++sha512.second_preimage_resistance = "always"
++sha3-256.collision_resistance = "always"
++sha3-256.second_preimage_resistance = "always"
++sha3-512.collision_resistance = "always"
++sha3-512.second_preimage_resistance = "always"
++default_disposition = "never"
++
++[symmetric_algorithms]
++idea = "never"
++tripledes = "never"
++cast5 = "never"
++blowfish = "never"
++aes128 = "always"
++aes192 = "never"
++aes256 = "always"
++twofish = "never"
++camellia128 = "always"
++camellia192 = "never"
++camellia256 = "always"
++default_disposition = "never"
++
++[asymmetric_algorithms]
++ignore_invalid = [ "x25519", "x448", "mlkem768-x25519", "mlkem1024-x448", "ed25519", "ed448", "eddsa", "mldsa65-ed25519", "mldsa87-ed448" ]
++rsa1024 = "never"
++rsa2048 = "always"
++rsa3072 = "always"
++rsa4096 = "always"
++dsa1024 = "always"
++dsa2048 = "always"
++dsa3072 = "always"
++dsa4096 = "always"
++nistp256 = "always"
++nistp384 = "always"
++nistp521 = "always"
++cv25519 = "always"
++x25519 = "always"
++x448 = "always"
++mlkem768-x25519 = "always"
++mlkem1024-x448 = "always"
++ed25519 = "always"
++eddsa = "always"
++ed448 = "always"
++mldsa65-ed25519 = "always"
++mldsa87-ed448 = "always"
++elgamal1024 = "never"
++elgamal2048 = "never"
++elgamal3072 = "never"
++elgamal4096 = "never"
++brainpoolp256 = "never"
++brainpoolp512 = "never"
++default_disposition = "never"
++
++[aead_algorithms]
++default_disposition = "never"
++ignore_invalid = [ "gcm" ]
++eax = "always"
++ocb = "always"
++gcm = "always"
+diff --git a/tests/outputs/DEFAULT:AZURE-LINUX-1P-sequoia.txt b/tests/outputs/DEFAULT:AZURE-LINUX-1P-sequoia.txt
+new file mode 100644
+index 0000000..2db72ff
+--- /dev/null
++++ b/tests/outputs/DEFAULT:AZURE-LINUX-1P-sequoia.txt
+@@ -0,0 +1,73 @@
++[hash_algorithms]
++ignore_invalid = [ "sha3-256", "sha3-512" ]
++md5.collision_resistance = "never"
++md5.second_preimage_resistance = "never"
++sha1.collision_resistance = "never"
++sha1.second_preimage_resistance = "never"
++ripemd160.collision_resistance = "never"
++ripemd160.second_preimage_resistance = "never"
++sha224.collision_resistance = "always"
++sha224.second_preimage_resistance = "always"
++sha256.collision_resistance = "always"
++sha256.second_preimage_resistance = "always"
++sha384.collision_resistance = "always"
++sha384.second_preimage_resistance = "always"
++sha512.collision_resistance = "always"
++sha512.second_preimage_resistance = "always"
++sha3-256.collision_resistance = "always"
++sha3-256.second_preimage_resistance = "always"
++sha3-512.collision_resistance = "always"
++sha3-512.second_preimage_resistance = "always"
++default_disposition = "never"
++
++[symmetric_algorithms]
++idea = "never"
++tripledes = "never"
++cast5 = "never"
++blowfish = "never"
++aes128 = "always"
++aes192 = "never"
++aes256 = "always"
++twofish = "never"
++camellia128 = "always"
++camellia192 = "never"
++camellia256 = "always"
++default_disposition = "never"
++
++[asymmetric_algorithms]
++ignore_invalid = [ "x25519", "x448", "mlkem768-x25519", "mlkem1024-x448", "ed25519", "ed448", "eddsa", "mldsa65-ed25519", "mldsa87-ed448" ]
++rsa1024 = "never"
++rsa2048 = "always"
++rsa3072 = "always"
++rsa4096 = "always"
++dsa1024 = "never"
++dsa2048 = "never"
++dsa3072 = "never"
++dsa4096 = "never"
++nistp256 = "always"
++nistp384 = "always"
++nistp521 = "always"
++cv25519 = "always"
++x25519 = "always"
++x448 = "always"
++mlkem768-x25519 = "always"
++mlkem1024-x448 = "always"
++ed25519 = "always"
++eddsa = "always"
++ed448 = "always"
++mldsa65-ed25519 = "always"
++mldsa87-ed448 = "always"
++elgamal1024 = "never"
++elgamal2048 = "never"
++elgamal3072 = "never"
++elgamal4096 = "never"
++brainpoolp256 = "never"
++brainpoolp512 = "never"
++default_disposition = "never"
++
++[aead_algorithms]
++default_disposition = "never"
++ignore_invalid = [ "gcm" ]
++eax = "always"
++ocb = "always"
++gcm = "always"
+diff --git a/tests/outputs/FIPS:AZURE-LINUX-1P-bind.txt b/tests/outputs/FIPS:AZURE-LINUX-1P-bind.txt
+new file mode 100644
+index 0000000..4ac9e00
+--- /dev/null
++++ b/tests/outputs/FIPS:AZURE-LINUX-1P-bind.txt
+@@ -0,0 +1,14 @@
++disable-algorithms "." {
++RSAMD5;
++RSASHA1;
++NSEC3RSASHA1;
++DSA;
++NSEC3DSA;
++ED25519;
++ED448;
++ECCGOST;
++};
++disable-ds-digests "." {
++SHA-1;
++GOST;
++};
+diff --git a/tests/outputs/FIPS:AZURE-LINUX-1P-gnutls.txt b/tests/outputs/FIPS:AZURE-LINUX-1P-gnutls.txt
+new file mode 100644
+index 0000000..b694d1f
+--- /dev/null
++++ b/tests/outputs/FIPS:AZURE-LINUX-1P-gnutls.txt
+@@ -0,0 +1,98 @@
++[global]
++override-mode = allowlist
++
++[overrides]
++secure-hash = SHA256
++secure-hash = SHA384
++secure-hash = SHA512
++secure-hash = SHA224
++secure-hash = SHA3-256
++secure-hash = SHA3-384
++secure-hash = SHA3-512
++secure-hash = SHAKE-256
++tls-enabled-mac = AEAD
++tls-enabled-mac = SHA1
++tls-enabled-mac = SHA512
++tls-enabled-group = GROUP-X25519-MLKEM768
++tls-enabled-group = GROUP-SECP256R1-MLKEM768
++tls-enabled-group = GROUP-SECP384R1-MLKEM1024
++tls-enabled-group = GROUP-SECP256R1
++tls-enabled-group = GROUP-SECP521R1
++tls-enabled-group = GROUP-SECP384R1
++tls-enabled-group = GROUP-FFDHE2048
++tls-enabled-group = GROUP-FFDHE3072
++tls-enabled-group = GROUP-FFDHE4096
++tls-enabled-group = GROUP-FFDHE6144
++tls-enabled-group = GROUP-FFDHE8192
++secure-sig = ML-DSA-44
++secure-sig = ML-DSA-65
++secure-sig = ML-DSA-87
++secure-sig = ECDSA-SHA3-256
++secure-sig = ECDSA-SHA256
++secure-sig = ECDSA-SECP256R1-SHA256
++secure-sig = ECDSA-SHA3-384
++secure-sig = ECDSA-SHA384
++secure-sig = ECDSA-SECP384R1-SHA384
++secure-sig = ECDSA-SHA3-512
++secure-sig = ECDSA-SHA512
++secure-sig = ECDSA-SECP521R1-SHA512
++secure-sig = RSA-PSS-SHA256
++secure-sig = RSA-PSS-SHA384
++secure-sig = RSA-PSS-SHA512
++secure-sig = RSA-PSS-RSAE-SHA256
++secure-sig = RSA-PSS-RSAE-SHA384
++secure-sig = RSA-PSS-RSAE-SHA512
++secure-sig = RSA-SHA3-256
++secure-sig = RSA-SHA256
++secure-sig = RSA-SHA3-384
++secure-sig = RSA-SHA384
++secure-sig = RSA-SHA3-512
++secure-sig = RSA-SHA512
++secure-sig = ECDSA-SHA224
++secure-sig = RSA-SHA224
++secure-sig-for-cert = ML-DSA-44
++secure-sig-for-cert = ML-DSA-65
++secure-sig-for-cert = ML-DSA-87
++secure-sig-for-cert = ECDSA-SHA3-256
++secure-sig-for-cert = ECDSA-SHA256
++secure-sig-for-cert = ECDSA-SECP256R1-SHA256
++secure-sig-for-cert = ECDSA-SHA3-384
++secure-sig-for-cert = ECDSA-SHA384
++secure-sig-for-cert = ECDSA-SECP384R1-SHA384
++secure-sig-for-cert = ECDSA-SHA3-512
++secure-sig-for-cert = ECDSA-SHA512
++secure-sig-for-cert = ECDSA-SECP521R1-SHA512
++secure-sig-for-cert = RSA-PSS-SHA256
++secure-sig-for-cert = RSA-PSS-SHA384
++secure-sig-for-cert = RSA-PSS-SHA512
++secure-sig-for-cert = RSA-PSS-RSAE-SHA256
++secure-sig-for-cert = RSA-PSS-RSAE-SHA384
++secure-sig-for-cert = RSA-PSS-RSAE-SHA512
++secure-sig-for-cert = RSA-SHA3-256
++secure-sig-for-cert = RSA-SHA256
++secure-sig-for-cert = RSA-SHA3-384
++secure-sig-for-cert = RSA-SHA384
++secure-sig-for-cert = RSA-SHA3-512
++secure-sig-for-cert = RSA-SHA512
++secure-sig-for-cert = ECDSA-SHA224
++secure-sig-for-cert = RSA-SHA224
++enabled-curve = SECP256R1
++enabled-curve = SECP521R1
++enabled-curve = SECP384R1
++tls-enabled-cipher = AES-256-GCM
++tls-enabled-cipher = AES-256-CCM
++tls-enabled-cipher = AES-256-CBC
++tls-enabled-cipher = AES-128-GCM
++tls-enabled-cipher = AES-128-CCM
++tls-enabled-cipher = AES-128-CBC
++tls-enabled-kx = ECDHE-RSA
++tls-enabled-kx = ECDHE-ECDSA
++tls-enabled-kx = DHE-RSA
++enabled-version = TLS1.3
++enabled-version = TLS1.2
++enabled-version = DTLS1.2
++tls-session-hash = require
++min-verification-profile = medium
++
++[priorities]
++SYSTEM=NONE
+diff --git a/tests/outputs/FIPS:AZURE-LINUX-1P-java.txt b/tests/outputs/FIPS:AZURE-LINUX-1P-java.txt
+new file mode 100644
+index 0000000..5b3e5a0
+--- /dev/null
++++ b/tests/outputs/FIPS:AZURE-LINUX-1P-java.txt
+@@ -0,0 +1,4 @@
++jdk.certpath.disabledAlgorithms=MD2, MD5withDSA, MD5withECDSARIPEMD160withRSA, RIPEMD160withECDSA, RIPEMD160withRSAandMGF1, MD5withRSA, SHA1withRSA, SHA1withDSA, SHA1withECDSA, SHA224withDSA, SHA256withDSA, SHA384withDSA, SHA512withDSA, Ed25519, Ed448, SHA1withRSAandMGF1, RSA keySize < 2048, DSA keySize < 2048, DH keySize < 2048, EC keySize < 256, SHA1, MD5
++jdk.tls.disabledAlgorithms=MD2, MD5withDSA, MD5withECDSARIPEMD160withRSA, RIPEMD160withECDSA, RIPEMD160withRSAandMGF1, MD5withRSA, SHA1withRSA, SHA1withDSA, SHA1withECDSA, SHA224withDSA, SHA256withDSA, SHA384withDSA, SHA512withDSA, Ed25519, Ed448, SHA1withRSAandMGF1, RSA keySize < 2048, DSA keySize < 2048, DH keySize < 2048, EC keySize < 256, include jdk.disabled.namedCurves, TLSv1.1, TLSv1, SSLv3, SSLv2, DTLSv1.0, RSAPSK, TLS_RSA_WITH_AES_256_CBC_SHA256, TLS_RSA_WITH_AES_256_CBC_SHA, TLS_RSA_WITH_AES_128_CBC_SHA256, TLS_RSA_WITH_AES_128_CBC_SHA, TLS_RSA_WITH_AES_256_GCM_SHA384, TLS_RSA_WITH_AES_128_GCM_SHA256, DHE_DSS, RSA_EXPORT, DHE_DSS_EXPORT, DHE_RSA_EXPORT, DH_DSS_EXPORT, DH_RSA_EXPORT, DH_anon, ECDH_anon, DH_RSA, DH_DSS, ECDH, ChaCha20-Poly1305, 3DES_EDE_CBC, DES_CBC, RC4_40, RC4_128, DES40_CBC, RC2, anon, NULL, HmacMD5
++jdk.disabled.namedCurves=x25519, x448, brainpoolP256r1, brainpoolP384r1, brainpoolP512r1, secp112r1, secp112r2, secp128r1, secp128r2, secp160k1, secp160r1, secp160r2, secp192k1, secp192r1, secp224k1, secp224r1, secp256k1, sect113r1, sect113r2, sect131r1, sect131r2, sect163k1, sect163r1, sect163r2, sect193r1, sect193r2, sect233k1, sect233r1, sect239k1, sect283k1, sect283r1, sect409k1, sect409r1, sect571k1, sect571r1, X9.62 c2tnb191v1, X9.62 c2tnb191v2, X9.62 c2tnb191v3, X9.62 c2tnb239v1, X9.62 c2tnb239v2, X9.62 c2tnb239v3, X9.62 c2tnb359v1, X9.62 c2tnb431r1, X9.62 prime192v2, X9.62 prime192v3, X9.62 prime239v1, X9.62 prime239v2, X9.62 prime239v3, brainpoolP320r1
++jdk.tls.legacyAlgorithms=
+diff --git a/tests/outputs/FIPS:AZURE-LINUX-1P-krb5.txt b/tests/outputs/FIPS:AZURE-LINUX-1P-krb5.txt
+new file mode 100644
+index 0000000..415dcb3
+--- /dev/null
++++ b/tests/outputs/FIPS:AZURE-LINUX-1P-krb5.txt
+@@ -0,0 +1,2 @@
++[libdefaults]
++permitted_enctypes = aes256-cts-hmac-sha384-192 aes128-cts-hmac-sha256-128 aes256-cts-hmac-sha1-96 aes128-cts-hmac-sha1-96
+diff --git a/tests/outputs/FIPS:AZURE-LINUX-1P-libreswan.txt b/tests/outputs/FIPS:AZURE-LINUX-1P-libreswan.txt
+new file mode 100644
+index 0000000..82235e8
+--- /dev/null
++++ b/tests/outputs/FIPS:AZURE-LINUX-1P-libreswan.txt
+@@ -0,0 +1,4 @@
++conn %default
++	ike=aes_gcm256-sha2_512+sha2_256-dh19+dh14+dh21+dh20+dh15+dh16+dh18,aes256-sha2_512+sha2_256-dh19+dh14+dh21+dh20+dh15+dh16+dh18,aes_gcm128-sha2_512+sha2_256-dh19+dh14+dh21+dh20+dh15+dh16+dh18,aes128-sha2_256-dh19+dh14+dh21+dh20+dh15+dh16+dh18
++	esp=aes_gcm256,aes256-sha2_512+sha1+sha2_256,aes_gcm128,aes128-sha1+sha2_256
++	authby=ecdsa-sha2_256,ecdsa-sha2_384,ecdsa-sha2_512,rsa-sha2_256,rsa-sha2_384,rsa-sha2_512
+diff --git a/tests/outputs/FIPS:AZURE-LINUX-1P-libssh.txt b/tests/outputs/FIPS:AZURE-LINUX-1P-libssh.txt
+new file mode 100644
+index 0000000..15101a3
+--- /dev/null
++++ b/tests/outputs/FIPS:AZURE-LINUX-1P-libssh.txt
+@@ -0,0 +1,5 @@
++Ciphers aes256-gcm@openssh.com,aes256-ctr,aes128-gcm@openssh.com,aes128-ctr
++MACs hmac-sha2-256-etm@openssh.com,hmac-sha1-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha2-256,hmac-sha1,hmac-sha2-512
++KexAlgorithms ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group14-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512
++HostKeyAlgorithms ecdsa-sha2-nistp256,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521,ecdsa-sha2-nistp521-cert-v01@openssh.com,rsa-sha2-256,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-512-cert-v01@openssh.com
++PubkeyAcceptedKeyTypes ecdsa-sha2-nistp256,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521,ecdsa-sha2-nistp521-cert-v01@openssh.com,rsa-sha2-256,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-512-cert-v01@openssh.com
+diff --git a/tests/outputs/FIPS:AZURE-LINUX-1P-nss.txt b/tests/outputs/FIPS:AZURE-LINUX-1P-nss.txt
+new file mode 100644
+index 0000000..3adf1c1
+--- /dev/null
++++ b/tests/outputs/FIPS:AZURE-LINUX-1P-nss.txt
+@@ -0,0 +1,8 @@
++library=p11-kit-proxy.so
++name=p11-kit-proxy
++
++
++library=
++name=Policy
++NSS=flags=policyOnly,moduleDB
++config="disallow=ALL allow=HMAC-SHA256:HMAC-SHA1:HMAC-SHA384:HMAC-SHA512:mlkem768x25519:SECP256R1:SECP521R1:SECP384R1:aes256-gcm/ssl:aes256-cbc:aes128-gcm/ssl:aes128-cbc:SHA256:SHA384:SHA512:SHA224:SHA3-256:SHA3-384:SHA3-512:ECDHE-RSA/ssl-key-exchange:ECDHE-ECDSA/ssl-key-exchange:DHE-RSA/ssl-key-exchange:RSA-PKCS/smime-key-exchange:RSA-OAEP/smime-key-exchange:DH/smime-key-exchange:ECDH/smime-key-exchange:ECDSA:RSA-PSS:RSA-PKCS:tls-version-min=tls1.2:dtls-version-min=dtls1.2:DH-MIN=2048:DSA-MIN=2048:RSA-MIN=2048"
+diff --git a/tests/outputs/FIPS:AZURE-LINUX-1P-openssh.txt b/tests/outputs/FIPS:AZURE-LINUX-1P-openssh.txt
+new file mode 100644
+index 0000000..96fef70
+--- /dev/null
++++ b/tests/outputs/FIPS:AZURE-LINUX-1P-openssh.txt
+@@ -0,0 +1,8 @@
++Ciphers aes256-gcm@openssh.com,aes256-ctr,aes128-gcm@openssh.com,aes128-ctr
++MACs hmac-sha2-256-etm@openssh.com,hmac-sha1-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha2-256,hmac-sha1,hmac-sha2-512
++GSSAPIKeyExchange no
++KexAlgorithms ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group14-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512
++PubkeyAcceptedAlgorithms ecdsa-sha2-nistp256,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521,ecdsa-sha2-nistp521-cert-v01@openssh.com,rsa-sha2-256,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-512-cert-v01@openssh.com
++HostbasedAcceptedAlgorithms ecdsa-sha2-nistp256,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521,ecdsa-sha2-nistp521-cert-v01@openssh.com,rsa-sha2-256,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-512-cert-v01@openssh.com
++CASignatureAlgorithms ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,rsa-sha2-256,rsa-sha2-512
++RequiredRSASize 2048
+diff --git a/tests/outputs/FIPS:AZURE-LINUX-1P-opensshserver.txt b/tests/outputs/FIPS:AZURE-LINUX-1P-opensshserver.txt
+new file mode 100644
+index 0000000..19e654a
+--- /dev/null
++++ b/tests/outputs/FIPS:AZURE-LINUX-1P-opensshserver.txt
+@@ -0,0 +1,9 @@
++Ciphers aes256-gcm@openssh.com,aes256-ctr,aes128-gcm@openssh.com,aes128-ctr
++MACs hmac-sha2-256-etm@openssh.com,hmac-sha1-etm@openssh.com,hmac-sha2-512-etm@openssh.com,hmac-sha2-256,hmac-sha1,hmac-sha2-512
++GSSAPIKeyExchange no
++KexAlgorithms ecdh-sha2-nistp256,ecdh-sha2-nistp384,ecdh-sha2-nistp521,diffie-hellman-group-exchange-sha256,diffie-hellman-group14-sha256,diffie-hellman-group16-sha512,diffie-hellman-group18-sha512
++HostKeyAlgorithms ecdsa-sha2-nistp256,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521,ecdsa-sha2-nistp521-cert-v01@openssh.com,rsa-sha2-256,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-512-cert-v01@openssh.com
++PubkeyAcceptedAlgorithms ecdsa-sha2-nistp256,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521,ecdsa-sha2-nistp521-cert-v01@openssh.com,rsa-sha2-256,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-512-cert-v01@openssh.com
++HostbasedAcceptedAlgorithms ecdsa-sha2-nistp256,ecdsa-sha2-nistp256-cert-v01@openssh.com,ecdsa-sha2-nistp384,ecdsa-sha2-nistp384-cert-v01@openssh.com,ecdsa-sha2-nistp521,ecdsa-sha2-nistp521-cert-v01@openssh.com,rsa-sha2-256,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-512-cert-v01@openssh.com
++CASignatureAlgorithms ecdsa-sha2-nistp256,ecdsa-sha2-nistp384,ecdsa-sha2-nistp521,rsa-sha2-256,rsa-sha2-512
++RequiredRSASize 2048
+diff --git a/tests/outputs/FIPS:AZURE-LINUX-1P-openssl_fips.txt b/tests/outputs/FIPS:AZURE-LINUX-1P-openssl_fips.txt
+new file mode 100644
+index 0000000..c69d6e1
+--- /dev/null
++++ b/tests/outputs/FIPS:AZURE-LINUX-1P-openssl_fips.txt
+@@ -0,0 +1,4 @@
++
++[fips_sect]
++tls1-prf-ems-check = 1
++activate = 1
+diff --git a/tests/outputs/FIPS:AZURE-LINUX-1P-opensslcnf.txt b/tests/outputs/FIPS:AZURE-LINUX-1P-opensslcnf.txt
+new file mode 100644
+index 0000000..33fc55a
+--- /dev/null
++++ b/tests/outputs/FIPS:AZURE-LINUX-1P-opensslcnf.txt
+@@ -0,0 +1,17 @@
++CipherString = @SECLEVEL=2:kEECDH:kEDH:kPSK:kDHEPSK:kECDHEPSK:-kRSAPSK:-kRSA:-aDSS:-CHACHA20:-3DES:!DES:!RC4:!RC2:!IDEA:-SEED:!eNULL:!aNULL:!MD5:-SHA384:-CAMELLIA:-ARIA:-AESCCM8
++Ciphersuites = TLS_AES_256_GCM_SHA384:TLS_AES_128_GCM_SHA256:TLS_AES_128_CCM_SHA256
++TLS.MinProtocol = TLSv1.2
++TLS.MaxProtocol = TLSv1.3
++DTLS.MinProtocol = DTLSv1.2
++DTLS.MaxProtocol = DTLSv1.2
++SignatureAlgorithms = ?mldsa44:?mldsa65:?mldsa87:ECDSA+SHA256:ECDSA+SHA384:ECDSA+SHA512:rsa_pss_pss_sha256:rsa_pss_pss_sha384:rsa_pss_pss_sha512:rsa_pss_rsae_sha256:rsa_pss_rsae_sha384:rsa_pss_rsae_sha512:RSA+SHA256:RSA+SHA384:RSA+SHA512:ECDSA+SHA224:RSA+SHA224
++Groups = *SecP384r1MLKEM1024/*X25519MLKEM768/*secp384r1/MLKEM1024/secp521r1/secp256r1/?x25519
++
++[req]
++default_bits = 2048
++
++[openssl_init]
++alg_section = evp_properties
++
++[evp_properties]
++rh-allow-sha1-signatures = no
+diff --git a/tests/outputs/FIPS:AZURE-LINUX-1P-rpm-sequoia.txt b/tests/outputs/FIPS:AZURE-LINUX-1P-rpm-sequoia.txt
+new file mode 100644
+index 0000000..c69d897
+--- /dev/null
++++ b/tests/outputs/FIPS:AZURE-LINUX-1P-rpm-sequoia.txt
+@@ -0,0 +1,73 @@
++[hash_algorithms]
++ignore_invalid = [ "sha3-256", "sha3-512" ]
++md5.collision_resistance = "never"
++md5.second_preimage_resistance = "never"
++sha1.collision_resistance = "never"
++sha1.second_preimage_resistance = "never"
++ripemd160.collision_resistance = "never"
++ripemd160.second_preimage_resistance = "never"
++sha224.collision_resistance = "always"
++sha224.second_preimage_resistance = "always"
++sha256.collision_resistance = "always"
++sha256.second_preimage_resistance = "always"
++sha384.collision_resistance = "always"
++sha384.second_preimage_resistance = "always"
++sha512.collision_resistance = "always"
++sha512.second_preimage_resistance = "always"
++sha3-256.collision_resistance = "always"
++sha3-256.second_preimage_resistance = "always"
++sha3-512.collision_resistance = "always"
++sha3-512.second_preimage_resistance = "always"
++default_disposition = "never"
++
++[symmetric_algorithms]
++idea = "never"
++tripledes = "never"
++cast5 = "never"
++blowfish = "never"
++aes128 = "always"
++aes192 = "never"
++aes256 = "always"
++twofish = "never"
++camellia128 = "never"
++camellia192 = "never"
++camellia256 = "never"
++default_disposition = "never"
++
++[asymmetric_algorithms]
++ignore_invalid = [ "x25519", "x448", "mlkem768-x25519", "mlkem1024-x448", "ed25519", "ed448", "eddsa", "mldsa65-ed25519", "mldsa87-ed448" ]
++rsa1024 = "never"
++rsa2048 = "always"
++rsa3072 = "always"
++rsa4096 = "always"
++dsa1024 = "never"
++dsa2048 = "never"
++dsa3072 = "never"
++dsa4096 = "never"
++nistp256 = "always"
++nistp384 = "always"
++nistp521 = "always"
++cv25519 = "never"
++x25519 = "never"
++x448 = "never"
++mlkem768-x25519 = "never"
++mlkem1024-x448 = "never"
++ed25519 = "never"
++eddsa = "never"
++ed448 = "never"
++mldsa65-ed25519 = "never"
++mldsa87-ed448 = "never"
++elgamal1024 = "never"
++elgamal2048 = "never"
++elgamal3072 = "never"
++elgamal4096 = "never"
++brainpoolp256 = "never"
++brainpoolp512 = "never"
++default_disposition = "never"
++
++[aead_algorithms]
++default_disposition = "never"
++ignore_invalid = [ "gcm" ]
++eax = "never"
++ocb = "never"
++gcm = "always"
+diff --git a/tests/outputs/FIPS:AZURE-LINUX-1P-sequoia.txt b/tests/outputs/FIPS:AZURE-LINUX-1P-sequoia.txt
+new file mode 100644
+index 0000000..c69d897
+--- /dev/null
++++ b/tests/outputs/FIPS:AZURE-LINUX-1P-sequoia.txt
+@@ -0,0 +1,73 @@
++[hash_algorithms]
++ignore_invalid = [ "sha3-256", "sha3-512" ]
++md5.collision_resistance = "never"
++md5.second_preimage_resistance = "never"
++sha1.collision_resistance = "never"
++sha1.second_preimage_resistance = "never"
++ripemd160.collision_resistance = "never"
++ripemd160.second_preimage_resistance = "never"
++sha224.collision_resistance = "always"
++sha224.second_preimage_resistance = "always"
++sha256.collision_resistance = "always"
++sha256.second_preimage_resistance = "always"
++sha384.collision_resistance = "always"
++sha384.second_preimage_resistance = "always"
++sha512.collision_resistance = "always"
++sha512.second_preimage_resistance = "always"
++sha3-256.collision_resistance = "always"
++sha3-256.second_preimage_resistance = "always"
++sha3-512.collision_resistance = "always"
++sha3-512.second_preimage_resistance = "always"
++default_disposition = "never"
++
++[symmetric_algorithms]
++idea = "never"
++tripledes = "never"
++cast5 = "never"
++blowfish = "never"
++aes128 = "always"
++aes192 = "never"
++aes256 = "always"
++twofish = "never"
++camellia128 = "never"
++camellia192 = "never"
++camellia256 = "never"
++default_disposition = "never"
++
++[asymmetric_algorithms]
++ignore_invalid = [ "x25519", "x448", "mlkem768-x25519", "mlkem1024-x448", "ed25519", "ed448", "eddsa", "mldsa65-ed25519", "mldsa87-ed448" ]
++rsa1024 = "never"
++rsa2048 = "always"
++rsa3072 = "always"
++rsa4096 = "always"
++dsa1024 = "never"
++dsa2048 = "never"
++dsa3072 = "never"
++dsa4096 = "never"
++nistp256 = "always"
++nistp384 = "always"
++nistp521 = "always"
++cv25519 = "never"
++x25519 = "never"
++x448 = "never"
++mlkem768-x25519 = "never"
++mlkem1024-x448 = "never"
++ed25519 = "never"
++eddsa = "never"
++ed448 = "never"
++mldsa65-ed25519 = "never"
++mldsa87-ed448 = "never"
++elgamal1024 = "never"
++elgamal2048 = "never"
++elgamal3072 = "never"
++elgamal4096 = "never"
++brainpoolp256 = "never"
++brainpoolp512 = "never"
++default_disposition = "never"
++
++[aead_algorithms]
++default_disposition = "never"
++ignore_invalid = [ "gcm" ]
++eax = "never"
++ocb = "never"
++gcm = "always"
+diff --git a/tests/unit/test_azure_linux_1p.py b/tests/unit/test_azure_linux_1p.py
+new file mode 100644
+index 0000000..4d6221b
+--- /dev/null
++++ b/tests/unit/test_azure_linux_1p.py
+@@ -0,0 +1,79 @@
++# SPDX-License-Identifier: LGPL-2.1-or-later
++
++# Copyright (c) 2026 Tobias Brick <tobiasb@microsoft.com>
++
++import os
++import shutil
++import subprocess
++import sys
++from pathlib import Path
++
++import pytest
++
++from python import policygenerators
++from python.cryptopolicies.cryptopolicies import UnscopedCryptoPolicy
++from python.policygenerators import OpenSSLGenerator
++
++PREFERENCES = ('*SecP384r1MLKEM1024/*X25519MLKEM768/*secp384r1/'
++               'MLKEM1024/secp521r1/secp256r1/?x25519')
++CLASSICAL = '*secp384r1/secp521r1/secp256r1/?x25519'
++
++
++@pytest.mark.parametrize('base', ['DEFAULT', 'FIPS'])
++@pytest.mark.parametrize(('modules', 'expected'), [
++    ([], PREFERENCES),
++    (['NO-PQ'], CLASSICAL),
++    (['ECDHE-ONLY'], PREFERENCES),
++    (['NO-SHA1'], PREFERENCES),
++    (['NO-ENFORCE-EMS'], PREFERENCES),
++    (['NO-PQ', 'NO-SHA1', 'ECDHE-ONLY', 'NO-ENFORCE-EMS'], CLASSICAL),
++    (['OSPP'], '*secp384r1/MLKEM1024/secp521r1/?x25519'),
++    (['OSPP', 'NO-PQ'], '*secp384r1/secp521r1/?x25519'),
++])
++def test_module_composes_with_later_restrictions(base, modules, expected):
++    policy = UnscopedCryptoPolicy(base, 'AZURE-LINUX-1P', *modules,
++                                  policydir='policies')
++    config = OpenSSLGenerator.generate_config(policy)
++    assert f'Groups = {expected}\n' in config
++    if 'NO-ENFORCE-EMS' in modules:
++        assert 'Options = RHNoEnforceEMSinFIPS\n' in config
++    else:
++        assert 'Options = ' not in config
++
++
++@pytest.mark.parametrize('base', ['DEFAULT', 'FIPS'])
++@pytest.mark.parametrize('generator', [
++    getattr(policygenerators, name) for name in policygenerators.__all__
++    if name != 'OpenSSLGenerator'
++])
++def test_module_leaves_other_backends_at_base_policy(base, generator):
++    baseline = UnscopedCryptoPolicy(base, policydir='policies')
++    policy = UnscopedCryptoPolicy(base, 'AZURE-LINUX-1P', policydir='policies')
++    assert (generator.generate_config(policy)
++            == generator.generate_config(baseline))
++
++
++@pytest.mark.parametrize('base', ['DEFAULT', 'FIPS'])
++@pytest.mark.parametrize('restriction', ['', ':NO-PQ'])
++def test_module_selection_generates_composed_backends(tmp_path, base,
++                                                     restriction):
++    profile = tmp_path / 'profile'
++    shutil.copytree(Path('policies'), profile / 'policies')
++    destination = tmp_path / 'base'
++    destination.mkdir()
++    (destination / 'config').write_text('DEFAULT\n')
++    selection = f'{base}:AZURE-LINUX-1P{restriction}'
++    result = subprocess.run(
++        [sys.executable, 'python/update-crypto-policies.py',
++         '--set', selection, '--no-reload'],
++        env={**os.environ, 'profile_dir': str(profile),
++             'base_dir': str(destination), 'TMPDIR': str(tmp_path),
++             'OPENSSL_CONF': '/dev/null'},
++        capture_output=True, text=True, check=False,
++    )
++    assert result.returncode == 0, result.stderr
++    assert (destination / 'config').read_text() == selection + '\n'
++    config = (destination / 'back-ends/opensslcnf.config').read_text()
++    expected = CLASSICAL if restriction else PREFERENCES
++    assert f'Groups = {expected}\n' in config
++    assert 'Options = ' not in config
