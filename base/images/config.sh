@@ -3,6 +3,12 @@
 set -euo pipefail
 
 case ",${kiwi_profiles:-}," in
+    *,1p-vm-base-gen1-fips,*|*,1p-vm-base-gen2-fips,*)
+        update-crypto-policies --set FIPS:AZURE-LINUX-1P --no-reload
+        ;;
+    *,1p-vm-base-gen1,*|*,1p-vm-base-gen2,*|*,1p-vm-base-gen2-cvm,*)
+        update-crypto-policies --set DEFAULT:AZURE-LINUX-1P --no-reload
+        ;;
     # distroless-* and busybox-workload declare runtime-package-management =
     # false: no package manager (or shell) is meant to survive into the
     # shipped image, so run the full keep-list-driven strip (removes
