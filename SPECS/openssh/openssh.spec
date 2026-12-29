@@ -70,6 +70,7 @@ Patch966:       CVE-2026-161184.patch
 Patch967:       CVE-2026-161187.patch
 Patch968:       CVE-2026-161192.patch
 Patch969:       CVE-2026-161209.patch
+Patch970:       CVE-2026-59998.patch
 
 BuildRequires:  audit-devel
 BuildRequires:  autoconf
@@ -176,6 +177,7 @@ popd
 %patch -P 967 -p1 -b .CVE-2026-161187.patch
 %patch -P 968 -p1 -b .CVE-2026-161192.patch
 %patch -P 969 -p1 -b .CVE-2026-161209.patch
+%patch -P 970 -p1 -b .CVE-2026-59998.patch
 # AutoSec inserts new CVE patches above this line: %%patch0 -p1
 
 %build
@@ -336,7 +338,7 @@ fi
 
 %changelog
 * Tue Dec 29 2026 Kanishk Bansal <kanbansal@microsoft.com> - 9.8p1-13
-- Patch for CVE-2026-161209, CVE-2026-161192, CVE-2026-161187, CVE-2026-161184
+- Patch for CVE-2026-161209, CVE-2026-161192, CVE-2026-161187, CVE-2026-161184, CVE-2026-59998
 
 * Fri Dec 18 2026 Kanishk Bansal <kanbansal@microsoft.com> - 9.8p1-12
 - Patch for CVE-2026-106583, CVE-2026-106584, CVE-2026-106586, CVE-2026-106587
