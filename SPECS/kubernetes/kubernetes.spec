@@ -10,11 +10,7 @@
 Summary:        Microsoft Kubernetes
 Name:           kubernetes
 Version:        1.30.10
-<<<<<<< HEAD
-Release:        36%{?dist}
-=======
-Release:        37%{?dist}
->>>>>>> 9cbda2521f ([AutoPR- Security] Patch kubernetes for CVE-2026-126533, CVE-2026-124275, CVE-2026-135844, CVE-2026-128085, CVE-2026-128086 [HIGH] (#20933))
+Release:        38%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -82,12 +78,9 @@ Patch27:        CVE-2026-116587.patch
 Patch28:        CVE-2026-97044.patch
 Patch29:        CVE-2026-97047.patch
 Patch30:        CVE-2026-128085.patch
-<<<<<<< HEAD
-=======
 Patch31:        CVE-2026-124275.patch
 Patch32:        CVE-2026-126533.patch
 Patch33:        CVE-2026-135844.patch
->>>>>>> 9cbda2521f ([AutoPR- Security] Patch kubernetes for CVE-2026-126533, CVE-2026-124275, CVE-2026-135844, CVE-2026-128085, CVE-2026-128086 [HIGH] (#20933))
 
 BuildRequires:  flex-devel
 BuildRequires:  glibc-static >= 2.38-21%{?dist}
@@ -346,12 +339,12 @@ fi
 %{_exec_prefix}/local/bin/pause
 
 %changelog
-<<<<<<< HEAD
-=======
+* Tue Dec 29 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 1.30.10-38
+- Patch for CVE-2026-128085 and CVE-2026-128086
+
 * Wed Dec 16 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.30.10-37
 - Patch for CVE-2026-126533, CVE-2026-124275, CVE-2026-135844
 
->>>>>>> 9cbda2521f ([AutoPR- Security] Patch kubernetes for CVE-2026-126533, CVE-2026-124275, CVE-2026-135844, CVE-2026-128085, CVE-2026-128086 [HIGH] (#20933))
 * Mon Dec 14 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 1.30.10-36
 - Patch for CVE-2026-128085 and CVE-2026-128086
 
