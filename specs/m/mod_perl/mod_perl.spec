@@ -17,7 +17,7 @@
 
 Name:           mod_perl
 Version:        2.0.14
-Release: 16%{?dist}
+Release: 17%{?dist}
 Summary:        An embedded Perl interpreter for the Apache HTTP Server
 # other files:                  ASL 2.0
 ## Not in binary packages
@@ -36,6 +36,7 @@ Source4:        perl.module.conf
 # Normalize documentation encoding
 Patch0:         mod_perl-2.0.12-Convert-documentation-to-UTF-8.patch
 Patch1:         mod_perl-2.0.4-inline.patch
+Patch2: CVE-2026-154396.patch
 
 BuildRequires:  lmdb-devel
 BuildRequires:  openldap-devel
