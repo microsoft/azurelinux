@@ -1,0 +1,58 @@
+From 5cca374e1eee805e2c519297ff0cb57188024a0c Mon Sep 17 00:00:00 2001
+From: Swapnil Sahu <v-swapsahu@microsoft.com>
+Date: Wed, 16 Dec 2026 16:15:42 +0000
+Subject: [PATCH] Spell out lifetimes in generated FlatBuffers return types
+
+Downstream-only: these four signatures are not fixed in upstream Flux
+master at f248a409f6ea07531477323ba88ebad9ff8f55b4.
+
+After applying the upstream compatibility patches, Rust 1.98.1 still
+reports mismatched_lifetime_syntaxes for these functions. The default
+strict feature makes those warnings build errors. Spell out the inferred
+lifetimes without changing behavior or disabling strict warnings.
+---
+ .../src/semantic/flatbuffers/semantic_generated.rs        | 8 ++++----
+ 1 file changed, 4 insertions(+), 4 deletions(-)
+
+diff --git a/libflux/flux-core/src/semantic/flatbuffers/semantic_generated.rs b/libflux/flux-core/src/semantic/flatbuffers/semantic_generated.rs
+index 51664fb..fd73418 100644
+--- a/libflux/flux-core/src/semantic/flatbuffers/semantic_generated.rs
++++ b/libflux/flux-core/src/semantic/flatbuffers/semantic_generated.rs
+@@ -29559,7 +29559,7 @@ pub mod fbsemantic {
+     /// catch every error, or be maximally performant. For the
+     /// previous, unchecked, behavior use
+     /// `root_as_package_unchecked`.
+-    pub fn root_as_package(buf: &[u8]) -> Result<Package, flatbuffers::InvalidFlatbuffer> {
++    pub fn root_as_package(buf: &[u8]) -> Result<Package<'_>, flatbuffers::InvalidFlatbuffer> {
+         flatbuffers::root::<Package>(buf)
+     }
+     #[inline]
+@@ -29571,7 +29571,7 @@ pub mod fbsemantic {
+     /// `size_prefixed_root_as_package_unchecked`.
+     pub fn size_prefixed_root_as_package(
+         buf: &[u8],
+-    ) -> Result<Package, flatbuffers::InvalidFlatbuffer> {
++    ) -> Result<Package<'_>, flatbuffers::InvalidFlatbuffer> {
+         flatbuffers::size_prefixed_root::<Package>(buf)
+     }
+     #[inline]
+@@ -29604,14 +29604,14 @@ pub mod fbsemantic {
+     /// Assumes, without verification, that a buffer of bytes contains a Package and returns it.
+     /// # Safety
+     /// Callers must trust the given bytes do indeed contain a valid `Package`.
+-    pub unsafe fn root_as_package_unchecked(buf: &[u8]) -> Package {
++    pub unsafe fn root_as_package_unchecked(buf: &[u8]) -> Package<'_> {
+         flatbuffers::root_unchecked::<Package>(buf)
+     }
+     #[inline]
+     /// Assumes, without verification, that a buffer of bytes contains a size prefixed Package and returns it.
+     /// # Safety
+     /// Callers must trust the given bytes do indeed contain a valid size prefixed `Package`.
+-    pub unsafe fn size_prefixed_root_as_package_unchecked(buf: &[u8]) -> Package {
++    pub unsafe fn size_prefixed_root_as_package_unchecked(buf: &[u8]) -> Package<'_> {
+         flatbuffers::size_prefixed_root_unchecked::<Package>(buf)
+     }
+     #[inline]
+-- 
+2.45.4
+

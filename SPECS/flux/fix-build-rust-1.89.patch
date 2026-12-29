@@ -1,0 +1,165 @@
+From 76ef9d5641ec997b891d2df1e33a49ddeab6ebdd Mon Sep 17 00:00:00 2001
+From: Daeho Ro <email@daeho.ro>
+Date: Thu, 18 Sep 2025 17:23:49 +0900
+Subject: [PATCH] fix: rust 1.89 compatibility (#5560)
+
+Backport the Rust source changes unchanged. Omit generated Go source hashes,
+which describe a different source tree and are not used by the RPM build.
+
+Upstream-reference: https://github.com/influxdata/flux/commit/76ef9d5641ec997b891d2df1e33a49ddeab6ebdd.patch
+---
+ libflux/flux-core/src/ast/walk/mod.rs       | 10 +++++-----
+ libflux/flux-core/src/errors.rs             |  4 ++--
+ libflux/flux-core/src/formatter/mod.rs      |  4 ++--
+ libflux/flux-core/src/map.rs                |  2 +-
+ libflux/flux-core/src/semantic/bootstrap.rs |  4 ++--
+ libflux/flux-core/src/semantic/check.rs     |  2 +-
+ libflux/flux-core/src/semantic/infer.rs     |  1 +
+ 7 files changed, 14 insertions(+), 13 deletions(-)
+
+diff --git a/libflux/flux-core/src/ast/walk/mod.rs b/libflux/flux-core/src/ast/walk/mod.rs
+index a696682..ed2d731 100644
+--- a/libflux/flux-core/src/ast/walk/mod.rs
++++ b/libflux/flux-core/src/ast/walk/mod.rs
+@@ -211,7 +211,7 @@ impl<'a> Node<'a> {
+         }
+     }
+     #[allow(missing_docs)]
+-    pub fn from_stmt(stmt: &Statement) -> Node {
++    pub fn from_stmt(stmt: &Statement) -> Node<'_> {
+         match stmt {
+             Statement::Expr(s) => Node::ExprStmt(s),
+             Statement::Variable(s) => Node::VariableAssgn(s),
+@@ -222,25 +222,25 @@ impl<'a> Node<'a> {
+             Statement::Builtin(s) => Node::BuiltinStmt(s),
+         }
+     }
+-    fn from_function_body(fb: &FunctionBody) -> Node {
++    fn from_function_body(fb: &FunctionBody) -> Node<'_> {
+         match fb {
+             FunctionBody::Block(b) => Node::Block(b),
+             FunctionBody::Expr(e) => Node::from_expr(e),
+         }
+     }
+-    fn from_property_key(pk: &PropertyKey) -> Node {
++    fn from_property_key(pk: &PropertyKey) -> Node<'_> {
+         match pk {
+             PropertyKey::Identifier(i) => Node::Identifier(i),
+             PropertyKey::StringLit(s) => Node::StringLit(s),
+         }
+     }
+-    fn from_string_expr_part(sp: &StringExprPart) -> Node {
++    fn from_string_expr_part(sp: &StringExprPart) -> Node<'_> {
+         match sp {
+             StringExprPart::Text(t) => Node::TextPart(t),
+             StringExprPart::Interpolated(e) => Node::InterpolatedPart(e),
+         }
+     }
+-    fn from_assignment(a: &Assignment) -> Node {
++    fn from_assignment(a: &Assignment) -> Node<'_> {
+         match a {
+             Assignment::Variable(v) => Node::VariableAssgn(v),
+             Assignment::Member(m) => Node::MemberAssgn(m),
+diff --git a/libflux/flux-core/src/errors.rs b/libflux/flux-core/src/errors.rs
+index d5f62e4..ab0d939 100644
+--- a/libflux/flux-core/src/errors.rs
++++ b/libflux/flux-core/src/errors.rs
+@@ -59,11 +59,11 @@ impl<T> Errors<T> {
+         self.errors.pop()
+     }
+ 
+-    pub fn iter(&self) -> slice::Iter<T> {
++    pub fn iter(&self) -> slice::Iter<'_, T> {
+         self.errors.iter()
+     }
+ 
+-    pub fn iter_mut(&mut self) -> slice::IterMut<T> {
++    pub fn iter_mut(&mut self) -> slice::IterMut<'_, T> {
+         self.errors.iter_mut()
+     }
+ 
+diff --git a/libflux/flux-core/src/formatter/mod.rs b/libflux/flux-core/src/formatter/mod.rs
+index 54a350f..0b11d1e 100644
+--- a/libflux/flux-core/src/formatter/mod.rs
++++ b/libflux/flux-core/src/formatter/mod.rs
+@@ -1949,7 +1949,7 @@ struct Operator<'a> {
+ }
+ 
+ impl<'a> Operator<'a> {
+-    fn new(op: &ast::Operator) -> Operator {
++    fn new(op: &ast::Operator) -> Operator<'_> {
+         Operator {
+             op: Some(op),
+             l_op: None,
+@@ -1957,7 +1957,7 @@ impl<'a> Operator<'a> {
+         }
+     }
+ 
+-    fn new_logical(op: &ast::LogicalOperator) -> Operator {
++    fn new_logical(op: &ast::LogicalOperator) -> Operator<'_> {
+         Operator {
+             op: None,
+             l_op: Some(op),
+diff --git a/libflux/flux-core/src/map.rs b/libflux/flux-core/src/map.rs
+index 2dd2ec8..9de0a2f 100644
+--- a/libflux/flux-core/src/map.rs
++++ b/libflux/flux-core/src/map.rs
+@@ -82,7 +82,7 @@ where
+         self.0.remove(key)
+     }
+ 
+-    pub fn entry(&mut self, key: K) -> std::collections::hash_map::Entry<K, V> {
++    pub fn entry(&mut self, key: K) -> std::collections::hash_map::Entry<'_, K, V> {
+         self.0.entry(key)
+     }
+ 
+diff --git a/libflux/flux-core/src/semantic/bootstrap.rs b/libflux/flux-core/src/semantic/bootstrap.rs
+index 555a2e8..7eede70 100644
+--- a/libflux/flux-core/src/semantic/bootstrap.rs
++++ b/libflux/flux-core/src/semantic/bootstrap.rs
+@@ -108,7 +108,7 @@ pub fn parse_dir(dir: &Path) -> io::Result<Vec<String>> {
+     Ok(package_names)
+ }
+ 
+-fn stdlib_importer(path: &Path) -> FileSystemImporter<StdFS> {
++fn stdlib_importer(path: &Path) -> FileSystemImporter<StdFS<'_>> {
+     let fs = StdFS::new(path);
+     FileSystemImporter::new(fs)
+ }
+@@ -194,7 +194,7 @@ fn add_record_to_map(
+ 
+ /// Stdlib returns the prelude and importer for the Flux standard library given a path to a
+ /// compiled directory structure.
+-pub fn stdlib(dir: &Path) -> Result<(PackageExports, FileSystemImporter<StdFS>)> {
++pub fn stdlib(dir: &Path) -> Result<(PackageExports, FileSystemImporter<StdFS<'_>>)> {
+     let mut stdlib_importer = stdlib_importer(dir);
+     let prelude = prelude_from_importer(&mut stdlib_importer)?;
+     Ok((prelude, stdlib_importer))
+diff --git a/libflux/flux-core/src/semantic/check.rs b/libflux/flux-core/src/semantic/check.rs
+index cb53464..df697c2 100644
+--- a/libflux/flux-core/src/semantic/check.rs
++++ b/libflux/flux-core/src/semantic/check.rs
+@@ -124,7 +124,7 @@ fn check_labels(pkg: &nodes::Package, config: &AnalyzerConfig) -> Result<()> {
+ /// Note that options can only appear at file scope since the structure of the semantic
+ /// graph only allows expression statements, assignments and return statements inside function bodies.
+ /// As a convenience to later checks, it returns a map of all the option statements in the package.
+-fn check_option_stmts(pkg: &nodes::Package) -> Result<OptionMap> {
++fn check_option_stmts(pkg: &nodes::Package) -> Result<OptionMap<'_>> {
+     let mut opt_stmts = vec![];
+     for f in &pkg.files {
+         for st in &f.body {
+diff --git a/libflux/flux-core/src/semantic/infer.rs b/libflux/flux-core/src/semantic/infer.rs
+index c357218..30090a5 100644
+--- a/libflux/flux-core/src/semantic/infer.rs
++++ b/libflux/flux-core/src/semantic/infer.rs
+@@ -100,6 +100,7 @@ impl From<Constraint> for Constraints {
+     }
+ }
+ 
++#[cfg_attr(feature = "strict", allow(dead_code, missing_docs))]
+ #[derive(Debug, Display, Eq, PartialEq)]
+ #[display(fmt = "type error {}: {}", loc, err)]
+ pub struct Error {
+-- 
+2.45.4
+

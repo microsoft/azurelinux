@@ -1,0 +1,37 @@
+From 5d53c2e93fd3018f58c1bf55c73109fb783d32e9 Mon Sep 17 00:00:00 2001
+From: Martin Hilton <mhilton@influxdata.com>
+Date: Mon, 24 Nov 2025 12:45:05 +0000
+Subject: [PATCH] build(deps): update derive_more to 2.0
+
+Backport only the test-module documentation hunks from the derive_more
+update in PR #5574. Keep the existing dependency versions and APIs.
+
+Upstream-reference: https://github.com/influxdata/flux/commit/5d53c2e93fd3018f58c1bf55c73109fb783d32e9.patch
+---
+ libflux/flux-core/src/ast/mod.rs       | 1 +
+ libflux/flux-core/src/formatter/mod.rs | 1 +
+ 2 files changed, 2 insertions(+)
+
+diff --git a/libflux/flux-core/src/ast/mod.rs b/libflux/flux-core/src/ast/mod.rs
+index ba4b13d..3a5b737 100644
+--- a/libflux/flux-core/src/ast/mod.rs
++++ b/libflux/flux-core/src/ast/mod.rs
+@@ -1705,4 +1705,5 @@ where
+ // The tests code exports a few helpers for writing AST related tests.
+ // We make it public so other tests can consume those helpers.
+ #[cfg(test)]
++/// Test helpers and utilities for AST
+ pub mod tests;
+diff --git a/libflux/flux-core/src/formatter/mod.rs b/libflux/flux-core/src/formatter/mod.rs
+index 0b11d1e..97cdc86 100644
+--- a/libflux/flux-core/src/formatter/mod.rs
++++ b/libflux/flux-core/src/formatter/mod.rs
+@@ -2110,4 +2110,5 @@ fn starts_with_comment(n: Node) -> bool {
+ }
+ 
+ #[cfg(test)]
++/// Test helpers and utilities for formatter
+ pub mod tests;
+-- 
+2.45.4
+

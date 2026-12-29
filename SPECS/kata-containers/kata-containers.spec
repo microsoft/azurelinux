@@ -2,7 +2,7 @@
 
 Name:           kata-containers
 Version:        4.1.0.kata2
-Release:        3%{?dist}
+Release:        4%{?dist}
 Summary:        Kata Containers package developed for Pod Sandboxing on AKS
 License:        ASL 2.0
 URL:            https://github.com/microsoft/kata-containers
@@ -32,7 +32,7 @@ Patch18:        CVE-2026-128085.patch
 BuildRequires:  azurelinux-release
 BuildRequires:  golang >= 1.26
 BuildRequires:  protobuf-compiler
-BuildRequires:  rust >= 1.85.0
+BuildRequires:  rust = 1.98.1
 BuildRequires:  libseccomp-devel
 BuildRequires:  openssl-devel
 BuildRequires:  clang
@@ -141,6 +141,9 @@ popd
 %{tools_pkg}/tools/osbuilder/node-builder/azure-linux/agent-install/usr/lib/systemd/system/kata-agent.service
 
 %changelog
+* Mon Dec 07 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 4.1.0.kata2-4
+- Pin Rust build dependency to 1.98.1.
+
 * Wed Dec 02 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 4.1.0.kata2-3
 - Patch for CVE-2026-134056, CVE-2026-123613, CVE-2026-123611, CVE-2026-123609
 - Patch for CVE-2026-128085 and CVE-2026-128086 by upgrading the vendored otel modules to v1.47.0

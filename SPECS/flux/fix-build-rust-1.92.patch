@@ -1,0 +1,35 @@
+From 5a871d47816b6ede7eb780ee712ac647f9da7035 Mon Sep 17 00:00:00 2001
+From: Martin Hilton <mhilton@influxdata.com>
+Date: Thu, 4 Dec 2025 06:05:18 +0000
+Subject: [PATCH] build: fix some errors with rust 1.92 (#5585)
+
+Backport the unused metadata range removal to the pulldown-cmark 0.9 API.
+Only the surrounding heading-match context differs from upstream.
+Unrelated clippy cleanups and generated Go source hashes are omitted.
+
+Upstream-reference: https://github.com/influxdata/flux/commit/5a871d47816b6ede7eb780ee712ac647f9da7035.patch
+---
+ libflux/flux-core/src/doc/mod.rs | 2 --
+ 1 file changed, 2 deletions(-)
+
+diff --git a/libflux/flux-core/src/doc/mod.rs b/libflux/flux-core/src/doc/mod.rs
+index 9733608..acb9364 100644
+--- a/libflux/flux-core/src/doc/mod.rs
++++ b/libflux/flux-core/src/doc/mod.rs
+@@ -1118,13 +1118,11 @@ impl<'a> Parser<'a> {
+             bail!("missing end of heading")
+         }
+         self.tokens.push(Token::Metadata);
+-        let mut range: Range<usize> = Range::default();
+         loop {
+             match self.iter.next() {
+                 Some((Event::Start(Tag::Heading(HeadingLevel::H2, _, _)), r)) => {
+                     // Heading 2 means we are done with metadata
+                     // We found the begining of a new section, emit the line token.
+-                    range.end = r.start;
+                     self.tokens.push(Token::MetadataLine(self.slice(r)));
+                     return self.parse_any_heading_text();
+                 }
+-- 
+2.45.4
+

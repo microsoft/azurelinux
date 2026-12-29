@@ -16,7 +16,7 @@
 
 Name:           update-ssh-keys
 Version:        0.3.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        Utility for managing OpenSSH authorized public keys
 
 License:        Apache-2.0
@@ -26,8 +26,8 @@ Distribution:   Azure Linux
 Group:          System Environment/Base
 Source0:        https://github.com/flatcar/update-ssh-keys/archive/%{commit}.tar.gz#/%{name}-%{version}-%{shortcommit}.tar.gz
 SOURCE1:        update-ssh-keys-0.3.0-vendor.tar.gz
-BuildRequires:  cargo
-BuildRequires:  rust >= 1.60
+BuildRequires:  cargo = 1.98.1
+BuildRequires:  rust = 1.98.1
 
 # make sure we have a new enough coreos-init that we won't conflict with the
 # old bash script
@@ -80,6 +80,9 @@ cargo test --offline
 %{_bindir}/%{crate}
 
 %changelog
+* Mon Dec 07 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 0.3.0-3
+- Pin Rust and Cargo build dependency to 1.98.1.
+
 * Wed Aug 19 2026 Kavya Sree Kaitepalli <kkaitepalli@microsoft.com> - 0.3.0-2
 - Bump release to rebuild with rust
 

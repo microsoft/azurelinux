@@ -1,0 +1,6 @@
+{
+ "Signatures": {
+  "rustc-1.100.1-src-cargo.tar.gz": "1702ac4bfafcc8d4e0e8affc2c3177673520e32245fde0780053354334b07a29",
+  "rustc-1.100.1-src.tar.xz": "0478d9d8c0e462dfc51bc277c77dab80de8f93d83a39ad8f258bf92e6678a5ad"
+ }
+}
