@@ -143,6 +143,7 @@ Suggests:       wireplumber
 # Bring in libcamera plugin for MIPI / complex camera support
 Recommends:     pipewire-plugin-libcamera
 
+Patch0: CVE-2026-5674.patch
 %description
 PipeWire is a multimedia server for Linux and other Unix like operating
 systems.

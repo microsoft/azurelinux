@@ -15,5 +15,5 @@ build.without = ["v4l2", "roc"]
 #   5 - disable v4l2 support
 #   6 - disable roc support
 #   7 - drop AAC bluetooth codec
-azl_release = "7"
-
+#   8 - backport CVE-2026-5674 library search path fix
+azl_release = "8"
