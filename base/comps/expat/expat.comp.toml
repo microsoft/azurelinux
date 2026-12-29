@@ -3,7 +3,7 @@
 # CVE-2026-93990, CVE-2026-66046, CVE-2026-76641, CVE-2026-76957 and
 # CVE-2026-72522. See https://github.com/libexpat/libexpat/blob/R_2_9_0/expat/Changes
 # https://src.fedoraproject.org/rpms/expat/c/937abbe186778036c4516dc4090f336059105858
-# NOTE: CVE-2026-113351 still affects 2.9.0; the fix is pending upstream in
-# https://github.com/libexpat/libexpat/pull/1431
+# NOTE: The pinned 2.9.0 predates the additional CVE fixes carried as overlays
+# until the imported Fedora package moves past this version.
 [components.expat]
 spec = { type = "upstream", upstream-distro = { name = "fedora", version = "43" }, upstream-commit = "937abbe186778036c4516dc4090f336059105858" }
