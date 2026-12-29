@@ -1,6 +1,6 @@
 Summary:        Fast incremental file transfer.
 Name:           rsync
-Version:        3.5.2
+Version:        3.5.3
 Release:        1%{?dist}
 License:        GPLv3+
 Vendor:         Microsoft Corporation
@@ -8,7 +8,6 @@ Distribution:   Azure Linux
 Group:          Appication/Internet
 URL:            https://rsync.samba.org/
 Source0:        https://download.samba.org/pub/rsync/src/%{name}-%{version}.tar.gz
-Patch0:         CVE-2026-18743.patch
 BuildRequires:  libidn2-devel
 BuildRequires:  lz4-devel
 BuildRequires:  systemd-rpm-macros
@@ -63,6 +62,9 @@ EOF
 %{_sysconfdir}/rsyncd.conf
 
 %changelog
+* Tue Dec 29 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 3.5.3-1
+- Auto-upgrade to 3.5.3 - for CVE-2026-155834, CVE-2026-155835
+
 * Wed Nov 04 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 3.5.2-1
 - Auto-upgrade to 3.5.2 - for CVE-2026-119741
 
