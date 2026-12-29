@@ -12,7 +12,7 @@
 Summary:	Network traffic analyzer
 Name:		wireshark
 Version:	4.6.10
-Release: 7%{?dist}
+Release: 8%{?dist}
 Epoch:		1
 License:	BSD-1-Clause AND BSD-2-Clause AND BSD-3-Clause AND MIT AND GPL-2.0-or-later AND LGPL-2.0-or-later AND Zlib AND ISC AND (BSD-3-Clause OR GPL-2.0-only) AND (GPL-2.0-or-later AND Zlib)
 Url:		http://www.wireshark.org/
@@ -28,6 +28,7 @@ Patch2:   wireshark-0002-Customize-permission-denied-error.patch
 Patch6:   wireshark-0006-Move-tmp-to-var-tmp.patch
 # Merged upstream - https://gitlab.com/wireshark/wireshark/-/merge_requests/26425
 Patch9:   wireshark-0009-remove-strato-manpages.patch
+Patch10: CVE-2026-152831.patch
 
 #install tshark together with wireshark GUI
 Requires:	%{name}-cli = %{epoch}:%{version}-%{release}
