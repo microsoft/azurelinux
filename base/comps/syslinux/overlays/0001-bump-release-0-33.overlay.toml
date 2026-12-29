@@ -10,12 +10,13 @@
 # repo. Drop this overlay the next time the upstream Release bumps past 0.33.
 # Advance the manual release to 0.35 for the CVE-2026-147166 backport.
 # Advance it to 0.36 for the CVE-2026-33416 backport.
+# Advance it to 0.37 for the CVE-2011-2692 backport.
 
 [metadata]
 category = "azl-release-management"
 upstream-status = "inapplicable"
 [[overlays]]
-description = "Bump Release to 0.36 for CVE-2026-33416, retaining CVE-2026-147166 and mingw pruning"
+description = "Bump Release to 0.37 for CVE-2011-2692, retaining prior CVE fixes and mingw pruning"
 type = "spec-search-replace"
 regex = "^Release: 0\\.33%\\{\\?dist\\}$"
-replacement = "Release: 0.36%{?dist}"
+replacement = "Release: 0.37%{?dist}"
