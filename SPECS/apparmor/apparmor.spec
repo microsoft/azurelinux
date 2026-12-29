@@ -2,7 +2,7 @@
 Summary:        AppArmor is an effective and easy-to-use Linux application security system.
 Name:           apparmor
 Version:        3.1.7
-Release:        1%{?dist}
+Release:        2%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -15,6 +15,7 @@ Patch3:         CVE-2024-31755.patch
 Patch4:         CVE-2023-53154.patch
 Patch5:         removed_unused_global_variables_fix_test-aa.patch
 Patch6:         parser-set-DISTRO-suse-if-built-on-Azure-Linux.patch
+Patch7:         CVE-2026-156668.patch
 
 BuildRequires:  apr
 BuildRequires:  apr-util-devel
@@ -359,6 +360,9 @@ make DESTDIR=%{buildroot} install
 %exclude %{perl_archlib}/perllocal.pod
 
 %changelog
+* Tue Dec 29 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.1.7-2
+- Patch for CVE-2026-156668
+
 * Mon Sep 08 2025 Aadhar Agarwal <aadagarwal@microsoft.com> - 3.1.7-1
 - Upgrade to 3.1.7
 
