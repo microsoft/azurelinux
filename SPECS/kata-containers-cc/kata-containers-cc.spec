@@ -3,7 +3,7 @@
 
 Name:         kata-containers-cc
 Version:      4.1.0.kata300
-Release:      4%{?dist}
+Release:      5%{?dist}
 Summary:      Kata Confidential Containers package developed for Confidential Containers on AKS
 License:      ASL 2.0
 URL:          https://github.com/microsoft/kata-containers
@@ -146,6 +146,10 @@ popd
 %{tools_pkg}/tools/osbuilder/node-builder/azure-linux/agent-install/usr/lib/systemd/system/kata-agent.service
 
 %changelog
+* Tue Dec 29 2026 Saul Paredes <saulparedes@microsoft.com> - 4.1.0.kata300-5
+- Update sources so the agent unmounts EROFS layers when a container stops
+- Prepare disks for removal in the guest only on OpenVMM
+
 * Mon Dec 28 2026 Saul Paredes <saulparedes@microsoft.com> - 4.1.0.kata300-4
 - Update sources so the agent runs one removal attempt per disk at a time
 
