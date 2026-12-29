@@ -37,7 +37,7 @@ print(string.sub(hash, 0, 16))
 Summary: Utilities from the general purpose cryptography library with TLS implementation
 Name: openssl
 Version: 3.5.10
-Release: 14%{?dist}
+Release: 15%{?dist}
 Epoch: 1
 Source0: openssl-%{version}.tar.gz
 Source1: fips-hmacify.sh
@@ -108,6 +108,7 @@ Patch0058: 0058-Skip-tests-not-matching-Fedora-RHEL-FIPS-changes.patch
 Patch59: 0080-azl-load-registered-fips-provider.patch
 Patch60: 0081-azl-adapt-fipsinstall-tests.patch
 Patch61: 0082-azl-exercise-pedantic-rsa-pss-check.patch
+Patch62: CVE-2026-120664.patch
 
 License: Apache-2.0
 URL: http://www.openssl.org/
