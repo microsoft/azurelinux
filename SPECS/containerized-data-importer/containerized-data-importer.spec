@@ -76,7 +76,12 @@ Patch16:        CVE-2026-116587.patch
 Patch17:        CVE-2026-133879.patch
 Patch18:        CVE-2026-97044.patch
 Patch19:        CVE-2026-97047.patch
+<<<<<<< HEAD
 Patch20:        CVE-2026-128085.patch
+=======
+Patch20:        CVE-2026-126533.patch
+Patch21:        CVE-2026-135844.patch
+>>>>>>> 0d1a087ad7 ([AutoPR- Security] Patch containerized-data-importer for CVE-2026-126533, CVE-2026-135844 [HIGH] (#21185))
 BuildRequires:  golang
 BuildRequires:  golang-packaging
 BuildRequires:  libnbd-devel
@@ -273,9 +278,14 @@ install -m 0644 _out/manifests/release/cdi-cr.yaml %{buildroot}%{_datadir}/cdi/m
 %{_datadir}/cdi/manifests
 
 %changelog
+<<<<<<< HEAD
 * Mon Dec 14 2026 Swapnil Sahu <v-swapsahu@microsoft.com> - 1.62.0-15
 - Patch for CVE-2026-128085, CVE-2026-128086
 - Upgrade vendored OpenTelemetry core and SDK modules to v1.47.0
+=======
+* Fri Dec 18 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.62.0-15
+- Patch for CVE-2026-126533, CVE-2026-135844
+>>>>>>> 0d1a087ad7 ([AutoPR- Security] Patch containerized-data-importer for CVE-2026-126533, CVE-2026-135844 [HIGH] (#21185))
 
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.62.0-14
 - Patch for CVE-2026-97047, CVE-2026-97044
