@@ -19,7 +19,7 @@
 Summary: Qt6 - Quick3D Libraries and utilities
 Name:    qt6-%{qt_module}
 Version: 6.10.3
-Release: 7%{?dist}
+Release: 8%{?dist}
 
 License: LGPL-3.0-only OR GPL-3.0-only WITH Qt-GPL-exception-1.0
 Url:     http://www.qt.io
@@ -38,6 +38,7 @@ Patch1:  qtquick3d-fix-build-with-assimp6.patch
 %endif
 Patch2: CVE-2026-136170.patch
 Patch3: CVE-2026-137092.patch
+Patch4: CVE-2026-137093.patch
 
 BuildRequires: cmake
 BuildRequires: gcc-c++
