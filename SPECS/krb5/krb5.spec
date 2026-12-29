@@ -4,7 +4,7 @@
 Summary:        The Kerberos newtork authentication system
 Name:           krb5
 Version:        1.21.3
-Release:        9%{?dist}
+Release:        10%{?dist}
 License:        MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -40,6 +40,7 @@ Patch24:        CVE-2026-144714.patch
 Patch25:        CVE-2026-144716.patch
 Patch26:        CVE-2026-71199.patch
 Patch27:        CVE-2026-71200.patch
+Patch28:        CVE-2026-144715.patch
 BuildRequires:  e2fsprogs-devel
 BuildRequires:  openssl-devel
 Requires:       e2fsprogs-libs
@@ -153,6 +154,9 @@ make check
 %{_datarootdir}/locale/*
 
 %changelog
+* Mon Dec 28 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.21.3-10
+- Patch for CVE-2026-144715
+
 * Tue Dec 15 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.21.3-9
 - Patch for CVE-2026-71200, CVE-2026-71199, CVE-2026-144716, CVE-2026-144714, CVE-2026-144713, CVE-2026-138338, CVE-2026-137717, CVE-2026-131918, CVE-2026-131917, CVE-2026-118380, CVE-2026-111423, CVE-2026-107884, CVE-2026-107364
 
