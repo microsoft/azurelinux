@@ -24,6 +24,7 @@ Patch9:        CVE-2026-13123.patch
 Patch10:       CVE-2026-13263.patch
 Patch11:       CVE-2026-13118.patch
 Patch12:       CVE-2026-13120.patch
+Patch13:       CVE-2026-13124.patch
 
 # Fix for CVE-2025-9906 included as part of CVE-2025-8747 and kept here as nopatch
 # and commented out, because from patch command perspective, these files
@@ -89,7 +90,7 @@ python3 pip_build.py --install
 
 %changelog
 * Mon Dec 28 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.3.3-10
-- Patch for CVE-2026-13263, CVE-2026-13123, CVE-2026-13120, CVE-2026-13118
+- Patch for CVE-2026-13263, CVE-2026-13123, CVE-2026-13120, CVE-2026-13118, CVE-2026-13124
 
 * Wed Nov 04 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.3.3-9
 - Patch for CVE-2026-12484
