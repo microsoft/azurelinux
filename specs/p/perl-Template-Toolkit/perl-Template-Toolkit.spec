@@ -3,7 +3,7 @@
 
 Name:           perl-Template-Toolkit
 Version: 3.103
-Release: 8%{?dist}
+Release: 9%{?dist}
 Summary:        Template processing system
 License:        GPL-1.0-or-later OR Artistic-1.0-Perl
 URL:            http://www.template-toolkit.org/
@@ -76,6 +76,7 @@ Obsoletes:      perl-Template-Toolkit-examples < 2.22-1
 %{?perl_default_filter}
 
 
+Patch0: CVE-2026-155041.patch
 %description
 The Template Toolkit is a collection of modules which implement a
 fast, flexible, powerful and extensible template processing system.
@@ -95,6 +96,8 @@ find TT_v*_html_docs -type f -exec chmod -x {} +;
 iconv -f iso-8859-1 -t utf-8 -o Changes{.utf8,}
 mv Changes{.utf8,}
 
+
+%patch -P0 -p1
 
 %build
 CFLAGS="%{optflags}" perl Makefile.PL INSTALLDIRS=vendor \
