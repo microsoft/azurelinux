@@ -53,6 +53,7 @@ Patch24:        CVE-2026-132818.patch
 Patch25:        CVE-2026-132819.patch
 Patch26:        CVE-2026-132820.patch
 Patch27:        CVE-2026-132821.patch
+Patch28:        CVE-2026-132815.patch
 
 BuildRequires:  autoconf
 BuildRequires:  automake
@@ -448,7 +449,7 @@ install -D -m 0644 %{SOURCE3} %{buildroot}/%{_tmpfilesdir}/strongswan-starter.co
 
 %changelog
 * Mon Dec 28 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 5.9.14-12
-- Patch for CVE-2026-132821, CVE-2026-132820, CVE-2026-132819, CVE-2026-132818, CVE-2026-132817, CVE-2026-132816, CVE-2026-132813, CVE-2026-132812, CVE-2026-132811
+- Patch for CVE-2026-132821, CVE-2026-132820, CVE-2026-132819, CVE-2026-132818, CVE-2026-132817, CVE-2026-132816, CVE-2026-132813, CVE-2026-132812, CVE-2026-132811, CVE-2026-132815
 
 * Fri Sep 11 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 5.9.14-11
 - Patch for CVE-2026-78135, CVE-2026-78134, CVE-2026-78132, CVE-2026-78131, CVE-2026-78130, CVE-2026-78129, CVE-2026-78127, CVE-2026-78126, CVE-2026-78124, CVE-2026-78123
