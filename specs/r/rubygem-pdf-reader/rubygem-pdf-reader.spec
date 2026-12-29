@@ -5,7 +5,7 @@
 
 Name: rubygem-%{gem_name}
 Version: 2.4.2
-Release: 17%{?dist}
+Release: 18%{?dist}
 Summary: A library for accessing the content of PDF files
 License: MIT
 URL: https://github.com/yob/pdf-reader
@@ -30,6 +30,7 @@ Patch2: CVE-2026-155649.patch
 Patch3: CVE-2026-155650.patch
 Patch4: CVE-2026-155651.patch
 Patch5: CVE-2026-155652.patch
+Patch6: CVE-2026-159134.patch
 %description
 The PDF::Reader library implements a PDF parser conforming as much as possible
 to the PDF specification from Adobe.
@@ -51,6 +52,8 @@ Documentation for %{name}.
 %patch -P3 -p1
 %patch -P4 -p1
 %patch -P5 -p1
+
+%patch -P6 -p1
 
 %build
 gem build ../%{gem_name}-%{version}.gemspec
