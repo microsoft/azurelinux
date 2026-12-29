@@ -1,19 +1,37 @@
-# Fedora f43/f44 package vim 9.2.1302, which is still affected. Update the current
-# 4.0 spec (f43 9.2.1129) in-line to upstream patchlevel 9.2.1393 (bug and security
-# fixes only) for CVE-2026-134832, fixed by patch 9.2.1352 ('tagsecure' can be
-# bypassed by escapes, GHSA-j6wv-2276-36jq). The f43 dist-git bump (pixman for
-# image rendering, rebased patches) is left for a separate change.
-# Remove this overlay once the imported Fedora spec packages 9.2.1352 or newer.
-
+# The pinned Fedora 43 spec ships Vim 9.2.1129.
+# Remove this overlay once Fedora packages 9.2.1611 or newer.
 [metadata]
 category = "azl-temp-workaround"
 upstream-status = "upstreamable"
 
 [[overlays]]
-description = "Update to upstream patchlevel 1393"
+description = "Upgrade Vim to include upstream security and reliability fixes"
+type = "spec-update-tag"
+tag = "Version"
+value = "9.2.1611"
+
+[[overlays]]
+description = "Keep the patchlevel macro consistent with the packaged version"
 type = "spec-search-replace"
 regex = '^%define patchlevel 1129$'
-replacement = "%define patchlevel 1393"
+replacement = "%define patchlevel 1611"
+
+[[overlays]]
+description = "Restart the release counter for the new upstream version"
+type = "spec-update-tag"
+tag = "Release"
+value = "1%{?dist}"
+
+[[overlays]]
+description = "Record the version upgrade in Fedora's manually maintained changelog"
+type = "spec-prepend-lines"
+section = "%changelog"
+lines = [
+    "* Tue Dec 29 2026 Azure Linux Security Agent <azl-security-agent@microsoft.com> - 2:9.2.1611-1",
+    "- Upgrade to 9.2.1611 for security, memory safety and editing fixes",
+    "- Fix CVE-2026-160590 and CVE-2026-160641 (filetype plugin command execution)",
+    "",
+]
 
 [[overlays]]
 description = "Build from the upstream GitHub tag archive"
@@ -57,7 +75,7 @@ section = "%build"
 regex = '--enable-hardcopy-pango'
 replacement = "--enable-hardcopy-pango --disable-pixman"
 
-# 9.2.1393's config.h.in has more defines after DYNAMIC_GPM, so the old end-of-file
+# Newer config.h.in has more defines after DYNAMIC_GPM, so the old end-of-file
 # hunk no longer applies. Use Fedora's rebase of the same patch from
 # https://src.fedoraproject.org/rpms/vim/c/3a42255103564974ced9a3a1ab7262e7263372a3
 # (only context, paths and timestamps change; trailing blanks stripped for lint).

@@ -34,7 +34,7 @@
 %define baseversion 9.2
 # get bug url from /etc/os-release
 %define bugurl %(source /etc/os-release; echo ${BUG_REPORT_URL})
-%define patchlevel 1393
+%define patchlevel 1611
 %define vimdir vim92
 
 %if %{with desktop_file}
@@ -45,8 +45,8 @@
 Summary: The VIM editor
 URL:     https://www.vim.org/
 Name: vim
-Version: %{baseversion}.%{patchlevel}
-Release: 8%{?dist}
+Version: 9.2.1611
+Release: 1%{?dist}
 Epoch: 2
 # swift.vim contains Apache 2.0 with runtime library exception:
 # which is taken as Apache-2.0 WITH Swift-exception - reported to legal as https://gitlab.com/fedora/legal/fedora-license-data/-/issues/188
@@ -1072,6 +1072,10 @@ install -p -m644 %{SOURCE11} %{buildroot}/%{_datadir}/fish/vendor_conf.d/vim-def
 
 
 %changelog
+* Tue Dec 29 2026 Azure Linux Security Agent <azl-security-agent@microsoft.com> - 2:9.2.1611-1
+- Upgrade to 9.2.1611 for security, memory safety and editing fixes
+- Fix CVE-2026-160590 and CVE-2026-160641 (filetype plugin command execution)
+
 * Fri Sep 25 2026 Zdenek Dohnal <zdohnal@redhat.com> - 2:9.2.1129-1
 - patchlevel 1129
 
