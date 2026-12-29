@@ -6,7 +6,7 @@
 
 Name:           python-%{modname}_2
 Version:        3.4.4
-Release: 13%{?dist}
+Release: 14%{?dist}
 Summary:        Python implementation of Markdown
 
 License:        BSD-3-Clause
@@ -24,6 +24,7 @@ This is a Python implementation of John Gruber's Markdown. It is almost
 completely compliant with the reference implementation, though there are
 a few known issues.}
 
+Patch0: CVE-2019-25781.patch
 %description %{_description}
 
 %package -n python3-%{modname}_2
