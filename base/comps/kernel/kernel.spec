@@ -17,7 +17,7 @@
 # When rebuilding without a version change, bump azl_pkgrelease (manual release).
 # This corresponds to upstream Fedora's %{pkgrelease} macro; we use it in the
 # %{specrelease} macro below instead of a hardcoded value.
-%define azl_pkgrelease 1
+%define azl_pkgrelease 2
 # NVIDIA open GPU kernel module version (built as a kmod subpackage).
 %define nvidia_open_version 620.70.10
 %define gdrcopy_version 2.7
@@ -4475,6 +4475,9 @@ fi\
 
 # AZL-KMOD-FILES-ANCHOR — do not remove (kmod overlays chain here)
 %changelog
+* Tue Dec 29 2026 Lanze Liu <lanzetech@gmail.com> - 6.18.71-2.2
+- Enable CONFIG_FW_CFG_SYSFS=m on x86_64
+
 * Sat Dec 26 2026 Azure Linux Automation <41898282+github-actions[bot]@users.noreply.github.com> - 6.18.71-2.1
 - Update kernel and kernel-headers to 6.18.71.2.
 
