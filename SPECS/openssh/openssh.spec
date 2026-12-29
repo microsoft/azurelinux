@@ -3,7 +3,7 @@
 Summary:        Free version of the SSH connectivity tools
 Name:           openssh
 Version:        %{openssh_ver}
-Release:        12%{?dist}
+Release:        13%{?dist}
 License:        BSD
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -119,7 +119,7 @@ This provides the ssh server daemons, utilities, configuration and service files
 %package -n pam_ssh_agent_auth
 Summary:        PAM module for authentication with ssh-agent
 Version:        %{pam_ssh_agent_ver}
-Release:        12%{?dist}
+Release:        13%{?dist}
 
 %description -n pam_ssh_agent_auth
 This package contains a PAM module which can be used to authenticate
@@ -131,10 +131,6 @@ The module is most useful for su and sudo service stacks.
 
 %prep
 %setup -q -a 3
-%patch 966 -p1
-%patch 967 -p1
-%patch 968 -p1
-%patch 969 -p1
 
 pushd pam_ssh_agent_auth-%{pam_ssh_agent_ver}
 %patch -P 300 -p2 -b .psaa-build
@@ -176,6 +172,11 @@ popd
 %patch -P 424 -p1 -b .CVE-2026-106584.patch
 %patch -P 425 -p1 -b .CVE-2026-106586.patch
 %patch -P 426 -p1 -b .CVE-2026-106587.patch
+%patch -P 966 -p1 -b .CVE-2026-161184.patch
+%patch -P 967 -p1 -b .CVE-2026-161187.patch
+%patch -P 968 -p1 -b .CVE-2026-161192.patch
+%patch -P 969 -p1 -b .CVE-2026-161209.patch
+# AutoSec inserts new CVE patches above this line: %%patch0 -p1
 
 %build
 # The -fvisibility=hidden is needed for clean build of the pam_ssh_agent_auth.
@@ -334,6 +335,9 @@ fi
 %{_mandir}/man8/ssh-sk-helper.8.gz
 
 %changelog
+* Tue Dec 29 2026 Kanishk Bansal <kanbansal@microsoft.com> - 9.8p1-13
+- Patch for CVE-2026-161209, CVE-2026-161192, CVE-2026-161187, CVE-2026-161184
+
 * Fri Dec 18 2026 Kanishk Bansal <kanbansal@microsoft.com> - 9.8p1-12
 - Patch for CVE-2026-106583, CVE-2026-106584, CVE-2026-106586, CVE-2026-106587
 
