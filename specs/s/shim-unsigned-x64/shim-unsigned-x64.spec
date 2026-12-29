@@ -34,7 +34,7 @@
 
 Name:		shim-unsigned-%{efiarch}
 Version:	16.1
-Release: 3%{?dist}
+Release: 4%{?dist}
 Summary:	First-stage UEFI bootloader
 ExclusiveArch:	x86_64
 License:	BSD-2-Clause AND OpenSSL
@@ -75,6 +75,10 @@ use this package or when debugging this package.
 Patch0: CVE-2026-34180.patch
 Patch1: CVE-2024-9143.patch
 Patch2: CVE-2026-7383.patch
+Patch3: CVE-2021-23840.patch
+Patch4: CVE-2023-0215.patch
+Patch5: CVE-2023-0464.patch
+Patch6: CVE-2026-120664.patch
 %description
 %desc
 
@@ -196,6 +200,9 @@ cd ..
 %files debugsource -f build-%{efiarch}/debugsource.list
 
 %changelog
+* Tue Dec 29 2026 Azure Linux Security Agent <azl-security-agent@microsoft.com> - 16.1-4
+- Backport bundled OpenSSL fixes for CVE-2021-23840, CVE-2023-0215, CVE-2023-0464, and CVE-2026-120664
+
 * Wed Dec 16 2026 Azure Linux Security Agent <azl-security-agent@microsoft.com> - 16.1-3
 - Backport bundled OpenSSL fixes for CVE-2026-34180, CVE-2024-9143, and CVE-2026-7383
 
