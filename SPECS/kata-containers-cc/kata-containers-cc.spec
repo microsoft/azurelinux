@@ -3,7 +3,7 @@
 
 Name:         kata-containers-cc
 Version:      4.1.0.kata300
-Release:      2%{?dist}
+Release:      3%{?dist}
 Summary:      Kata Confidential Containers package developed for Confidential Containers on AKS
 License:      ASL 2.0
 URL:          https://github.com/microsoft/kata-containers
@@ -146,6 +146,9 @@ popd
 %{tools_pkg}/tools/osbuilder/node-builder/azure-linux/agent-install/usr/lib/systemd/system/kata-agent.service
 
 %changelog
+* Mon Dec 28 2026 Saul Paredes <saulparedes@microsoft.com> - 4.1.0.kata300-3
+- Update sources so the agent request timeout bounds the wait for busy disks
+
 * Tue Dec 22 2026 Saul Paredes <saulparedes@microsoft.com> - 4.1.0.kata300-2
 - Require OpenVMM 0.6.0-3 for extended SNP guest requests
 
