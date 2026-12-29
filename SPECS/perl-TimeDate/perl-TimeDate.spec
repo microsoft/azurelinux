@@ -29,6 +29,7 @@ BuildRequires:  perl(utf8)
 BuildRequires:  perl(vars)
 # Tests:
 BuildRequires:  perl(Test::More)
+BuildRequires:  perl(Time::HiRes)
 Requires:       perl(:MODULE_COMPAT_%(eval "`perl -V:version`"; echo $version))
 
 %description
