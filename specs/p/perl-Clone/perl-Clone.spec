@@ -6,7 +6,7 @@
 
 Name:           perl-Clone
 Version:        0.47
-Release: 7%{?dist}
+Release: 8%{?dist}
 Summary:        Recursively copy perl data types
 License:        GPL-1.0-or-later OR Artistic-1.0-Perl
 URL:            https://metacpan.org/release/Clone
@@ -46,6 +46,8 @@ BuildRequires:  perl(Taint::Runtime)
 
 %{?perl_default_filter}
 
+Patch0: CVE-2026-151077.patch
+Patch1: CVE-2026-151078.patch
 %description
 This module provides a clone() method that makes recursive
 copies of nested hash, array, scalar and reference types,
@@ -57,6 +59,9 @@ arrays or hashes, pass them in by reference.
 
 %prep
 %setup -q -n Clone-%{version}
+
+%patch -P0 -p1
+%patch -P1 -p1
 
 %build
 perl Makefile.PL INSTALLDIRS=vendor OPTIMIZE="%{optflags}"
