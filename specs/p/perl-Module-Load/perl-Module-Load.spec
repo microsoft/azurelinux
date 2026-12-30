@@ -5,7 +5,7 @@ Name:           perl-Module-Load
 # Epoch to compete with perl.spec
 Epoch:          1
 Version:        0.36
-Release: 523%{?dist}
+Release: 524%{?dist}
 Summary:        Run-time require of both modules and files
 License:        GPL-1.0-or-later OR Artistic-1.0-Perl
 URL:            https://metacpan.org/release/Module-Load
@@ -31,6 +31,9 @@ BuildRequires:  perl(vars)
 # Filter modules bundled for tests
 %global __provides_exclude_from %{?__provides_exclude_from:%__provides_exclude_from|}^%{_libexecdir}
 
+Patch0: CVE-2026-151128.patch
+Patch1: CVE-2026-151129.patch
+BuildRequires: perl(File::Temp)
 %description
 If you consult "perldoc -f require" you will see that "require" will behave
 differently when given a bare-word or a string. In the case of a string,
@@ -49,6 +52,7 @@ Requires:       %{name} = %{?epoch:%{epoch}:}%{version}-%{release}
 Requires:       perl-Test-Harness
 Requires:       perl(Data::Dumper)
 
+Requires: perl(File::Temp)
 %description tests
 Tests from %{name}. Execute them
 with "%{_libexecdir}/%{name}/test".
@@ -60,6 +64,10 @@ for F in t/*.t; do
     perl -i -MConfig -ple 'print $Config{startperl} if $. == 1 && !s{\A#!.*perl\b}{$Config{startperl}}' "$F"
     chmod +x "$F"
 done
+
+%patch -P0 -p1
+
+%patch -P1 -p1
 
 %build
 perl Makefile.PL INSTALLDIRS=vendor NO_PACKLIST=1 NO_PERLLOCAL=1
