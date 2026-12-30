@@ -13,7 +13,7 @@
 Summary:    A collection of SNMP protocol tools and libraries
 Name:       net-snmp
 Version:    5.9.4
-Release: 23%{?dist}
+Release: 24%{?dist}
 Epoch:      1
 
 License:    MIT-CMU AND BSD-3-Clause AND MIT
@@ -71,6 +71,7 @@ Patch105: net-snmp-5.9.4-CVE-2025-68615-2-snmptrapd-do-not-write-outside-the-bou
 Patch106: net-snmp-5.9.4-CVE-2025-68615-3-snmptrapd-fix-out-of-bounds-trapoid-accesses.patch
 Patch107: net-snmp-5.9.4-CVE-2025-68615-4-snmptrapd-fix-an-integer-overflow.patch
 Patch108: net-snmp-5.9.4-CVE-2025-68615-5-include-limits-h-for-long-max.patch
+Patch109: CVE-2026-89147.patch
 
 Requires:        %{name}-libs%{?_isa} = %{epoch}:%{version}-%{release}
 Requires:        %{name}-agent-libs%{?_isa} = %{epoch}:%{version}-%{release}
@@ -273,6 +274,8 @@ cp %{SOURCE10} .
 
 # disable failing test - see https://bugzilla.redhat.com/show_bug.cgi?id=680697
 rm testing/fulltests/default/T200*
+
+%patch -P109 -p1
 
 %build
 
