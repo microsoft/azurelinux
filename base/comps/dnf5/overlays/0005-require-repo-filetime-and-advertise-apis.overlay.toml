@@ -1,0 +1,20 @@
+[metadata]
+category = "azl-compatibility"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Build the accessor against a libsolv retaining rpm-md file timestamps"
+type = "spec-insert-tag"
+tag = "BuildRequires"
+value = "libsolv(rpmmd-filetime)"
+
+[[overlays]]
+description = "Advertise the C++ accessor and require the matching libsolv capability on libdnf5"
+type = "spec-append-lines"
+section = "%package"
+package = "libdnf5"
+lines = [
+    "Provides: libdnf5(package-filetime)",
+    "Provides: libdnf5(package-filetime)%{?_isa}",
+    "Requires: libsolv(rpmmd-filetime)%{?_isa}",
+]
