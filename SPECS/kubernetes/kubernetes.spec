@@ -10,14 +10,11 @@
 Summary:        Microsoft Kubernetes
 Name:           kubernetes
 Version:        1.30.10
-<<<<<<< HEAD
-Release:        36%{?dist}
-=======
 Release:        38%{?dist}
->>>>>>> e33c373e95 ([AutoPR- Security] Patch glibc for CVE-2026-89092, CVE-2026-86805, CVE-2026-8674, CVE-2026-84243, CVE-2026-80489, CVE-2026-77117, CVE-2026-6368, CVE-2026-6238, CVE-2026-5928, CVE-2026-5450, CVE-2026-5435, CVE-2026-19542, CVE-2026-19499, CVE-2026-18374, CVE-2026-146838, CVE-2026-136270, CVE-2026-124024, CVE-2026-121758, CVE-2026-121757, CVE-2026-115819, CVE-2026-100290 [HIGH] (#21156))
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
+
 Group:          Microsoft Kubernetes
 URL:            https://kubernetes.io/
 Source0:        https://dl.k8s.io/v%{version}/kubernetes-src.tar.gz#/%{name}-v%{version}.tar.gz
@@ -340,15 +337,12 @@ fi
 %{_exec_prefix}/local/bin/pause
 
 %changelog
-<<<<<<< HEAD
-=======
 * Thu Dec 24 2026 Kanishk Bansal <kanbansal@microsoft.com> - 1.30.10-38
 - Bump to rebuild with updated glibc
 
 * Wed Dec 16 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.30.10-37
 - Patch for CVE-2026-126533, CVE-2026-124275, CVE-2026-135844
 
->>>>>>> e33c373e95 ([AutoPR- Security] Patch glibc for CVE-2026-89092, CVE-2026-86805, CVE-2026-8674, CVE-2026-84243, CVE-2026-80489, CVE-2026-77117, CVE-2026-6368, CVE-2026-6238, CVE-2026-5928, CVE-2026-5450, CVE-2026-5435, CVE-2026-19542, CVE-2026-19499, CVE-2026-18374, CVE-2026-146838, CVE-2026-136270, CVE-2026-124024, CVE-2026-121758, CVE-2026-121757, CVE-2026-115819, CVE-2026-100290 [HIGH] (#21156))
 * Mon Dec 14 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 1.30.10-36
 - Patch for CVE-2026-128085 and CVE-2026-128086
 
