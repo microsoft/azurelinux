@@ -5,7 +5,7 @@
 Name:           python-nltk
 Epoch:          1
 Version: 3.9.4
-Release: 10%{?dist}
+Release: 14%{?dist}
 Summary:        Natural Language Toolkit
 
 # The entire source code is ASL 2.0 except nltk/stem/porter.py is
@@ -26,6 +26,51 @@ to help teach graduate and undergraduate students about computational\
 linguistics; but it is also useful as a framework for implementing\
 research projects.
 
+Patch0: CVE-2026-126298.patch
+Patch1: CVE-2026-126303.patch
+Patch2: CVE-2026-126299.patch
+Patch3: CVE-2026-128134.patch
+Patch4: CVE-2026-128135.patch
+Patch5: CVE-2026-129222.patch
+Patch6: CVE-2026-72818.patch
+Patch7: CVE-2026-109956.patch
+Patch8: CVE-2026-129223.patch
+Patch9: CVE-2026-129234.patch
+Patch10: CVE-2026-79657.patch
+Patch11: CVE-2026-79675.patch
+Patch12: CVE-2026-62385.patch
+Patch13: CVE-2026-54293.patch
+Patch14: CVE-2026-62388.patch
+Patch15: CVE-2026-63312.patch
+Patch16: CVE-2026-78681.patch
+Patch17: CVE-2026-80205.patch
+Patch18: CVE-2026-80206.patch
+Patch19: CVE-2026-65915.patch
+Patch20: CVE-2026-128139.patch
+Patch21: CVE-2026-12641.patch
+Patch22: CVE-2026-12676.patch
+Patch23: CVE-2026-12677.patch
+Patch24: CVE-2026-12675.patch
+Patch25: CVE-2026-12678.patch
+Patch26: CVE-2026-12829.patch
+Patch27: CVE-2026-12839.patch
+Patch28: CVE-2026-12838.patch
+Patch29: CVE-2026-12836.patch
+Patch30: CVE-2026-12837.patch
+Patch31: CVE-2026-12840.patch
+Patch32: CVE-2026-12871.patch
+Patch33: CVE-2026-12861.patch
+Patch34: CVE-2026-12870.patch
+Patch35: CVE-2026-14576.patch
+Patch36: CVE-2026-12928.patch
+Patch37: CVE-2026-12929.patch
+Patch38: CVE-2026-14593.patch
+Patch39: CVE-2026-14588.patch
+Patch40: CVE-2026-14594.patch
+Patch41: CVE-2026-14599.patch
+Patch42: CVE-2026-14597.patch
+Patch43: CVE-2026-15363.patch
+Patch44: CVE-2026-15364.patch
 %description %_description
 
 %package -n python3-%{mod_name}
