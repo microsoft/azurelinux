@@ -71,6 +71,8 @@ This package contains a network IPMI listener.
 
 %prep
 %autosetup -p1
+# Upstream removed ChangeLog in 2.0.38, but automake in GNU mode still requires it
+touch ChangeLog
 autoreconf -fiv
 
 %build
@@ -192,6 +194,7 @@ echo "disable ipmi.service" > %{buildroot}%{_libdir}/systemd/system-preset/50-ip
 %changelog
 * Wed Dec 30 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 2.0.38-1
 - Auto-upgrade to 2.0.38 - for CVE-2026-127210
+- Create an empty ChangeLog before autoreconf, upstream removed the file
 
 * Mon Oct 14 2024 Suresh Thelkar <sthelkar@microsoft.com> - 2.0.36-1
 - Upgrade to 2.0.36
