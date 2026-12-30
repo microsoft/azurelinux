@@ -74,7 +74,7 @@ popd
 /boot/efi/HvLoader.efi
 
 %changelog
-* Wed Dec 30 2026 Kanishk Bansal <kanbansal@microsoft.com> - 20240524git3e722403cd16-24
+* Wed Dec 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 20240524git3e722403cd16-24
 - Bump release for consistency with edk2 spec.
 
 * Tue Nov 24 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 20240524git3e722403cd16-23
