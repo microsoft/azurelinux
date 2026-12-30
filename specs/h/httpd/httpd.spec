@@ -33,7 +33,7 @@
 Summary: Apache HTTP Server
 Name: httpd
 Version: 2.4.72
-Release: 1%{?dist}
+Release: 10%{?dist}
 URL: https://httpd.apache.org/
 Source0: https://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2
 Source1: https://www.apache.org/dist/httpd/httpd-%{version}.tar.bz2.asc
@@ -91,7 +91,7 @@ Patch3: httpd-2.4.43-deplibs.patch
 Patch19: httpd-2.4.53-detect-systemd.patch
 # Features/functional changes
 Patch20: httpd-2.4.48-r1842929+.patch
-Patch21: httpd-2.4.64-mod_systemd.patch
+Patch21: httpd-2.4.72-mod_systemd.patch
 Patch22: httpd-2.4.53-export.patch
 Patch23: httpd-2.4.43-corelimit.patch
 Patch24: httpd-2.4.66-autoindex.patch
@@ -99,8 +99,9 @@ Patch25: httpd-2.4.43-cachehardmax.patch
 Patch26: httpd-2.4.43-sslciphdefault.patch
 Patch27: httpd-2.4.64-sslprotdefault.patch
 Patch28: httpd-2.4.43-logjournal.patch
-Patch30: httpd-2.4.64-separate-systemd-fns.patch
-Patch31: httpd-2.4.69-r1938247+.patch
+Patch29: httpd-2.4.72-separate-systemd-fns.patch
+Patch30: httpd-2.4.69-r1938247+.patch
+Patch32: httpd-2.4.72-mod_ssl-persist-cert-depth.patch
 
 # Bug fixes
 # https://bugzilla.redhat.com/show_bug.cgi?id=1397243
@@ -394,9 +395,9 @@ autoheader && autoconf || exit 1
         --enable-cgid-fdpassing \
         --enable-authn-anon --enable-authn-alias \
         --enable-systemd \
-        --disable-imagemap --disable-file-cache \
-        --disable-http2 \
+        --disable-http2 --disable-proxy-http2 \
         --disable-md \
+        --disable-imagemap --disable-file-cache \
         --disable-dav-lock \
 %if %{without wstunnel}
         --disable-proxy-wstunnel \
@@ -486,6 +487,7 @@ install -m 644 -p $RPM_SOURCE_DIR/httpd.tmpfiles \
 
 # Other directories
 mkdir -p $RPM_BUILD_ROOT%{_localstatedir}/lib/httpd \
+         \
          $RPM_BUILD_ROOT/run/httpd/htcacheclean
 
 # Substitute in defaults which are usually done (badly) by "make install"
@@ -758,7 +760,10 @@ exit $rv
 %exclude %{_sysconfdir}/httpd/conf.modules.d/00-proxyhtml.conf
 %exclude %{_sysconfdir}/httpd/conf.modules.d/00-lua.conf
 %exclude %{_sysconfdir}/httpd/conf.modules.d/01-ldap.conf
+
 %exclude %{_sysconfdir}/httpd/conf.modules.d/01-session.conf
+
+
 
 %config(noreplace) %{_sysconfdir}/sysconfig/htcacheclean
 %{_prefix}/lib/tmpfiles.d/httpd.conf
@@ -785,6 +790,9 @@ exit $rv
 %exclude %{_libdir}/httpd/modules/mod_xml2enc.so
 %exclude %{_libdir}/httpd/modules/mod_session*.so
 %exclude %{_libdir}/httpd/modules/mod_lua.so
+
+
+
 
 %dir %{contentdir}/error
 %dir %{contentdir}/error/include
@@ -874,6 +882,15 @@ exit $rv
 %{_rpmconfigdir}/macros.d/macros.httpd
 
 %changelog
+* Wed Dec 16 2026 Luboš Uhliarik <luhliari@redhat.com> - 2.4.72-1
+- new version 2.4.72
+
+* Tue Dec 01 2026 Luboš Uhliarik <luhliari@redhat.com> - 2.4.71-4
+- mod_md is now built from the httpd source tree
+
+* Tue Dec 01 2026 Luboš Uhliarik <luhliari@redhat.com> - 2.4.71-2
+- mod_http2 is now built from the httpd source tree
+
 * Wed Nov 11 2026 Luboš Uhliarik <luhliari@redhat.com> - 2.4.71-1
 - new version 2.4.71
 

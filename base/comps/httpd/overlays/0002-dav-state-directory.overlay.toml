@@ -1,0 +1,11 @@
+# The initial f44 2.4.72 merge predates Fedora's equivalent DAV fix.
+# Keep this until a later f44 pin can also adopt its source-verification tooling.
+[metadata]
+category = "upstream-backport"
+upstream-status = "upstreamed"
+commits = [{ url = "https://src.fedoraproject.org/rpms/httpd/c/4be43947d6449817efda27acd44d81b1cedf3f58" }]
+
+[[overlays]]
+description = "Keep the default DAV lock database in the writable state directory (/var/lib/httpd)"
+type = "patch-add"
+source = "../httpd-2.4.72-dav-fs-statedir.patch"
