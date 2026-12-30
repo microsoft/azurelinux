@@ -49,7 +49,7 @@ Name: boost
 %global real_name boost
 Summary: The free peer-reviewed portable C++ source libraries
 Version: 1.83.0
-Release: 21%{?dist}
+Release: 22%{?dist}
 License: BSL-1.0 AND MIT AND Python-2.0.1
 
 # Replace each . with _ in %%{version}
@@ -182,6 +182,7 @@ Patch12: boost-1.83-NumPy-2.x-dtype.patch
 # https://github.com/boostorg/thread/pull/408
 Patch13: boost-1.83-fix-no-member-named_that_error.patch
 Patch14: remove-emudhra-and-aaa-certificates.patch
+Patch15: CVE-2026-136911.patch
 
 %bcond_with tests
 %bcond_with docs_generated
