@@ -27,7 +27,7 @@
 %global xamarinrelease 199
 Name:           mono
 Version:        6.12.0
-Release: 24%{?dist}
+Release: 25%{?dist}
 Summary:        Cross-platform, Open Source, .NET development framework
 
 License:        MIT
@@ -63,6 +63,7 @@ Patch12:        0001-Reenable-mdoc.exe-build.patch
 Patch13:	mono-6.6.0-fix-multi-arch-issue.patch
 Patch14:        mono-configure-c99.patch
 Patch15:        mono-6.12.0-correct-alloc-free-for-zlib.patch
+Patch16: CVE-2021-26701.patch
 
 BuildRequires: make
 BuildRequires:  bison
@@ -381,6 +382,8 @@ find . -name "*.exe" -print -delete
 # use the binaries from the currently installed mono
 cd external/binary-reference-assemblies && mv v4.7.1 v4.7.1.tobuild && ln -s %{_monodir}/4.7.1-api v4.7.1 && cd -
 %endif
+
+%patch -P16 -p1
 
 %build
 # This package fails to build with LTO on ppc64le.  Root cause analysis has not been
