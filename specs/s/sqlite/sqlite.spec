@@ -16,7 +16,7 @@
 Summary: Library that implements an embeddable SQL database engine
 Name: sqlite
 Version: %{rpmver}
-Release: 9%{?dist}
+Release: 10%{?dist}
 License: blessing
 URL: http://www.sqlite.org/
 
@@ -38,6 +38,8 @@ Patch11: sqlite-3.50.2-CVE-2026-119378.patch
 Patch12: sqlite-3.50.2-CVE-2026-119379.patch
 Patch13: sqlite-3.50.2-CVE-2026-119586.patch
 Patch14: sqlite-3.50.2-CVE-2026-119591.patch
+Patch15: CVE-2026-154739.patch
+Patch16: CVE-2026-154740.patch
 
 BuildRequires: make
 BuildRequires: gcc gcc-c++
@@ -213,6 +215,10 @@ rm -f %{name}-doc-%{docver}/sqlite.css~ || :
 
 #autoupdate
 #autoconf # Rerun with new autoconf to add support for aarm64
+
+%patch -P15 -p1
+
+%patch -P16 -p1
 
 %build
 # First build executable for debug subpackage
