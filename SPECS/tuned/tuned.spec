@@ -7,13 +7,14 @@
 Summary:      A dynamic adaptive system tuning daemon
 Name:         tuned
 Version:      2.21.0
-Release:      2%{?dist}
+Release:      3%{?dist}
 License:      GPLv2+
 Vendor:       Microsoft Corporation
 Distribution:   Azure Linux
 Source0:      https://github.com/redhat-performance/%{name}/archive/v%{version}%{?prerel2}/%{name}-%{version}%{?prerel2}.tar.gz
 Patch0:       skip-gui-files.patch
 Patch1:       CVE-2024-52336.patch
+Patch2:       CVE-2026-137974.patch
 URL:          http://www.tuned-project.org/
 BuildArch:    noarch
 
@@ -188,6 +189,7 @@ Additional TuneD profile(s) optimized for OpenShift.
 
 %install
 make install DESTDIR=%{buildroot} DOCDIR=%{docdir} PYTHON=/usr/bin/python3
+rm %{buildroot}%{docdir}/COPYING
 sed -i 's/\(dynamic_tuning[ \t]*=[ \t]*\).*/\10/' %{buildroot}%{_sysconfdir}/tuned/tuned-main.conf
 
 # conditional support for grub2, grub2 is not available on all architectures
@@ -429,6 +431,9 @@ fi
 %{_mandir}/man7/tuned-profiles-openshift.7*
 
 %changelog
+* Wed Dec 02 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.21.0-3
+- Patch for CVE-2026-137974
+
 * Wed Dec 11 2024 Sandeep Karambelkar <skarambelkar@microsoft.com> 2.21.0-2
 - Fix CVEs - CVE-2024-52336 CVE-2024-52337
 

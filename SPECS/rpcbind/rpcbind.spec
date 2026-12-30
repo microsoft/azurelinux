@@ -1,7 +1,7 @@
 Summary:        RPC program number mapper
 Name:           rpcbind
 Version:        1.2.9
-Release:        1%{?dist}
+Release:        2%{?dist}
 License:        BSD
 URL:            http://nfsv4.bullopensource.org
 Group:          Applications/Daemons
@@ -9,6 +9,7 @@ Source0:        https://downloads.sourceforge.net/rpcbind/%{name}-%{version}.tar
 Source1:        rpcbind.service
 Source2:        rpcbind.socket
 Source3:        rpcbind.sysconfig
+Patch0:         CVE-2026-94640.patch
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 BuildRequires:  libtirpc-devel
@@ -26,6 +27,7 @@ The rpcbind program is a replacement for portmap. It is required for import or e
 
 %prep
 %setup -q
+%patch 0 -p1
 
 %build
 sed -i "/servname/s:rpcbind:sunrpc:" src/rpcbind.c
@@ -91,6 +93,9 @@ fi
 %systemd_postun_with_restart rpcbind.service rpcbind.socket
 
 %changelog
+* Fri Dec 04 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.2.9-2
+- Patch for CVE-2026-94640
+
 * Wed Jul 22 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 1.2.9-1
 - Auto-upgrade to 1.2.9 - for CVE-2026-16277
 

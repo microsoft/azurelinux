@@ -1,7 +1,7 @@
 {
- "Signatures": {
-  "etcd-3.5.35-vendor.tar.gz": "96f3788057ab63c99b11fa4f0e274c8c0a00473a9645549c687eee31db4e3d89",
-  "etcd-3.5.35.tar.gz": "48649bed934b590685407f7017055b9484d472e7d1aa46dad360ecc98b821024",
-  "etcd.service": "4550a4967ba35670051cbfd9b4edf1fc57c0f1d7a07e51f88351ac44c76d8066"
- }
+  "Signatures": {
+    "etcd.service": "4550a4967ba35670051cbfd9b4edf1fc57c0f1d7a07e51f88351ac44c76d8066",
+    "etcd-3.5.37-vendor.tar.gz": "51849446da28f4d86cc7bf9c07c68b33c889d0bf07574b0cfbfb7f0ee88e6e32",
+    "etcd-3.5.37.tar.gz": "d16bc69302cce30e480fa57b7eeef62729620e32f65e7bfdaef52b4673d5328f"
+  }
 }
