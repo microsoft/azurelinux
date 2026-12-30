@@ -45,7 +45,7 @@
 Summary: Enhanced system logging and kernel message trapping daemon
 Name: rsyslog
 Version: 8.2604.0
-Release: 7%{?dist}
+Release: 8%{?dist}
 License: GPL-3.0-or-later AND Apache-2.0
 URL: http://www.rsyslog.com/
 Source0: http://www.rsyslog.com/files/download/rsyslog/%{name}-%{version}.tar.gz
@@ -94,6 +94,7 @@ Obsoletes: sysklogd < 1.5-11
 
 Patch0: CVE-2026-78002.patch
 Patch1: CVE-2026-129833.patch
+Patch2: CVE-2026-151656.patch
 %package crypto
 Summary: Encryption support
 Requires: %name = %version-%release
@@ -400,6 +401,8 @@ This module allows rsyslog to send messages to a RabbitMQ server.
 %patch -P0 -p1
 
 %patch -P1 -p1
+
+%patch -P2 -p1
 
 %build
 %ifarch sparc64
