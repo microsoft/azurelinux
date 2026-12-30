@@ -197,7 +197,7 @@ Provides: mariadb%{majorversion}%{?1:-%{1}}%{?_isa} = %{sameevr}\
 
 Name:             %{majorname}%{majorversion}
 Version:          %{package_version}
-Release:          2%{?with_debug:.debug}%{?dist}
+Release: 3%{?with_debug:.debug}%{?dist}
 Epoch:            3
 
 Summary:          A very fast and robust SQL database server
@@ -267,6 +267,7 @@ Patch14:          %{majorname}-mtr.patch
 Patch15:          mark-RISC-V64-as-64-bit-architecture.patch
 #   Patch16: fix default Galera configuation file
 Patch16:          upstream_0a66c466f1772945d46b12bd340e1bd9adff4e9b.patch
+Patch17: CVE-2026-107814.patch
 
 # This macro is used for package/sub-package names in the entire specfile
 %if %?mariadb_default
@@ -945,6 +946,8 @@ fi
 %endif
 
 
+
+%patch -P17 -p1
 
 %build
 # fail quickly and obviously if user tries to build as root
