@@ -10,7 +10,7 @@
 Summary:        Main C library
 Name:           glibc
 Version:        2.38
-Release:        21%{?dist}
+Release:        22%{?dist}
 License:        BSD AND GPLv2+ AND Inner-Net AND ISC AND LGPLv2+ AND MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -59,6 +59,27 @@ Patch100:       0001-Remove-Wno-format-cflag-from-tests.patch
 Patch101:       CVE-2026-0861.patch
 Patch102:       CVE-2026-0915.patch
 Patch103:       CVE-2025-15281.patch
+Patch104:       CVE-2026-100290.patch
+Patch105:       CVE-2026-115819.patch
+Patch106:       CVE-2026-121757.patch
+Patch107:       CVE-2026-121758.patch
+Patch108:       CVE-2026-124024.patch
+Patch109:       CVE-2026-136270.patch
+Patch110:       CVE-2026-146838.patch
+Patch111:       CVE-2026-18374.patch
+Patch112:       CVE-2026-19499.patch
+Patch113:       CVE-2026-19542.patch
+Patch114:       CVE-2026-5435.patch
+Patch115:       CVE-2026-5450.patch
+Patch116:       CVE-2026-5928.patch
+Patch117:       CVE-2026-6238.patch
+Patch118:       CVE-2026-6368.patch
+Patch119:       CVE-2026-77117.patch
+Patch120:       CVE-2026-80489.patch
+Patch121:       CVE-2026-84243.patch
+Patch122:       CVE-2026-8674.patch
+Patch123:       CVE-2026-86805.patch
+Patch124:       CVE-2026-89092.patch
 
 BuildRequires:  bison
 BuildRequires:  gawk
@@ -392,6 +413,9 @@ grep "^FAIL: string/test-mempcpy" tests.sum >/dev/null && n=$((n+1)) ||:
 %exclude %{_libdir}/locale/C.utf8
 
 %changelog
+* Thu Dec 17 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.38-22
+- Patch for CVE-2026-89092, CVE-2026-86805, CVE-2026-8674, CVE-2026-84243, CVE-2026-80489, CVE-2026-77117, CVE-2026-6368, CVE-2026-6238, CVE-2026-5928, CVE-2026-5450, CVE-2026-5435, CVE-2026-19542, CVE-2026-19499, CVE-2026-18374, CVE-2026-146838, CVE-2026-136270, CVE-2026-124024, CVE-2026-121758, CVE-2026-121757, CVE-2026-115819, CVE-2026-100290
+
 * Wed Aug 12 2026 Kshitiz Godara <kgodara@microsoft.com> - 2.38-21
 - Set TIMEOUTFACTOR=10 in %%check. malloc/tst-malloc-too-large-malloc-hugetlb2
   was killed at the 20s default timeout while it needs ~35s here, almost all of
