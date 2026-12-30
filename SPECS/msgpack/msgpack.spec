@@ -1,7 +1,7 @@
 Summary:        MessagePack implementation for C and C++
 Name:           msgpack
 Version:        3.3.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        Boost
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -9,6 +9,7 @@ URL:            https://msgpack.org
 #Source0:       https://github.com/%{name}/%{name}-c/archive/cpp-%{version}.tar.gz
 Source0:        %{name}-c-cpp-%{version}.tar.gz
 Patch0:         CVE-2026-130065.patch
+Patch1:         CVE-2026-135168.patch
 %define _build_id_links none
 BuildRequires:  boost-devel
 BuildRequires:  cmake
@@ -51,6 +52,9 @@ make install DESTDIR=%{buildroot}
 %{_libdir}/*.a
 
 %changelog
+* Mon Nov 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.3.0-3
+- Patch for CVE-2026-135168
+
 * Mon Nov 23 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.3.0-2
 - Patch for CVE-2026-130065
 

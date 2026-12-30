@@ -2,7 +2,7 @@
 %global gem_name addressable
 Summary:        an alternative implementation to the URI implementation that is part of Ruby's standard library
 Name:           rubygem-%{gem_name}
-Version:        2.9.2
+Version:        2.10.0
 Release:        1%{?dist}
 License:        Apache 2.0
 Vendor:         Microsoft Corporation
@@ -34,6 +34,9 @@ gem install -V --local --force --install-dir %{buildroot}/%{gemdir} %{gem_name}-
 %{gemdir}
 
 %changelog
+* Fri Dec 04 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 2.10.0-1
+- Auto-upgrade to 2.10.0 - for CVE-2026-141524, CVE-2026-141529, CVE-2026-141530, CVE-2026-141531, CVE-2026-141532, CVE-2026-141535, CVE-2026-141536, CVE-2026-141537, CVE-2026-141538, CVE-2026-141539
+
 * Sat Nov 14 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 2.9.2-1
 - Auto-upgrade to 2.9.2 - for CVE-2026-126351
 

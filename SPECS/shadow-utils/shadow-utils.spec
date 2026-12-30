@@ -1,6 +1,6 @@
 Summary:        Programs for handling passwords in a secure way
 Name:           shadow-utils
-Version:        4.14.3
+Version:        4.14.9
 Release:        2%{?dist}
 License:        BSD
 Vendor:         Microsoft Corporation
@@ -20,6 +20,7 @@ Source10:       system-password
 Source11:       system-session
 Source12:       useradd-default
 Source13:       login-defs
+Patch0:         CVE-2026-135901.patch
 BuildRequires:  autoconf
 BuildRequires:  audit-devel
 BuildRequires:  automake
@@ -66,12 +67,12 @@ Requires:       %{name}-subid = %{version}-%{release}
 Libraries and headers for libsubid
 
 %prep
-%setup -q -n shadow-%{version}
+%autosetup -p1 -n shadow-%{version}
 
 autoreconf -fiv
 
 sed -i 's/groups$(EXEEXT) //' src/Makefile.in
-find man -name Makefile.in -exec sed -i 's/groups\.1 / /' {} \;
+find man -name Makefile.in -exec sed -i 's@man1/groups\.1\( \|$\)@\1@g' {} \;
 sed -i -e 's@#ENCRYPT_METHOD DES@ENCRYPT_METHOD SHA512@' \
     -e 's@%{_var}/spool/mail@%{_var}/mail@' etc/login.defs
 
@@ -154,9 +155,6 @@ chmod 000 %{_sysconfdir}/shadow
 %postun
 /sbin/ldconfig
 
-%clean
-rm -rf %{buildroot}/*
-
 %files -f shadow.lang
 %defattr(-,root,root)
 %license COPYING
@@ -181,6 +179,14 @@ rm -rf %{buildroot}/*
 %{_libdir}/libsubid.so
 
 %changelog
+* Sun Dec 20 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 4.14.9-2
+- Patch for CVE-2026-135901
+
+* Sat Dec 19 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 4.14.9-1
+- Auto-upgrade to 4.14.9 - for CVE-2026-150246
+- Fix the groups.1 man page removal for automake's multi-entry man_MANS lines
+- Remove the obsolete %clean section
+
 * Mon Jun 10 2024 Tobias Brick <tobiasb@microsoft.com> - 4.14.3-2
 - Enable user groups for useradd
 
