@@ -1,0 +1,38 @@
+From: Kanishk Bansal <kanbansal@microsoft.com>
+Date: Wed, 30 Dec 2026 04:35:00 +0000
+Subject: [PATCH] testsuite: skip backup-deleted-directory-attributes without
+ ACL support
+
+This test sets and compares POSIX ACLs but, unlike the other ACL tests, does
+not check whether rsync itself was built with ACL support.  Azure Linux builds
+rsync without it, so the test fails once getfacl and setfacl are installed.
+
+Test-only change; the rsync binary is not affected.
+---
+ .../tests/metadata/backup-deleted-directory-attributes.py   | 6 ++++--
+ 1 file changed, 4 insertions(+), 2 deletions(-)
+
+diff --git a/testsuite/tests/metadata/backup-deleted-directory-attributes.py b/testsuite/tests/metadata/backup-deleted-directory-attributes.py
+index 9cfded2..b8f6c8b 100644
+--- a/testsuite/tests/metadata/backup-deleted-directory-attributes.py
++++ b/testsuite/tests/metadata/backup-deleted-directory-attributes.py
+@@ -4,8 +4,8 @@ import os
+ import stat
+ 
+ from harness import TestContext, requires, run
+-from harness.filesystem import acl_get, acl_set
+-from harness.results import test_fail
++from harness.filesystem import acl_get, acl_set, acls_supported
++from harness.results import test_fail, test_skipped
+ from harness.rsync import run_rsync
+ from harness.xattrs import dump_values, get_value, set_value
+ 
+@@ -13,6 +13,8 @@ from harness.xattrs import dump_values, get_value, set_value
+ @requires(features={'backup_metadata', 'linux_acl'}, transports={'pipe'},
+           mutates={'filesystem', 'process'}, tags={'metadata'})
+ def test(context: TestContext):
++    if not acls_supported():
++        test_skipped('rsync built without ACL support', capability='linux_acl')
+     dest, backup = context.scratch / 'dest', context.scratch / 'backup'
+     context.source.mkdir()
+     old = dest / 'old'

@@ -8,10 +8,15 @@ Distribution:   Azure Linux
 Group:          Appication/Internet
 URL:            https://rsync.samba.org/
 Source0:        https://download.samba.org/pub/rsync/src/%{name}-%{version}.tar.gz
+Patch0:         skip-acl-test-without-acl-support.patch
 BuildRequires:  libidn2-devel
 BuildRequires:  lz4-devel
 BuildRequires:  systemd-rpm-macros
 BuildRequires:  zlib-devel
+%if 0%{?with_check}
+BuildRequires:  acl
+BuildRequires:  git
+%endif
 Requires:       libidn2
 Requires:       lz4
 Requires:       zlib
