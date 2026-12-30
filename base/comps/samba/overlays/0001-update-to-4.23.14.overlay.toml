@@ -1,0 +1,72 @@
+# Fedora f43 ships Samba 4.23.13. Remove this overlay once Fedora packages
+# 4.23.14 or newer.
+
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Update Samba to upstream 4.23.14"
+type = "spec-update-tag"
+tag = "Version"
+value = "4.23.14"
+
+[[overlays]]
+description = "Keep Fedora's samba_version macro consistent with the new Version tag"
+type = "spec-search-replace"
+regex = '^%global samba_version 4\.23\.13$'
+replacement = "%global samba_version 4.23.14"
+
+[[overlays]]
+description = "Use the official signed 4.23.14 gzip release, not Fedora's recompressed xz archive"
+type = "spec-update-tag"
+tag = "Source0"
+value = "https://download.samba.org/pub/samba/stable/samba-%{version}%{pre_release}.tar.gz"
+
+[[overlays]]
+description = "Use the upstream 4.23.14 signature beside its release archive"
+type = "spec-update-tag"
+tag = "Source1"
+value = "https://download.samba.org/pub/samba/stable/samba-%{version}%{pre_release}.tar.asc"
+
+[[overlays]]
+description = "Describe the upstream gzip archive rather than Fedora's xz recompression"
+type = "spec-search-replace"
+regex = '^# This is a xz recompressed file of https://ftp\.samba\.org/pub/samba/samba-%%\{version\}%%\{pre_release\}\.tar\.gz$'
+replacement = "# Signed upstream release archive (the detached signature covers the uncompressed tar stream)"
+
+[[overlays]]
+description = "Decompress the upstream gzip source before verifying its detached tar signature"
+type = "spec-search-replace"
+section = "%prep"
+regex = '^xzcat %\{SOURCE0\} \| %\{gpgverify\} --keyring='
+replacement = "gzip -dc %{SOURCE0} | %{gpgverify} --keyring="
+
+[[overlays]]
+description = "Decompress the upstream gzip source for the alternate GPG verification branch"
+type = "spec-search-replace"
+section = "%prep"
+regex = '^xzcat %\{SOURCE0\} \| gpgv2 --quiet --keyring '
+replacement = "gzip -dc %{SOURCE0} | gpgv2 --quiet --keyring "
+
+[[overlays]]
+description = "Remove the old 4.23.13 xz source checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(samba-4\.23\.13\.tar\.xz\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Remove the old 4.23.13 tar signature checksum"
+type = "file-search-replace"
+file = "sources"
+regex = '(?m)^SHA512 \(samba-4\.23\.13\.tar\.asc\) = [0-9a-f]+(?:\r?\n|$)'
+
+[[overlays]]
+description = "Document the 4.23.14 security update in Fedora's explicit changelog"
+type = "spec-prepend-lines"
+section = "%changelog"
+lines = [
+  "* Thu Dec 17 2026 Azure Linux Security Agent <azl-security-agent@microsoft.com> - 2:4.23.14-1",
+  "- Upgrade to Samba 4.23.14 to address CVE-2026-110538, CVE-2026-120972, CVE-2026-126983, CVE-2026-120378, CVE-2026-125627, CVE-2026-125628, CVE-2026-125635, CVE-2026-135111 and CVE-2026-120377",
+  "",
+]
