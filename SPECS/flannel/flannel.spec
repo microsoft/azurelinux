@@ -3,14 +3,11 @@
 Summary:        Simple and easy way to configure a layer 3 network fabric designed for Kubernetes
 Name:           flannel
 Version:        0.24.2
-<<<<<<< HEAD
-Release:        36%{?dist}
-=======
-Release:        37%{?dist}
->>>>>>> e33c373e95 ([AutoPR- Security] Patch glibc for CVE-2026-89092, CVE-2026-86805, CVE-2026-8674, CVE-2026-84243, CVE-2026-80489, CVE-2026-77117, CVE-2026-6368, CVE-2026-6238, CVE-2026-5928, CVE-2026-5450, CVE-2026-5435, CVE-2026-19542, CVE-2026-19499, CVE-2026-18374, CVE-2026-146838, CVE-2026-136270, CVE-2026-124024, CVE-2026-121758, CVE-2026-121757, CVE-2026-115819, CVE-2026-100290 [HIGH] (#21156))
+Release:        38%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
+
 Group:          System Environment/Libraries
 URL:            https://github.com/flannel-io/flannel
 Source0:        https://github.com/flannel-io/%{name}/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
@@ -35,16 +32,12 @@ Patch14:        CVE-2026-97047.patch
 Patch15:        CVE-2026-128085.patch
 BuildRequires:  gcc
 BuildRequires:  glibc-devel
-<<<<<<< HEAD
-BuildRequires:  glibc-static >= 2.38-21%{?dist}
-BuildRequires:  golang >= 1.26
-=======
 BuildRequires:  glibc-static >= 2.38-22%{?dist}
-BuildRequires:  golang >= 1.25
->>>>>>> e33c373e95 ([AutoPR- Security] Patch glibc for CVE-2026-89092, CVE-2026-86805, CVE-2026-8674, CVE-2026-84243, CVE-2026-80489, CVE-2026-77117, CVE-2026-6368, CVE-2026-6238, CVE-2026-5928, CVE-2026-5450, CVE-2026-5435, CVE-2026-19542, CVE-2026-19499, CVE-2026-18374, CVE-2026-146838, CVE-2026-136270, CVE-2026-124024, CVE-2026-121758, CVE-2026-121757, CVE-2026-115819, CVE-2026-100290 [HIGH] (#21156))
+BuildRequires:  golang >= 1.26
 BuildRequires:  kernel-headers
 
 %description
+
 Flannel is a simple and easy way to configure a layer 3 network fabric designed for Kubernetes.
 
 %prep
@@ -74,20 +67,19 @@ install -p -m 755 -t %{buildroot}%{_bindir} ./dist/flanneld
 %{_bindir}/flanneld
 
 %changelog
-<<<<<<< HEAD
-* Mon Dec 14 2026 Durga Jagadeesh Palli <v-dpalli@microsoft.com> - 0.24.2-36
+* Wed Dec 30 2026 Durga Jagadeesh Palli <v-dpalli@microsoft.com> - 0.24.2-38
 - Upgrade OpenTelemetry modules to 1.47.0 for CVE-2026-128085 and CVE-2026-128086
 - Regenerate vendored sources and require Go 1.26
 - Preserve the exporter backport and remove superseded SDK hunks from CVE-2026-81870
 - Backport the replacement-rune truncation fix to auto/sdk
 - Complete CVE-2026-81870 redaction for direct gRPC-client logging
-=======
+
 * Thu Dec 24 2026 Kanishk Bansal <kanbansal@microsoft.com> - 0.24.2-37
 - Bump to rebuild with updated glibc
->>>>>>> e33c373e95 ([AutoPR- Security] Patch glibc for CVE-2026-89092, CVE-2026-86805, CVE-2026-8674, CVE-2026-84243, CVE-2026-80489, CVE-2026-77117, CVE-2026-6368, CVE-2026-6238, CVE-2026-5928, CVE-2026-5450, CVE-2026-5435, CVE-2026-19542, CVE-2026-19499, CVE-2026-18374, CVE-2026-146838, CVE-2026-136270, CVE-2026-124024, CVE-2026-121758, CVE-2026-121757, CVE-2026-115819, CVE-2026-100290 [HIGH] (#21156))
 
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.24.2-35
 - Patch for CVE-2026-97047, CVE-2026-97044
+
 
 * Mon Oct 12 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.24.2-34
 - Patch for CVE-2026-97032, CVE-2026-81870, CVE-2026-78669, CVE-2026-78660, CVE-2026-78659
