@@ -1,0 +1,26 @@
+From 9940aeb9995409775754c6ddccc7e36bd2abd992 Mon Sep 17 00:00:00 2001
+From: SumitJenaHCL <v-sumitjena@microsoft.com>
+Date: Mon, 30 Mar 2026 19:05:59 +0530
+Subject: [PATCH] Skip permission failure test only when running as root
+
+Downstream-only adaptation of the Azure Linux 3.0 test workaround.
+The test expects a mode-0000 file to be unreadable, but root with DAC
+override privileges can read it. Skip that assertion for root while
+retaining permission-error coverage for unprivileged builds.
+---
+ system/env_file_test.go | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/system/env_file_test.go b/system/env_file_test.go
+--- a/system/env_file_test.go
++++ b/system/env_file_test.go
+@@ -398,4 +398,7 @@
+ func TestWriteEnvFilePermFailure(t *testing.T) {
++	if os.Geteuid() == 0 {
++		t.Skip("root can read mode-0000 files")
++	}
+ 	dir, err := ioutil.TempDir(os.TempDir(), "coreos-cloudinit-")
+ 	if err != nil {
+ 		t.Fatalf("Unable to create tempdir: %v", err)
+-- 
+2.45.4
