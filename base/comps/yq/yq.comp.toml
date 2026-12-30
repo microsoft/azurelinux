@@ -1,2 +1,4 @@
+# Pin to Fedora f43 yq-4.53.4 for CVE-2026-56852 (golang.org/x/text 0.40.0):
+# https://src.fedoraproject.org/rpms/yq/c/2592ddd904fad8d7efccdc8f02a2f947be8608fb
 [components.yq]
-spec = { type = "upstream", upstream-distro = { name = "fedora", version = "43" }, upstream-commit = "f2a5285f11f16c469940d9bafd35dc0ee9b5f091" }
+spec = { type = "upstream", upstream-commit = "2592ddd904fad8d7efccdc8f02a2f947be8608fb" }

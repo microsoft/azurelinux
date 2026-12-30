@@ -1,0 +1,13 @@
+# Upstream removed project-words.txt when it switched from cspell to typos
+# (https://github.com/mikefarah/yq/commit/25dfcf280fcb), so the 4.53.4 tarball
+# no longer ships it and %files fails. Fedora never built 4.53.4 either.
+[metadata]
+category = "azl-temp-workaround"
+upstream-status = "upstreamable"
+
+[[overlays]]
+description = "Drop project-words.txt from %doc; upstream no longer ships it"
+type = "spec-search-replace"
+section = "%files"
+regex = " project-words\\.txt"
+replacement = ""
