@@ -28,7 +28,7 @@ Name:           protobuf
 # “patch” updates of protobuf.
 Version:        3.19.6
 %global so_version 30
-Release: 22%{?dist}
+Release: 23%{?dist}
 
 # The entire source is BSD-3-Clause, except the following files, which belong
 # to the build system; are unpackaged maintainer utility scripts; or are used
@@ -100,6 +100,8 @@ Patch5:         protobuf-3.19.6-jre21.patch
 #  and https://github.com/protocolbuffers/protobuf/commit/47c1998e4e7f21175bc1e3840907d4219a11b25a
 #  and https://github.com/protocolbuffers/protobuf/commit/a2859cc2ce25711613002104022186c0c37d9f1f
 Patch6:         protobuf-3.19.6-gcc15.patch
+Patch7: CVE-2024-7254.patch
+Patch8: CVE-2026-0994.patch
 
 # A bundled copy of jsoncpp is included in the conformance tests, but the
 # result is not packaged, so we do not treat it as a formal bundled
@@ -337,6 +339,10 @@ find -name '*.java' | xargs sed -ri \
 %endif
 
 rm -f src/solaris/libstdc++.la
+
+%patch -P7 -p1
+
+%patch -P8 -p1
 
 %generate_buildrequires
 cd python
