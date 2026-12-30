@@ -220,7 +220,8 @@ def check_specs(
                     f"{str(path)!r} changed without advancing EVR: "
                     f"target={format_evr(previous)}, proposed={format_evr(proposed)}. "
                     f"Run azldev comp update --bump -p {path.parent.name!r}, "
-                    f"then azldev comp render -p {path.parent.name!r} and commit the lock and rendered output."
+                    'and for release.calculation = "manual", also advance the release in the component source/config. '
+                    f"Then run azldev comp render -p {path.parent.name!r} and commit the lock and rendered output."
                 )
             except (ValueError, OSError, tarfile.TarError, subprocess.CalledProcessError) as exc:
                 detail = (
