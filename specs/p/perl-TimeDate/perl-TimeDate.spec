@@ -4,7 +4,7 @@
 Name:           perl-TimeDate
 Version:        2.33
 Epoch:          1
-Release: 20%{?dist}
+Release: 21%{?dist}
 Summary:        A Perl module for time and date manipulation
 License:        GPL-1.0-or-later OR Artistic-1.0-Perl
 URL:            https://metacpan.org/release/TimeDate
@@ -31,6 +31,8 @@ BuildRequires:  perl(vars)
 # Tests:
 BuildRequires:  perl(Test::More)
 
+Patch0: CVE-2026-124547.patch
+Patch1: CVE-2026-124548.patch
 %description
 This module includes a number of smaller modules suited for
 manipulation of time and date strings with Perl. In particular, the
@@ -60,6 +62,10 @@ for F in t/*.t; do
     perl -i -MConfig -ple 'print $Config{startperl} if $. == 1 && !s{\A#!.*perl\b}{$Config{startperl}}' "$F"
     chmod +x "$F"
 done
+
+%patch -P0 -p1
+
+%patch -P1 -p1
 
 %build
 perl Makefile.PL INSTALLDIRS=vendor NO_PACKLIST=1 NO_PERLLOCAL=1
