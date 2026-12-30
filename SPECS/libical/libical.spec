@@ -12,6 +12,7 @@ Patch1:         CVE-2026-111269.patch
 Patch2:         CVE-2026-136199.patch
 Patch3:         CVE-2026-134761.patch
 Patch4:         CVE-2026-157265.patch
+Patch5:         CVE-2026-161560.patch
 BuildRequires:  %{_bindir}/xsltproc
 BuildRequires:  cmake
 BuildRequires:  gcc
@@ -130,7 +131,7 @@ make test ARGS="-V"
 
 %changelog
 * Mon Dec 28 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.0.10-5
-- Patch for CVE-2026-157265
+- Patch for CVE-2026-157265, CVE-2026-161560
 
 * Thu Nov 26 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.0.10-4
 - Patch for CVE-2026-136199, CVE-2026-134761
