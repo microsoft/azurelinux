@@ -74,7 +74,7 @@
 # change is a SONAME change and dependencies need to be rebuilt
 Name:    thrift
 Version: 0.20.0
-Release: 11%{?dist}
+Release: 12%{?dist}
 Summary: Software framework for cross-language services development
 
 # Parts of the source are used under the BSD and zlib licenses, but
@@ -96,6 +96,12 @@ Source2: https://raw.github.com/apache/%{name}/%{version}/bootstrap.sh
 Patch2: configure-java-prefix.patch
 # fix build with GCC 15: https://github.com/apache/thrift/pull/3078
 Patch3: gcc15.patch
+Patch4: CVE-2026-41607.patch
+Patch5: CVE-2026-83632.patch
+Patch6: CVE-2026-55971.patch
+Patch7: CVE-2026-91135.patch
+Patch8: CVE-2026-58023.patch
+Patch9: CVE-2026-58662.patch
 
 
 # BuildRequires for language-specific bindings are listed under these
