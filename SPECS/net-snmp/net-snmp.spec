@@ -2,7 +2,7 @@
 Summary:        Net-SNMP is a suite of applications used to implement SNMP v1, SNMP v2c and SNMP v3 using both IPv4 and IPv6.
 Name:           net-snmp
 Version:        5.9.5.2
-Release:        1%{?dist}
+Release:        2%{?dist}
 License:        MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -11,6 +11,7 @@ URL:            https://net-snmp.sourceforge.io/
 Source0:        https://sourceforge.net/projects/%{name}/files/%{name}/%{version}/%{name}-%{version}.tar.gz
 Source1:        snmpd.service
 Source2:        snmptrapd.service
+Patch0:         CVE-2026-138295.patch
 BuildRequires:  openssl-devel
 BuildRequires:  perl
 BuildRequires:	perl(ExtUtils::MakeMaker)
@@ -44,7 +45,7 @@ The net-snmp-libs package contains the runtime client libraries for shared
 binaries and applications.
 
 %prep
-%autosetup
+%autosetup -p1
 
 %build
 MIBS="ucd-snmp/diskio"
@@ -123,6 +124,9 @@ popd
 %{_localstatedir}/run/net-snmp
 
 %changelog
+* Wed Dec 09 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 5.9.5.2-2
+- Patch for CVE-2026-138295
+
 * Mon Dec 29 2025 Archana Shettigar <v-shettigara@microsoft.com> - 5.9.5.2-1
 - Auto-upgrade to 5.9.5.2 - for CVE-2025-68615
 

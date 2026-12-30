@@ -107,6 +107,13 @@
             "IgnoredFilesRegexList": [
                 "^/usr/share/doc/prometheus-node-exporter/examples/openbsd-rc\\.d/node_exporter$"
             ]
+        },
+        {
+            "_comment": "sg_sat_read_gplog reads the ATA General Purpose Log; 'gplog' trips the fuzzy 'gpl' license-name match, it is a man page, not a license.",
+            "PackageName": "sg3_utils",
+            "IgnoredFilesRegexList": [
+                "^/usr/share/man/man8/sg_sat_read_gplog\\.8\\.gz$"
+            ]
         }
     ],
     "GlobalExceptionsRegexList": [
