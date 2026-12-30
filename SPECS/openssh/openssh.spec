@@ -208,7 +208,6 @@ popd
 %patch 983 -p1
 %patch 984 -p1
 %patch 985 -p1
-# AutoSec inserts new CVE patches above this line: %%patch0 -p1
 
 %build
 # The -fvisibility=hidden is needed for clean build of the pam_ssh_agent_auth.
