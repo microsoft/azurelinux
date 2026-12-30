@@ -1,6 +1,6 @@
 Summary:        A shared library implementation of IPMI and the basic tools
 Name:           OpenIPMI
-Version:        2.0.36
+Version:        2.0.38
 Release:        1%{?dist}
 License:        LGPLv2+ AND GPLv2+ OR BSD
 Vendor:         Microsoft Corporation
@@ -190,6 +190,9 @@ echo "disable ipmi.service" > %{buildroot}%{_libdir}/systemd/system-preset/50-ip
 %{_mandir}/man5/ipmi_sim_cmd.5.gz
 
 %changelog
+* Wed Dec 30 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 2.0.38-1
+- Auto-upgrade to 2.0.38 - for CVE-2026-127210
+
 * Mon Oct 14 2024 Suresh Thelkar <sthelkar@microsoft.com> - 2.0.36-1
 - Upgrade to 2.0.36
 
