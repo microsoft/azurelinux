@@ -10,7 +10,7 @@
 Summary:        Microsoft Kubernetes
 Name:           kubernetes
 Version:        1.30.10
-Release:        36%{?dist}
+Release:        38%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -78,9 +78,12 @@ Patch27:        CVE-2026-116587.patch
 Patch28:        CVE-2026-97044.patch
 Patch29:        CVE-2026-97047.patch
 Patch30:        CVE-2026-128085.patch
+Patch31:        CVE-2026-124275.patch
+Patch32:        CVE-2026-126533.patch
+Patch33:        CVE-2026-135844.patch
 
 BuildRequires:  flex-devel
-BuildRequires:  glibc-static >= 2.38-21%{?dist}
+BuildRequires:  glibc-static >= 2.38-22%{?dist}
 BuildRequires:  golang >= 1.26
 BuildRequires:  rsync
 BuildRequires:  systemd-devel
@@ -336,6 +339,12 @@ fi
 %{_exec_prefix}/local/bin/pause
 
 %changelog
+* Thu Dec 24 2026 Kanishk Bansal <kanbansal@microsoft.com> - 1.30.10-38
+- Bump to rebuild with updated glibc
+
+* Wed Dec 16 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.30.10-37
+- Patch for CVE-2026-126533, CVE-2026-124275, CVE-2026-135844
+
 * Mon Dec 14 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 1.30.10-36
 - Patch for CVE-2026-128085 and CVE-2026-128086
 

@@ -1,13 +1,14 @@
 Summary:        Perl extension for using OpenSSL
 Name:           perl-Net-SSLeay
 Version:        1.92
-Release:        6%{?dist}
+Release:        7%{?dist}
 License:        Artistic 2.0
 Group:          Development/Libraries
 URL:            https://metacpan.org/pod/distribution/Net-SSLeay/lib/Net/SSLeay.pod
 Source:         https://cpan.metacpan.org/modules/by-module/Net/Net-SSLeay-%{version}.tar.gz
 Patch0:         0001-local-tests-skip-2-failing-tests.patch
 Patch1:         compatible-openssl.patch
+Patch2:         CVE-2026-92292.patch
 
 %if 0%{?with_fips:1}
 Source100:      openssl-fips-2.0.9-lin64.tar.gz
@@ -83,6 +84,9 @@ make test
 %{_mandir}/man?/*
 
 %changelog
+* Thu Dec 24 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.92-7
+- Patch for CVE-2026-92292
+
 * Wed May 21 2025 Riken Maharjan <rmaharjan@microsoft.com> -  1.92-6
 - Fix ptest by adding upstream fix to the test.
 
