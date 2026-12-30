@@ -2,7 +2,7 @@ Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 Name:           openvmm
 Version:        0.6.0
-Release:        3%{?dist}
+Release:        1%{?dist}
 Summary:        Modular, cross-platform virtual machine monitor
 Group:          Applications/System
 License:        MIT
@@ -82,15 +82,11 @@ cargo test --release --locked --offline --lib --target %{rust_target} %{test_cra
 %{_bindir}/openvmm
 
 %changelog
-* Wed Dec 16 2026 Nikola Bojanic <nbojanic@microsoft.com> - 0.6.0-3
-- Backport extended SNP guest requests for configfs-TSM attestation on MSHV
-
-* Tue Dec 15 2026 Ben Hillis <benhill@microsoft.com> - 0.6.0-2
-- Backport OpenVMM #5399 to reject encrypted VP state access on isolated partitions
-
-* Thu Dec 03 2026 Ben Hillis <benhill@microsoft.com> - 0.6.0-1
+* Wed Dec 30 2026 Saul Paredes <saulparedes@microsoft.com> - 0.6.0-1
 - Update to version 0.6.0
 - Require Rust and Cargo 1.97 or newer
+- Backport OpenVMM #5399 to reject encrypted VP state access on isolated partitions
+- Backport OpenVMM #5537 to handle extended SNP guest requests for configfs-TSM attestation on MSHV
 
 * Wed Oct 28 2026 Ben Hillis <benhill@microsoft.com> - 0.4.0-1
 - Update to version 0.4.0
