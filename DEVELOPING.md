@@ -46,6 +46,16 @@ The `specs/` directory (as specified by `rendered-specs-dir` config) contains "r
 
 They can be updated at any time by running `azldev component render -a`, or a single component can be rendered with `azldev component render <name>`.
 
+### OFED RDMA packages
+
+The `rdma-core-ofed` component packages the rdma-core userspace from the DOCA 3.4
+MLNX_OFED bundle; the RPM version remains the bundled rdma-core version (`2604.0.7`).
+Build it with `azldev comp build -p rdma-core-ofed`.
+The source package is named `rdma-core-ofed`, so it does not collide with the
+Fedora `rdma-core` source package, while the binary packages keep their upstream
+names (`rdma-core`, `libibverbs`, `infiniband-diags`, ...). They are published to
+the `nvidia` channel.
+
 ## Component FMF tests
 
 Put `.fmf/version` at `base/comps/<component>/.fmf/version` and keep test sources
