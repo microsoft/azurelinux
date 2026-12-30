@@ -3,7 +3,7 @@
 
 # Specify if the frontend will be compiled as part of the build or
 # is attached as a webpack tarball (in case of an unsuitable nodejs version on the build system)
-%define compile_frontend 0
+%define compile_frontend 1
 
 %if 0%{?rhel}
 %define enable_fips_mode 1
@@ -29,7 +29,7 @@ end}
 
 Name:             grafana
 Version:          10.2.6
-Release: 27%{?dist}
+Release: 28%{?dist}
 Summary:          Metrics dashboard and graph editor
 License:          AGPL-3.0-only
 URL:              https://grafana.org
@@ -90,6 +90,7 @@ Patch1001:        1001-vendor-patch-removed-backend-crypto.patch
 Patch1002:        1002-vendor-use-pbkdf2-from-OpenSSL.patch
 Patch1003:        1003-vendor-skip-goldenfiles-tests.patch
 Patch1004:        1004-vendor-Redacted-Url-in-logs.patch
+Patch1005: CVE-2026-162278.patch
 
 # Intersection of go_arches and nodejs_arches
 ExclusiveArch:    %{grafana_arches}
@@ -795,7 +796,11 @@ rm -r plugins-bundled
 %patch -P 1004 -p1
 
 
+%patch -P1005 -p1
+
 %build
+HUSKY=0 CYPRESS_INSTALL_BINARY=0 YARN_ENABLE_NETWORK=0 yarn install --immutable
+
 # Build the frontend
 %if %{compile_frontend}
 %{SOURCE5}
