@@ -1,0 +1,71 @@
+From 3877aea8a82dfda8724e4b412c18082587080949 Mon Sep 17 00:00:00 2001
+From: Suresh Thelkar <suresh.thelkar@yahoo.com>
+Date: Wed, 23 Dec 2026 14:11:27 +0530
+Subject: [PATCH] activate: keep ENOSPC CPUs saturated on requeue and skip
+ powersave CPUs in fallback
+
+Requeueing an IRQ after ENOSPC credits a slot to its source CPU even though the kernel affinity write did not free a vector. Re-clamp CPU-assigned sources after requeueing so placement does not retry a CPU already known to be full.
+
+Also exclude powersave CPUs from ENOSPC fallback candidates, matching normal placement behavior.
+
+Signed-off-by: Suresh Thelkar <suresh.thelkar@yahoo.com>
+Upstream-reference: https://github.com/Irqbalance/irqbalance/commit/3877aea8a82dfda8724e4b412c18082587080949
+---
+ activate.c | 18 +++++++++++++-----
+ 1 file changed, 13 insertions(+), 5 deletions(-)
+
+diff --git a/activate.c b/activate.c
+index ed5d684..673b0b1 100644
+--- a/activate.c
++++ b/activate.c
+@@ -79,6 +79,8 @@ static int is_valid_fallback(struct topo_obj *cpu, struct topo_obj *original,
+ 		return 0;
+ 	if (cpu == original || cpu->obj_type != OBJ_TYPE_CPU)
+ 		return 0;
++	if (cpu->powersave_mode)
++		return 0;
+ 	/* FIX: Use <= 0 check for slots_left saturation */
+ 	if (cpu->slots_left <= SLOTS_SATURATED)
+ 		return 0;
+@@ -476,21 +478,23 @@ static void activate_mapping(struct irq_info *info, void *data __attribute__((un
+ 	case ENOMEM: /* Kernel cannot allocate CPU mask. */
+ 		/* Do not blacklist the IRQ on transient errors. */
+ 		break;
+-	case ENOSPC: /* Specified CPU APIC is full. */
++	case ENOSPC: { /* Specified CPU APIC is full. */
++		struct topo_obj *original = info->assigned_obj;
++
+ 		/*
+ 		 * For CPU-assigned IRQs, mark the CPU as saturated.
+ 		 * For domain-assigned IRQs (cache/package/NUMA), we cannot
+ 		 * determine which specific CPU failed, so skip slots_left update.
+ 		 */
+-		if (info->assigned_obj->obj_type == OBJ_TYPE_CPU) {
+-			info->assigned_obj->slots_left = SLOTS_SATURATED;
++		if (original->obj_type == OBJ_TYPE_CPU) {
++			original->slots_left = SLOTS_SATURATED;
+ 			log(TO_ALL, LOG_DEBUG,
+ 				"IRQ %d: CPU %d saturated (ENOSPC), slots_left set to %d\n",
+-				info->irq, info->assigned_obj->number, SLOTS_SATURATED);
++				info->irq, original->number, SLOTS_SATURATED);
+ 		} else {
+ 			log(TO_ALL, LOG_DEBUG,
+ 				"IRQ %d: ENOSPC on domain-assigned IRQ (obj_type=%d)\n",
+-				info->irq, info->assigned_obj->obj_type);
++				info->irq, original->obj_type);
+ 		}
+ 
+ 		/*
+@@ -507,8 +511,12 @@ static void activate_mapping(struct irq_info *info, void *data __attribute__((un
+ 		 */
+ 
+ 		force_rebalance_irq(info, NULL);
++		/* Requeueing can credit a slot without freeing a kernel vector. */
++		if (original->obj_type == OBJ_TYPE_CPU)
++			original->slots_left = SLOTS_SATURATED;
+ 		info->moved = 0; /* Allow reconsideration in next cycle */
+ 		break;
++	}
+ 	default:
+ 		/* Any other error is considered permanent. */
+ 		info->level = BALANCE_NONE;
