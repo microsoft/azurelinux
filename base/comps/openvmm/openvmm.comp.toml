@@ -1,0 +1,20 @@
+# OpenVMM — modular, cross-platform virtual machine monitor.
+# Not packaged by Fedora; maintained as a local spec using rpmautospec
+# (%autorelease / %autochangelog).
+#
+# Upstream publishes a vendor archive as a release asset, so the build resolves
+# every crate offline from it. Both sources are fetched from the release tag.
+[components.openvmm]
+spec = { type = "local", path = "openvmm.spec" }
+
+[[components.openvmm.source-files]]
+filename = "openvmm-0.6.0.tar.gz"
+hash = "99b7aac33c0c2d7917cc50775d56969ddb028f28b2a311ef82bb5953f923e9470b1d41005e0448abf065944a025c5e828052fa4fe2142d43071fd803ecf59790"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/microsoft/openvmm/archive/refs/tags/openvmm-v0.6.0.tar.gz" }
+
+[[components.openvmm.source-files]]
+filename = "openvmm-0.6.0-vendor.tar.gz"
+hash = "309ada3a2ca96d07c29645aef8c7ef24c01a7fb621608b36fee771977b5672bc47c23c4dfe4b5bd6b71a3f630e5b75a6167882b5925fe65e208409cd9ca2b2eb"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/microsoft/openvmm/releases/download/openvmm-v0.6.0/openvmm-0.6.0-vendor.tar.gz" }
