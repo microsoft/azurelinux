@@ -180,7 +180,7 @@
 Summary: An interpreter of object-oriented scripting language
 Name: ruby
 Version: %{ruby_version}%{?development_release}
-Release: 40%{?dist}
+Release: 41%{?dist}
 # Licenses, which are likely not included in binary RPMs:
 # Apache-2.0:
 #   benchmark/gc/redblack.rb
@@ -289,6 +289,7 @@ Patch10: ruby-3.4.2-openssl-Fix-SHA-1-PSS-tests.patch
 # (the above PR itself is applied in 3.4.11
 # Copied the patch to apply the fix also for vendored resolv
 Patch11: ruby-3_4-pr18529-update-resolv-0_7_2.patch
+Patch12: CVE-2026-162279.patch
 
 Requires: %{name}-libs%{?_isa} = %{version}-%{release}
 %{?with_rubypick:Suggests: rubypick}
@@ -787,6 +788,8 @@ analysis result in RBS format, a standard type description format for Ruby
 
 # Provide an example of usage of the tapset:
 cp -a %{SOURCE3} .
+
+%patch -P12 -p1
 
 %build
 autoconf
