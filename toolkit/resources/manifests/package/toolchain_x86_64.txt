@@ -128,6 +128,7 @@ gdbm-devel-1.23-1.azl3.x86_64.rpm
 gdbm-lang-1.23-1.azl3.x86_64.rpm
 gettext-0.22-2.azl3.x86_64.rpm
 gettext-debuginfo-0.22-2.azl3.x86_64.rpm
+<<<<<<< HEAD
 gfortran-13.2.0-9.azl3.x86_64.rpm
 glib-2.78.6-12.azl3.x86_64.rpm
 glib-debuginfo-2.78.6-12.azl3.x86_64.rpm
@@ -144,6 +145,24 @@ glibc-locales-all-2.38-21.azl3.x86_64.rpm
 glibc-nscd-2.38-21.azl3.x86_64.rpm
 glibc-static-2.38-21.azl3.x86_64.rpm
 glibc-tools-2.38-21.azl3.x86_64.rpm
+=======
+gfortran-13.2.0-8.azl3.x86_64.rpm
+glib-2.78.6-11.azl3.x86_64.rpm
+glib-debuginfo-2.78.6-11.azl3.x86_64.rpm
+glib-devel-2.78.6-11.azl3.x86_64.rpm
+glib-doc-2.78.6-11.azl3.noarch.rpm
+glib-schemas-2.78.6-11.azl3.x86_64.rpm
+glibc-2.38-22.azl3.x86_64.rpm
+glibc-debuginfo-2.38-22.azl3.x86_64.rpm
+glibc-devel-2.38-22.azl3.x86_64.rpm
+glibc-i18n-2.38-22.azl3.x86_64.rpm
+glibc-iconv-2.38-22.azl3.x86_64.rpm
+glibc-lang-2.38-22.azl3.x86_64.rpm
+glibc-locales-all-2.38-22.azl3.x86_64.rpm
+glibc-nscd-2.38-22.azl3.x86_64.rpm
+glibc-static-2.38-22.azl3.x86_64.rpm
+glibc-tools-2.38-22.azl3.x86_64.rpm
+>>>>>>> e33c373e95 ([AutoPR- Security] Patch glibc for CVE-2026-89092, CVE-2026-86805, CVE-2026-8674, CVE-2026-84243, CVE-2026-80489, CVE-2026-77117, CVE-2026-6368, CVE-2026-6238, CVE-2026-5928, CVE-2026-5450, CVE-2026-5435, CVE-2026-19542, CVE-2026-19499, CVE-2026-18374, CVE-2026-146838, CVE-2026-136270, CVE-2026-124024, CVE-2026-121758, CVE-2026-121757, CVE-2026-115819, CVE-2026-100290 [HIGH] (#21156))
 gmp-6.3.0-1.azl3.x86_64.rpm
 gmp-debuginfo-6.3.0-1.azl3.x86_64.rpm
 gmp-devel-6.3.0-1.azl3.x86_64.rpm
@@ -184,10 +203,17 @@ libassuan-debuginfo-2.5.6-1.azl3.x86_64.rpm
 libassuan-devel-2.5.6-1.azl3.x86_64.rpm
 libattr-2.6.0-1.azl3.x86_64.rpm
 libattr-devel-2.6.0-1.azl3.x86_64.rpm
+<<<<<<< HEAD
 libbacktrace-static-13.2.0-9.azl3.x86_64.rpm
 libcap-2.69-16.azl3.x86_64.rpm
 libcap-debuginfo-2.69-16.azl3.x86_64.rpm
 libcap-devel-2.69-16.azl3.x86_64.rpm
+=======
+libbacktrace-static-13.2.0-8.azl3.x86_64.rpm
+libcap-2.69-17.azl3.x86_64.rpm
+libcap-debuginfo-2.69-17.azl3.x86_64.rpm
+libcap-devel-2.69-17.azl3.x86_64.rpm
+>>>>>>> e33c373e95 ([AutoPR- Security] Patch glibc for CVE-2026-89092, CVE-2026-86805, CVE-2026-8674, CVE-2026-84243, CVE-2026-80489, CVE-2026-77117, CVE-2026-6368, CVE-2026-6238, CVE-2026-5928, CVE-2026-5450, CVE-2026-5435, CVE-2026-19542, CVE-2026-19499, CVE-2026-18374, CVE-2026-146838, CVE-2026-136270, CVE-2026-124024, CVE-2026-121758, CVE-2026-121757, CVE-2026-115819, CVE-2026-100290 [HIGH] (#21156))
 libcap-ng-0.8.4-1.azl3.x86_64.rpm
 libcap-ng-debuginfo-0.8.4-1.azl3.x86_64.rpm
 libcap-ng-devel-0.8.4-1.azl3.x86_64.rpm
