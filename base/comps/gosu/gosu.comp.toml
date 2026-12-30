@@ -1,0 +1,21 @@
+# gosu — simple Go-based setuid+setgid+setgroups+exec for container entrypoints.
+# Not available in Fedora; maintained as a local spec with vendored Go dependencies
+# per the Fedora Go packaging guidelines:
+# https://docs.fedoraproject.org/en-US/packaging-guidelines/Golang/
+[components.gosu]
+spec = { type = "local", path = "gosu.spec" }
+
+[[components.gosu.source-files]]
+filename = "gosu-1.20.tar.gz"
+hash = "67ddb50520165f258ab27bfa1ab17a635f6aece42c68ef031739b0cd67757c1649e4a090a65e6a550befb4e95267f16c5d266aebc4a2b84ab6f58a7916a501fc"
+hash-type = "SHA512"
+origin = { type = "download", uri = "https://github.com/tianon/gosu/archive/1.20/gosu-1.20.tar.gz" }
+
+[[components.gosu.source-files]]
+filename = "gosu-1.20-vendor.tar.gz"
+origin.type = "custom"
+origin.script = "generate_source_tarball.sh"
+origin.mock-packages = ["golang"]
+origin.inputs = ["gosu-1.20.tar.gz"]
+hash-type = "SHA512"
+hash = "32e11175ac17e2e47bf6f4899e295d8bee08d072e782a1587c2aecd448896ac3a5747359c261d00d0b038a7b916f737738e4e5895d7f68560b0eb37f49578da2"
