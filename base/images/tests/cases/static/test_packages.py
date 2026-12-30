@@ -33,6 +33,18 @@ def test_required_packages_installed(installed_packages: set[str]) -> None:
     assert not missing, f"Required packages missing: {sorted(missing)}"
 
 
+@pytest.mark.image("marketplace-gen2")
+@pytest.mark.require_capability("runtime-package-management")
+def test_marketplace_cronie_installed(rootfs: Path, installed_packages: set[str]) -> None:
+    """Marketplace images must provide cron for Azure VM extensions that schedule jobs."""
+    assert "cronie" in installed_packages
+    assert resolve_path_confined(rootfs, "etc/cron.d").is_dir(), "Missing /etc/cron.d"
+    daemon = resolve_path_confined(rootfs, "usr/bin/crond")
+    assert daemon.is_file(), "Missing /usr/bin/crond"
+    assert daemon.stat().st_mode & 0o111, "/usr/bin/crond is not executable"
+    assert resolve_path_confined(rootfs, "usr/lib/systemd/system/crond.service").is_file(), "Missing crond.service"
+
+
 @pytest.mark.require_capability("container")
 @pytest.mark.require_capability("runtime-package-management")
 def test_container_rpm_database_compacted(rootfs: Path) -> None:

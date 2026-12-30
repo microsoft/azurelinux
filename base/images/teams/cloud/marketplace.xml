@@ -154,6 +154,7 @@
         <package name="chkconfig" />
         <package name="coreutils-common" />
         <package name="cpio" />
+        <package name="cronie" />
         <package name="crypto-policies" />
         <package name="crypto-policies-scripts" />
         <package name="curl" />
