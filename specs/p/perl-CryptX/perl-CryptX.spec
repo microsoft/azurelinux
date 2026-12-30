@@ -8,7 +8,7 @@
 
 Name:           perl-CryptX
 Version:        0.089
-Release: 5%{?dist}
+Release: 6%{?dist}
 Summary:        Cryptographic toolkit
 # src/ltc/*:    Unlicense
 # src/ltm/*:    Unlicense
@@ -63,6 +63,8 @@ Provides:       bundled(libtommath) = 1.2.0-1.20260420gitae40a87
 # Remove private modules
 %global __requires_exclude %{__requires_exclude}|^perl\\(\\.::
 
+Patch0: CVE-2026-151777.patch
+Patch1: CVE-2026-156512.patch
 %description
 This Perl library provides a cryptography based on LibTomCrypt library.
 
@@ -110,6 +112,10 @@ done
 # Handle license files for libtomcrypt and libtommath
 cp -a src/ltc/LICENSE LICENSE.libtomcrypt
 cp -a src/ltm/LICENSE LICENSE.libtommath
+
+%patch -P0 -p1
+
+%patch -P1 -p1
 
 %build
 perl Makefile.PL INSTALLDIRS=vendor NO_PACKLIST=1 NO_PERLLOCAL=1 OPTIMIZE="$RPM_OPT_FLAGS"
