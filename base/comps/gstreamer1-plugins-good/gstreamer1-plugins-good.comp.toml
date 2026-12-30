@@ -1,1 +1,5 @@
+# Pin to Fedora f44 gstreamer1-plugins-good-1.28.10-1. Part of the stacked GStreamer 1.28.10 update;
+# plugins-base and plugins-good build-require the core at the same version or newer.
+# https://src.fedoraproject.org/rpms/gstreamer1-plugins-good/c/039ca3aef60d4ee577e604a9347a770bcf2e7fe3
 [components.gstreamer1-plugins-good]
+spec = { type = "upstream", upstream-distro = { name = "fedora", version = "44" }, upstream-commit = "039ca3aef60d4ee577e604a9347a770bcf2e7fe3" }
