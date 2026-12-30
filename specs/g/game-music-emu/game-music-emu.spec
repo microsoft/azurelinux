@@ -3,7 +3,7 @@
 
 Name:           game-music-emu
 Version:        0.6.4
-Release: 5%{?dist}
+Release: 6%{?dist}
 Provides:       libgme%{?_isa} = %{version}-%{release}
 Summary:        Video game music file emulation/playback library
 # Automatically converted from old format: LGPLv2+ - review is highly recommended.
@@ -20,6 +20,8 @@ BuildRequires:  zlib-devel
 BuildRequires:  SDL2-devel
 BuildRequires: make
 
+Patch0: CVE-2026-151647.patch
+Patch1: CVE-2026-151648.patch
 %package devel
 Summary:        Development files for Game_Music_Emu
 Provides:       libgme-devel%{?_isa} = %{version}-%{release}
@@ -58,6 +60,10 @@ This package contains the demo player for files supported by Game_Music_Emu.
 # add install rule for the player
 echo -e "\ninstall(TARGETS gme_player RUNTIME DESTINATION %{_bindir})" >> player/CMakeLists.txt
 
+
+%patch -P0 -p1
+
+%patch -P1 -p1
 
 %build
 %cmake -D ENABLE_UBSAN:BOOL=OFF -D GME_BUILD_STATIC:BOOL=OFF
