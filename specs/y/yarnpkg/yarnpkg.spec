@@ -15,7 +15,7 @@
 
 Name:           yarnpkg
 Version:        1.22.22
-Release: 25%{?dist}
+Release: 26%{?dist}
 Summary:        Fast, reliable, and secure dependency management.
 License:        BSD-2-Clause
 URL:            https://github.com/yarnpkg/yarn
@@ -41,6 +41,7 @@ Patch6: CVE-2026-14257.patch
 Patch7: CVE-2026-145489.patch
 Patch8: CVE-2022-29078.patch
 Patch9: CVE-2021-27290.patch
+Patch10: CVE-2026-84375.patch
 
 ExclusiveArch:  %{nodejs_arches}
 
