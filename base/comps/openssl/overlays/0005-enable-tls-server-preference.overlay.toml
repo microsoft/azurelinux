@@ -1,0 +1,29 @@
+[metadata]
+category = "azl-security-compliance"
+upstream-status = "inapplicable"
+
+[[overlays]]
+type = "file-add"
+file = "azl-tls-server-preference.cnf"
+source = "../azl-tls-server-preference.cnf"
+description = "Supply TLS server preference without replacing administrator or crypto-policy configuration"
+
+[[overlays]]
+type = "spec-insert-tag"
+tag = "Source100"
+value = "azl-tls-server-preference.cnf"
+description = "Register the Azure Linux TLS server-preference drop-in as a package source"
+
+[[overlays]]
+type = "spec-search-replace"
+regex = '^mkdir -p \$RPM_BUILD_ROOT%\{_sysconfdir\}/pki/tls/openssl\.d$'
+replacement = '''mkdir -p $RPM_BUILD_ROOT%{_sysconfdir}/pki/tls/openssl.d
+install -p -m 644 %{SOURCE100} $RPM_BUILD_ROOT%{_sysconfdir}/pki/tls/openssl.d/azl-tls-server-preference.cnf'''
+description = "Install the server-preference drop-in through OpenSSL's existing include directory"
+
+[[overlays]]
+type = "spec-search-replace"
+regex = '^%dir %\{_sysconfdir\}/pki/tls/openssl\.d$'
+replacement = '''%dir %{_sysconfdir}/pki/tls/openssl.d
+%config(noreplace) %{_sysconfdir}/pki/tls/openssl.d/azl-tls-server-preference.cnf'''
+description = "Ship the drop-in in openssl-libs while preserving administrator edits on upgrade"

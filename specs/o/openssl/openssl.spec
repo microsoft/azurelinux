@@ -37,7 +37,7 @@ print(string.sub(hash, 0, 16))
 Summary: Utilities from the general purpose cryptography library with TLS implementation
 Name: openssl
 Version: 3.5.10
-Release: 14%{?dist}
+Release: 15%{?dist}
 Epoch: 1
 Source0: openssl-%{version}.tar.gz
 Source1: fips-hmacify.sh
@@ -45,6 +45,7 @@ Source3: genpatches
 Source4: openssl.rpmlintrc
 Source9: configuration-switch.h
 Source10: configuration-prefix.h
+Source100: azl-tls-server-preference.cnf
 
 Patch0001: 0001-RH-Aarch64-and-ppc64le-use-lib64.patch
 Patch0002: 0002-Add-a-separate-config-file-to-use-for-rpm-installs.patch
@@ -363,6 +364,7 @@ done
 
 mkdir -p $RPM_BUILD_ROOT%{_sysconfdir}/pki/tls/certs
 mkdir -p $RPM_BUILD_ROOT%{_sysconfdir}/pki/tls/openssl.d
+install -p -m 644 %{SOURCE100} $RPM_BUILD_ROOT%{_sysconfdir}/pki/tls/openssl.d/azl-tls-server-preference.cnf
 mkdir -p $RPM_BUILD_ROOT%{_sysconfdir}/pki/tls/azl-openssl-fips-provider.d
 
 # Move runable perl scripts to bindir
@@ -440,6 +442,7 @@ install -m644 %{SOURCE9} \
 %dir %{_sysconfdir}/pki/tls/misc
 %dir %{_sysconfdir}/pki/tls/private
 %dir %{_sysconfdir}/pki/tls/openssl.d
+%config(noreplace) %{_sysconfdir}/pki/tls/openssl.d/azl-tls-server-preference.cnf
 %dir %{_sysconfdir}/pki/tls/azl-openssl-fips-provider.d
 %config(noreplace) %{_sysconfdir}/pki/tls/openssl.cnf
 %config(noreplace) %{_sysconfdir}/pki/tls/ct_log_list.cnf

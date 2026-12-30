@@ -1,0 +1,3 @@
+[crypto_policy]
+# Keep the crypto-policy backend's Options entry as a separate command.
+azl.Options = ServerPreference

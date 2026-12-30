@@ -1,0 +1,18 @@
+[metadata]
+category = "azl-security-compliance"
+upstream-status = "inapplicable"
+commits = [
+  { url = "https://gitlab.com/tobiasb-ms/fedora-crypto-policies/-/commit/f7c1d51e37c4a7288e9497fbb778b61ee0d13f3d" },
+  { url = "https://gitlab.com/tobiasb-ms/fedora-crypto-policies/-/commit/eed08b05b13171ad52ce6590e182b985ea62e369" },
+]
+
+[[overlays]]
+description = "Set exact OpenSSL TLS groups without bypassing derived-policy filtering"
+type = "patch-add"
+source = "../openssl-exact-groups.patch"
+
+[[overlays]]
+description = "Advance the manual release for the OpenSSL TLS policy change"
+type = "spec-update-tag"
+tag = "Release"
+value = "2.git%{git_commit_hash}%{?dist}"
