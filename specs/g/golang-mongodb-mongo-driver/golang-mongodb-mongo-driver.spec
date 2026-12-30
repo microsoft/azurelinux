@@ -16,16 +16,16 @@ Version:                1.4.5
 %global common_description %{expand:
 The Go driver for MongoDB.}
 
-%global golicenses      LICENSE
+%global golicenses LICENSE bundled-licenses
 %global godocs          examples CONTRIBUTING.md README.md
 
 Name:           %{goname}
-Release: 21%{?dist}
+Release: 22%{?dist}
 Summary:        Go driver for MongoDB
 
 # Upstream license specification: Apache-2.0
 # Automatically converted from old format: ASL 2.0 - review is highly recommended.
-License:        Apache-2.0
+License: Apache-2.0 AND BSD-3-Clause AND MIT
 URL:            %{gourl}
 Source0:        %{gosource}
 
@@ -57,6 +57,9 @@ BuildRequires:  golang(github.com/tidwall/pretty)
 %endif
 
 BuildRequires: golang(github.com/jmespath/go-jmespath)
+Patch0: CVE-2026-56852.patch
+Patch1: CVE-2026-107325.patch
+Patch2: CVE-2026-116591.patch
 %description
 %{common_description}
 
@@ -64,6 +67,20 @@ BuildRequires: golang(github.com/jmespath/go-jmespath)
 
 %prep
 %goprep
+
+%patch -P0 -p1
+%patch -P1 -p1
+%patch -P2 -p1
+
+mkdir -p %{gobuilddir}/src/golang.org/x
+ln -s "$PWD/third_party/golang.org/x/text" %{gobuilddir}/src/golang.org/x/text
+
+mkdir -p bundled-licenses
+cp third_party/golang.org/x/text/LICENSE bundled-licenses/golang-text-LICENSE
+cp third_party/golang.org/x/text/PATENTS bundled-licenses/golang-text-PATENTS
+cp internal/compress/LICENSE bundled-licenses/compress-LICENSE
+cp internal/compress/snappy/LICENSE bundled-licenses/snappy-LICENSE
+cp internal/compress/zstd/internal/xxhash/LICENSE.txt bundled-licenses/xxhash-LICENSE
 
 %build
 for cmd in cmd/* ; do
@@ -74,6 +91,9 @@ done
 %gopkginstall
 install -m 0755 -vd                     %{buildroot}%{_bindir}
 install -m 0755 -vp %{gobuilddir}/bin/* %{buildroot}%{_bindir}/
+
+install -m 0644 third_party/golang.org/x/text/go.mod %{buildroot}%{gopath}/src/%{goipath}/third_party/golang.org/x/text/go.mod
+echo '%{gopath}/src/%{goipath}/third_party/golang.org/x/text/go.mod' >> %{name}-devel.file-list
 
 %if %{with check}
 %check
@@ -89,7 +109,7 @@ exit 0
 %endif
 
 %files
-%license LICENSE
+%license LICENSE bundled-licenses
 %doc examples CONTRIBUTING.md README.md
 %{_bindir}/*
 
