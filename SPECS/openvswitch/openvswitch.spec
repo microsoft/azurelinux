@@ -20,7 +20,7 @@
 Summary:           Open vSwitch daemon/database/utilities
 Name:              openvswitch
 Version:           3.3.9
-Release:           1%{?dist}
+Release:           2%{?dist}
 License:           ASL 2.0 AND LGPLv2+ AND SISSL
 Vendor:            Microsoft Corporation
 Distribution:      Azure Linux
@@ -33,6 +33,8 @@ Source1:           openvswitch.sysusers
 
 # Upstream branch-3.3 backport, pending v3.3.10.
 Patch0:  0001-tests-bfd-Fix-waiting-time-after-re-enabling-BFD-in-.patch
+Patch1:  0002-tests-Preserve-OVS_CTL_TIMEOUT-on-CI-retries.patch
+Patch2:  0003-tests-Stabilize-datapath-flow-timing.patch
 
 BuildRequires: gcc gcc-c++ make
 BuildRequires: autoconf automake libtool
@@ -308,8 +310,8 @@ pushd $dir
     if make check TESTSUITEFLAGS='%{_smp_mflags}'; then :;
     else
         export OVS_CTL_TIMEOUT=120
-        if make check TESTSUITEFLAGS='--recheck' ||
-           make check TESTSUITEFLAGS='--recheck'; then :;
+        if make check TESTSUITEFLAGS='--recheck -j1' ||
+           make check TESTSUITEFLAGS='--recheck -j1'; then :;
         else
             cat tests/testsuite.log
             exit 1
@@ -509,6 +511,10 @@ fi
 %{_sysusersdir}/openvswitch.conf
 
 %changelog
+* Sun Dec 27 2026 Kshitiz Godara <kgodara@microsoft.com> - 3.3.9-2
+- Preserve OVS_CTL_TIMEOUT and run failed test rechecks serially.
+- Freeze test time for weighted select, controller meter, and fragment reassembly tests.
+
 * Wed Jun 24 2026 Kshitiz Godara <kgodara@microsoft.com> - 3.3.9-1
 - Update to 3.3.9. Drops openssl-3.2 SSL test, Python 3.13 vlog,
   CVE-2026-34956, ovsdb-idl flaky, and ofproto-dpif select-group

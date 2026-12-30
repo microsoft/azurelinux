@@ -1,0 +1,5 @@
+--- a/tests/atlocal.in
++++ b/tests/atlocal.in
+@@ -218 +218 @@
+-OVS_CTL_TIMEOUT=30
++: "${OVS_CTL_TIMEOUT:=30}"
