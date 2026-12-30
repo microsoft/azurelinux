@@ -18,13 +18,15 @@ encrypted JSON objects.}
 
 Name:           python-jwt
 Version:        2.15.1
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        JSON Web Token implementation in Python
 License:        MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 URL:            https://github.com/jpadilla/pyjwt
 Source0:        https://files.pythonhosted.org/packages/43/ea/5194e52748b0da83d71e082d75496eaec6e58f419f5e184786ded517e6a9/pyjwt-2.15.1.tar.gz
+Patch0:         fix-mypy-leeway-test-types.patch
+Patch1:         fix-mypy-header-test-type.patch
 BuildArch:      noarch
 
 %description %{common_description}
@@ -44,8 +46,8 @@ BuildRequires:  python3-wheel
 %endif
 
 %prep
-%autosetup -n %{srcname}-%{version}
-# Fix invalid [project].license format under PEP 621 by rewriting the string license 
+%autosetup -p1 -n %{srcname}-%{version}
+# Fix invalid [project].license format under PEP 621 by rewriting the string license
 # field to legacy table form for older setuptools compatibility.
 sed -i 's/^license = "MIT"$/license = {text = "MIT"}/' pyproject.toml
 
@@ -61,6 +63,11 @@ sed -i 's/^license = "MIT"$/license = {text = "MIT"}/' pyproject.toml
 
 %check
 pip3 install tox==4.25.0 --ignore-installed
+sed -i '/^\[testenv:py.*-mypy\]$/,/^set_env =$/ {
+    s/^    mypy$/    mypy==1.5.1/
+    /^    mypy==1.5.1$/a\
+    cryptography==42.0.5
+}' tox.ini
 tox
 
 %if %{with python3}
@@ -70,9 +77,12 @@ tox
 %endif
 
 %changelog
+* Mon Dec 21 2026 Kshitiz Godara <kgodara@microsoft.com> - 2.15.1-2
+- Pin cryptography and mypy test dependencies and add test typing fixes to prevent upstream drift.
+
 * Tue Sep 29 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 2.15.1-1
 - Auto-upgrade to 2.15.1 - for CVE-2026-102267, CVE-2026-101917, CVE-2026-102269, CVE-2026-102270, CVE-2026-102268
-  CVE-2026-101918, CVE-2026-102265, CVE-2026-102266, CVE-2026-102271, CVE-2026-102272, CVE-2026-102273, CVE-2026-102274 
+  CVE-2026-101918, CVE-2026-102265, CVE-2026-102266, CVE-2026-102271, CVE-2026-102272, CVE-2026-102273, CVE-2026-102274
   CVE-2026-102275
 
 * Mon Jul 27 2026 BinduSri Adabala <v-badabala@microsoft.com> - 2.13.0-1
