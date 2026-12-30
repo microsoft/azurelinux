@@ -14,7 +14,7 @@
 Summary:        Container native virtualization
 Name:           kubevirt-openvmm
 Version:        1.9.0
-Release:        5%{?dist}
+Release:        6%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -46,7 +46,7 @@ Source3:        x64-confidential.json
 %global debug_package %{nil}
 BuildRequires:  swtpm-tools
 BuildRequires:  glibc-devel
-BuildRequires:  glibc-static >= 2.38-21%{?dist}
+BuildRequires:  glibc-static >= 2.38-22%{?dist}
 BuildRequires:  golang >= 1.26
 BuildRequires:  golang-packaging
 BuildRequires:  pkgconfig
@@ -313,6 +313,9 @@ install -D -p -m 0644 %{SOURCE3} %{buildroot}/openvmm/uefi-templates/x64-confide
 %{_bindir}/virt-tests
 
 %changelog
+* Thu Dec 24 2026 Kanishk Bansal <kanbansal@microsoft.com> - 1.9.0-6
+- Bump to rebuild with updated glibc
+
 * Fri Dec 18 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.9.0-5
 - Patch for CVE-2026-85280
 

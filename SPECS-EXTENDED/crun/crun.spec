@@ -12,7 +12,7 @@
 Summary:       OCI runtime written in C
 Name:          crun
 Version:       1.24
-Release:       6%{?dist}
+Release:       7%{?dist}
 Vendor:        Microsoft Corporation
 Distribution:  Azure Linux
 URL:           https://github.com/containers/%{name}
@@ -48,7 +48,7 @@ BuildRequires: wasmedge-devel
 %endif
 
 BuildRequires: python
-BuildRequires: glibc-static >= 2.38-21%{?dist}
+BuildRequires: glibc-static >= 2.38-22%{?dist}
 Provides:      oci-runtime
 
 %description
@@ -114,6 +114,9 @@ rm -rf %{buildroot}%{_prefix}/lib*
 %endif
 
 %changelog
+* Thu Dec 24 2026 Kanishk Bansal <kanbansal@microsoft.com> - 1.24-7
+- Bump to rebuild with updated glibc
+
 * Wed Aug 12 2026 Kshitiz Godara <kgodara@microsoft.com> - 1.24-6
 - Bump to rebuild with updated glibc
 
