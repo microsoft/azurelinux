@@ -12,7 +12,7 @@
 
 Name:      icu
 Version:   77.1
-Release: 4%{?dist}
+Release: 5%{?dist}
 Summary:   International Components for Unicode
 
 License:   Unicode-DFS-2016 AND BSD-2-Clause AND BSD-3-Clause AND NAIST-2003 AND LicenseRef-Fedora-Public-Domain
@@ -37,6 +37,7 @@ Patch4: gennorm2-man.patch
 Patch5: icuinfo-man.patch
 # https://github.com/unicode-org/icu/pull/3496
 Patch6: 3496.patch
+Patch7: CVE-2026-137326.patch
 
 %description
 Tools and utilities for developing with icu.
