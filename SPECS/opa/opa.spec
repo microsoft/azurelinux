@@ -5,7 +5,7 @@
 Summary:        Open source, general-purpose policy engine
 Name:           opa
 Version:        0.63.0
-Release:        9%{?dist}
+Release:        10%{?dist}
 # Upstream license specification: MIT and Apache-2.0
 # Main package:    ASL 2.0
 # internal/jwx:    MIT
@@ -62,6 +62,7 @@ Patch11:        CVE-2026-116591.patch
 Patch12:        CVE-2026-97044.patch
 Patch13:        CVE-2026-97047.patch
 Patch14:        CVE-2026-128086.patch
+Patch15:        CVE-2026-137570.patch
 # Warn users about WebAssembly missing
 BuildRequires:  golang >= 1.26.0
 BuildRequires:  make
@@ -95,6 +96,9 @@ install -D -p -m 0644 man/*             %{buildroot}%{_mandir}/man1/
 %{_bindir}/*
 
 %changelog
+* Wed Dec 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.63.0-10
+- Patch for CVE-2026-137570
+
 * Sun Dec 27 2026 Sushil Sati <v-Sushil.sati@microsoft.com> - 0.63.0-9
 - Patch for CVE-2026-128086 by upgrading vendored go.opentelemetry.io/otel to v1.47.0
 - Drop CVE-2023-45288.patch, CVE-2026-81869.patch
