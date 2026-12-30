@@ -10,7 +10,7 @@
 Summary:          Bouncy Castle Cryptography APIs for Java
 Name:             bouncycastle
 Version:          1.77
-Release: 9%{?dist}
+Release: 10%{?dist}
 License:          MIT
 URL:              http://www.bouncycastle.org
 
@@ -36,6 +36,7 @@ Patch4: CVE-2025-14813.patch
 Patch5: CVE-2026-8763.patch
 Patch6: CVE-2026-58062.patch
 Patch7: CVE-2026-59650.patch
+Patch8: CVE-2026-15055.patch
 
 BuildArch:        noarch
 ExclusiveArch:  %{java_arches} noarch
@@ -159,6 +160,8 @@ rm prov/src/test/java/org/bouncycastle/jce/provider/test/X509LDAPCertStoreTest.j
 %patch -P6 -p1
 
 %patch -P7 -p1
+
+%patch -P8 -p1
 
 %build
 ant -f ant/jdk%{profile}+.xml \
