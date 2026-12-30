@@ -16,7 +16,7 @@
 
 # https://github.com/influxdata/telegraf
 %global goipath         github.com/influxdata/telegraf
-Version:                1.38.2
+Version:                1.38.4
 
 %gometa -L -f
 
