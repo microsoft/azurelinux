@@ -50,7 +50,7 @@
 Name:             gawk
 Summary:          The GNU version of the AWK text processing utility
 Version:          5.3.2
-Release: 6%{?dist}
+Release: 7%{?dist}
 
 License:          GPL-3.0-or-later AND GPL-2.0-or-later AND LGPL-2.1-or-later AND BSD-3-Clause
 
@@ -141,6 +141,7 @@ BuildRequires: make
 #Patch200: gawk-4.2.1-200-fix-build-for-f29.patch
 
 Patch0: CVE-2026-40468.patch
+Patch1: CVE-2026-40467.patch
 %description
 The gawk package contains the GNU version of AWK text processing utility. AWK is
 a programming language designed for text processing and typically used as a data
