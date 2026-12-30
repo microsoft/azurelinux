@@ -1,0 +1,10 @@
+[metadata]
+category = "azl-compatibility"
+upstream-status = "inapplicable"
+
+[[overlays]]
+description = "Keep the split DOT coder installed with ImageMagick-libs"
+type = "spec-search-replace"
+regex = '^Provides:\s+%\{name\}7-libs = %\{epoch\}:%\{version\}-%\{release\}$'
+replacement = '''Provides:  %{name}7-libs = %{epoch}:%{version}-%{release}
+Requires:  %{name}-dot%{?_isa} = %{epoch}:%{version}-%{release}'''
