@@ -13,7 +13,7 @@ on top of asyncio, and works in harmony with the native SC of trio itself.}
 
 Name:           python-%{srcname}
 Version:        4.13.0
-Release: 6%{?dist}
+Release: 7%{?dist}
 Summary:        Compatibility layer for multiple asynchronous event loop implementations
 License:        MIT
 URL:            https://github.com/agronholm/anyio
@@ -24,6 +24,7 @@ BuildArch:      noarch
 
 BuildRequires:  tomcli
 
+Patch0: CVE-2026-63374.patch
 %description %{common_description}
 
 
