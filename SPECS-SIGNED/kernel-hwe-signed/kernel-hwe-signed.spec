@@ -9,8 +9,8 @@
 %define uname_r %{version}-%{release}
 Summary:        Signed Linux Kernel for %{buildarch} systems
 Name:           kernel-hwe-signed-%{buildarch}
-Version:        6.18.64.1
-Release:        1%{?dist}
+Version:        6.18.71.2
+Release:        2%{?dist}
 License:        GPLv2
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -108,6 +108,24 @@ echo "initrd of kernel %{uname_r} removed" >&2
 %exclude /module_info.ld
 
 %changelog
+* Sun Dec 27 2026 Mitch Zhu <mitchzhu@microsoft.com> - 6.18.71.2-2
+- Bump release to match kernel-hwe.
+
+* Thu Dec 24 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.71.2-1
+- Auto-upgrade to 6.18.71.2
+
+* Thu Dec 17 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.68.1-1
+- Auto-upgrade to 6.18.68.1
+
+* Thu Dec 10 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.66.2-1
+- Auto-upgrade to 6.18.66.2
+
+* Sun Dec 06 2026 Suresh Thelkar <sthelkar@microsoft.com> - 6.18.66.1-2
+- Bump release to match kernel-hwe.
+
+* Sat Dec 05 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.66.1-1
+- Auto-upgrade to 6.18.66.1
+
 * Sat Nov 21 2026 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 6.18.64.1-1
 - Auto-upgrade to 6.18.64.1
 

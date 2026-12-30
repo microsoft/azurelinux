@@ -15,7 +15,7 @@ Summary:        A JavaScript runtime built on Chrome's V8 JavaScript engine.
 Name:           nodejs
 # WARNINGS: MUST check and update the 'npm_version' macro for every version update of this package.
 #           The version of NPM can be found inside the sources under 'deps/npm/package.json'.
-Version:        24.23.0
+Version:        24.24.0
 Release:        1%{?dist}
 License:        BSD AND MIT AND Public Domain AND NAIST-2003 AND Artistic-2.0
 Vendor:         Microsoft Corporation
@@ -35,6 +35,7 @@ Patch2:         CVE-2024-22195.patch
 Patch3:         CVE-2020-28493.patch
 Patch4:         CVE-2024-34064.patch
 Patch5:         CVE-2025-27516.patch
+Patch6:         remove-emudhra-ca-root.patch
 
 BuildRequires:  brotli-devel >= 1.2.1
 BuildRequires:  c-ares-devel
@@ -196,6 +197,16 @@ make cctest
 %{_prefix}/lib/node_modules/*
 
 %changelog
+* Wed Dec 09 2026 Kanishk Bansal <kanbansal@microsoft.com> - 24.24.0-1
+- Upgrade to 24.24.0 for CVE-2026-143941, CVE-2026-143942, CVE-2026-143943,
+  CVE-2026-143948, CVE-2026-143884, CVE-2026-143936, CVE-2026-143937,
+  CVE-2026-143938, CVE-2026-143940, CVE-2026-143947, CVE-2026-143949,
+  CVE-2026-144275, CVE-2026-144276, CVE-2026-144277, CVE-2026-144283,
+  CVE-2026-123873.
+  
+* Mon Dec 07 2026 Jon Slobodzian <joslobo@microsoft.com> - 24.23.0-2
+- Remove emSign Root CA - G1 from the embedded CA bundle.
+
 * Tue Dec 01 2026 Kanishk Bansal <kanbansal@microsoft.com> - 24.23.0-1
 - Upgrade to 24.23.0
 
