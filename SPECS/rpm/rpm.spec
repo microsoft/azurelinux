@@ -1,7 +1,7 @@
 Summary:        Package manager
 Name:           rpm
 Version:        4.18.2
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        GPLv2+ AND LGPLv2+ AND BSD
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -12,6 +12,7 @@ Patch0:         remove-docs-from-makefile.patch
 Patch1:         define-RPM_LD_FLAGS.patch
 Patch2:         fix_RPM_GNUC_DEPRECATED_headers.patch
 Patch3:         CVE-2026-44605.patch
+Patch4:         CVE-2026-84233.patch
 BuildRequires:  autoconf
 BuildRequires:  automake
 BuildRequires:  awk
@@ -267,6 +268,9 @@ popd
 %{python3_sitelib}/*
 
 %changelog
+* Wed Dec 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 4.18.2-3
+- Patch for CVE-2026-84233
+
 * Mon Aug 10 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 4.18.2-2
 - Patch for CVE-2026-44605
 
