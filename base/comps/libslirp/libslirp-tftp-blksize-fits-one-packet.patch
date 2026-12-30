@@ -1,0 +1,301 @@
+From 65a4f976956f94a6736da202bca5f54685a5d201 Mon Sep 17 00:00:00 2001
+From: Tom Sydney Kerckhove <syd@cs-syd.eu>
+Date: Sat, 5 Dec 2026 11:08:47 +0100
+Subject: [PATCH] tftp: Only agree to a blksize that fits in one packet
+
+Since c224db012b7b ("tftp: Drop TFTP_BLOCKSIZE_MAX"), tftp_handle_rrq()
+accepts any requested blksize and echoes it in the OACK, while
+tftp_send_next_block() only reads as much as fits in one packet. A client
+requesting a blksize larger than the MTU allows (e.g. 4096 with the
+default MTU of 1500) thus gets a first DATA block shorter than the agreed
+blksize, which per RFC 1350 ends the transfer: the client only gets the
+first 1468 bytes of the file. The server terminates the session as well,
+and since tftp_read_data() seeks by the agreed blksize, the following
+blocks would have skipped data anyway.
+
+RFC 2348 allows the server to answer with a smaller blksize than
+requested, so clamp it to what fits in one packet. Jumbo blocks remain
+available with a large MTU.
+
+Add a regression test downloading a file with and without blksize
+option, including a blksize that does not fit and a jumbo MTU.
+
+Fixes: c224db012b7b ("tftp: Drop TFTP_BLOCKSIZE_MAX")
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Fixes: #112
+(cherry picked from commit 6eed5932f9e801934d11c8555bb7ab491c1e3894)
+
+Upstream commit: https://github.com/qemu/libslirp/commit/65a4f976956f94a6736da202bca5f54685a5d201
+---
+ meson.build     |   9 ++
+ src/tftp.c      |   7 +-
+ test/tftptest.c | 223 ++++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 237 insertions(+), 2 deletions(-)
+ create mode 100644 test/tftptest.c
+
+diff --git a/meson.build b/meson.build
+index ba1c586d..0a7885fe 100644
+--- a/meson.build
++++ b/meson.build
+@@ -295,3 +295,12 @@ gatewaydnstest = executable('gatewaydnstest', 'test/gatewaydnstest.c',
+   dependencies: libslirp_deps,
+ )
+ test('gatewaydns', gatewaydnstest)
++
++tftptest = executable('tftptest', 'test/tftptest.c',
++  objects: lib.extract_all_objects(recursive: false),
++  c_args: cargs,
++  link_args: vflag,
++  include_directories: ['src'],
++  dependencies: libslirp_deps,
++)
++test('tftp', tftptest)
+diff --git a/src/tftp.c b/src/tftp.c
+index 24d39b97..764b9062 100644
+--- a/src/tftp.c
++++ b/src/tftp.c
+@@ -442,10 +442,13 @@ static void tftp_handle_rrq(Slirp *slirp, struct sockaddr_storage *srcsas,
+             nb_options++;
+         } else if (g_ascii_strcasecmp(key, "blksize") == 0) {
+             int blksize = atoi(value);
++            size_t room = tftp_room(spt)
++                          - sizeof(tp->hdr.tp_op)
++                          - sizeof(tp->x.tp_data.tp_block_nr);
+
+-            /* Accept blksize up to our maximum size */
++            /* Accept blksize up to what fits in one packet */
+             if (blksize > 0) {
+-                spt->block_size = blksize;
++                spt->block_size = MIN((size_t)blksize, room);
+                 option_name[nb_options] = "blksize";
+                 option_value[nb_options] = spt->block_size;
+                 nb_options++;
+diff --git a/test/tftptest.c b/test/tftptest.c
+new file mode 100644
+index 00000000..d5d1ed9d
+--- /dev/null
++++ b/test/tftptest.c
+@@ -0,0 +1,223 @@
++/* SPDX-License-Identifier: BSD-3-Clause */
++#include "slirp.h"
++
++#include <glib/gstdio.h>
++
++#define GUEST_PORT 1234
++#define FILE_LEN 20000
++
++struct capture {
++    uint8_t packet[ETH_HLEN + IF_MTU_MAX];
++    size_t len;
++};
++
++static const uint8_t guest_mac[ETH_ALEN] = { 0x02, 0, 0, 0, 0, 0x0f };
++
++static slirp_ssize_t send_packet(const void *buf, size_t len, void *opaque)
++{
++    struct capture *capture = opaque;
++
++    g_assert_cmpuint(len, <=, sizeof(capture->packet));
++    memcpy(capture->packet, buf, len);
++    capture->len = len;
++    return len;
++}
++
++static int64_t clock_ns(void *opaque) { return 0; }
++static void timer_mod(void *timer, int64_t expire, void *opaque) { }
++static SlirpCb callbacks = {
++    .send_packet = send_packet,
++    .clock_get_ns = clock_ns,
++    .timer_mod = timer_mod,
++};
++
++static uint16_t ip_checksum(const void *data, size_t len)
++{
++    const uint8_t *p = data;
++    uint32_t sum = 0;
++    size_t i;
++
++    for (i = 0; i + 1 < len; i += 2) {
++        sum += (p[i] << 8) | p[i + 1];
++    }
++    while (sum >> 16) {
++        sum = (sum & 0xffff) + (sum >> 16);
++    }
++    return htons(~sum & 0xffff);
++}
++
++/* Send a TFTP packet from the guest to the TFTP server, UDP checksum unset */
++static void send_tftp(Slirp *s, const void *payload, size_t len)
++{
++    uint8_t packet[ETH_HLEN + sizeof(struct ip) + sizeof(struct udphdr) + 128];
++    struct ethhdr *eth = (struct ethhdr *)packet;
++    struct ip *ip = (struct ip *)(eth + 1);
++    struct udphdr *udp = (struct udphdr *)(ip + 1);
++
++    g_assert_cmpuint(len, <=, sizeof(packet) - ((uint8_t *)(udp + 1) - packet));
++    memset(packet, 0, sizeof(packet));
++    memset(eth->h_dest, 0xff, ETH_ALEN);
++    memcpy(eth->h_source, guest_mac, ETH_ALEN);
++    eth->h_proto = htons(ETH_P_IP);
++    ip->ip_v = IPVERSION;
++    ip->ip_hl = sizeof(*ip) >> 2;
++    ip->ip_len = htons(sizeof(*ip) + sizeof(*udp) + len);
++    ip->ip_ttl = 64;
++    ip->ip_p = IPPROTO_UDP;
++    ip->ip_src.s_addr = htonl(0x0a00020f);
++    ip->ip_dst = s->vhost_addr;
++    ip->ip_sum = ip_checksum(ip, sizeof(*ip));
++    udp->uh_sport = htons(GUEST_PORT);
++    udp->uh_dport = htons(TFTP_SERVER);
++    udp->uh_ulen = htons(sizeof(*udp) + len);
++    memcpy(udp + 1, payload, len);
++    slirp_input(s, packet, ETH_HLEN + sizeof(*ip) + sizeof(*udp) + len);
++}
++
++static void send_ack(Slirp *s, uint16_t block_nr)
++{
++    uint16_t ack[2] = { htons(TFTP_ACK), htons(block_nr) };
++
++    send_tftp(s, ack, sizeof(ack));
++}
++
++/* Return the TFTP part of the captured packet, checking the headers */
++static const uint8_t *received_tftp(struct capture *capture, size_t *len)
++{
++    const struct ip *ip = (const struct ip *)(capture->packet + ETH_HLEN);
++    const struct udphdr *udp;
++
++    g_assert_cmpuint(capture->len, >=, ETH_HLEN + sizeof(*ip));
++    g_assert_cmpmem(capture->packet, ETH_ALEN, guest_mac, ETH_ALEN);
++    g_assert_cmpuint(capture->packet[12], ==, ETH_P_IP >> 8);
++    g_assert_cmpuint(capture->packet[13], ==, ETH_P_IP & 0xff);
++    g_assert_cmpuint(ip->ip_p, ==, IPPROTO_UDP);
++    g_assert_cmpuint(capture->len, >=,
++                     ETH_HLEN + ip->ip_hl * 4 + sizeof(*udp) + 2);
++    udp = (const struct udphdr *)((const uint8_t *)ip + ip->ip_hl * 4);
++    g_assert_cmpuint(ntohs(udp->uh_sport), ==, TFTP_SERVER);
++    g_assert_cmpuint(ntohs(udp->uh_dport), ==, GUEST_PORT);
++    g_assert_cmpuint(ntohs(udp->uh_ulen), <=,
++                     capture->len - ETH_HLEN - ip->ip_hl * 4);
++    *len = ntohs(udp->uh_ulen) - sizeof(*udp);
++    return (const uint8_t *)(udp + 1);
++}
++
++/*
++ * Download the file with the given blksize option (none if NULL), the way a
++ * client following RFC 1350 and RFC 2348 would, and check that the whole file
++ * arrives and that the server agreed to expected_blksize.
++ */
++static void check_transfer(const char *dir, const uint8_t *contents,
++                           int mtu, const char *blksize,
++                           size_t expected_blksize)
++{
++    struct capture *capture = g_new0(struct capture, 1);
++    SlirpConfig cfg = {
++        .version = SLIRP_CONFIG_VERSION_MAX,
++        .in_enabled = true,
++        .vnetwork.s_addr = htonl(0x0a000200),
++        .vnetmask.s_addr = htonl(0xffffff00),
++        .vhost.s_addr = htonl(0x0a000202),
++        .if_mtu = mtu,
++        .tftp_path = dir,
++    };
++    Slirp *s = slirp_new(&cfg, &callbacks, capture);
++    GByteArray *rrq = g_byte_array_new();
++    GByteArray *received = g_byte_array_new();
++    const uint16_t opcode = htons(TFTP_RRQ);
++    const char *mode = "octet";
++    const char *filename = "file";
++    const uint8_t *tftp;
++    size_t len;
++    size_t agreed_blksize = 512;
++    uint16_t block_nr;
++
++    g_assert_nonnull(s);
++    arp_table_add(s, htonl(0x0a00020f), guest_mac);
++
++    g_byte_array_append(rrq, (const uint8_t *)&opcode, sizeof(opcode));
++    g_byte_array_append(rrq, (const uint8_t *)filename, strlen(filename) + 1);
++    g_byte_array_append(rrq, (const uint8_t *)mode, strlen(mode) + 1);
++    if (blksize) {
++        g_byte_array_append(rrq, (const uint8_t *)"blksize",
++                            sizeof("blksize"));
++        g_byte_array_append(rrq, (const uint8_t *)blksize, strlen(blksize) + 1);
++    }
++    capture->len = 0;
++    send_tftp(s, rrq->data, rrq->len);
++
++    if (blksize) {
++        const char *option;
++
++        tftp = received_tftp(capture, &len);
++        g_assert_cmpuint(len, >, 2);
++        g_assert_cmpuint(ntohs(*(const uint16_t *)tftp), ==, TFTP_OACK);
++        g_assert_cmpuint(tftp[len - 1], ==, '\0');
++        option = (const char *)tftp + 2;
++        g_assert_cmpstr(option, ==, "blksize");
++        option += strlen(option) + 1;
++        g_assert_cmpuint(option - (const char *)tftp, <, len);
++        agreed_blksize = strtoul(option, NULL, 10);
++        capture->len = 0;
++        send_ack(s, 0);
++    }
++
++    for (block_nr = 1;; block_nr++) {
++        tftp = received_tftp(capture, &len);
++        g_assert_cmpuint(len, >=, 4);
++        g_assert_cmpuint(ntohs(*(const uint16_t *)tftp), ==, TFTP_DATA);
++        g_assert_cmpuint(ntohs(*(const uint16_t *)(tftp + 2)), ==, block_nr);
++        len -= 4;
++        g_assert_cmpuint(len, <=, agreed_blksize);
++        g_byte_array_append(received, tftp + 4, len);
++        /* A short block ends the transfer */
++        if (len < agreed_blksize) {
++            break;
++        }
++        capture->len = 0;
++        send_ack(s, block_nr);
++    }
++
++    g_assert_cmpmem(received->data, received->len, contents, FILE_LEN);
++    g_assert_cmpuint(agreed_blksize, ==, expected_blksize);
++    g_byte_array_unref(received);
++    g_byte_array_unref(rrq);
++    slirp_cleanup(s);
++    g_free(capture);
++}
++
++int main(int argc, char **argv)
++{
++    GError *error = NULL;
++    char *dir, *path;
++    uint8_t *contents = g_malloc(FILE_LEN);
++    size_t room = 1500 - sizeof(struct ip) - sizeof(struct udphdr) - 4;
++    size_t i;
++
++    g_test_init(&argc, &argv, NULL);
++    for (i = 0; i < FILE_LEN; i++) {
++        contents[i] = i % 251;
++    }
++    dir = g_dir_make_tmp("tftptest-XXXXXX", &error);
++    g_assert_no_error(error);
++    path = g_build_filename(dir, "file", NULL);
++    g_file_set_contents(path, (const char *)contents, FILE_LEN, &error);
++    g_assert_no_error(error);
++
++    check_transfer(dir, contents, 1500, NULL, 512);
++    check_transfer(dir, contents, 1500, "1024", 1024);
++    check_transfer(dir, contents, 1500, "1468", room);
++    /* A blksize that does not fit in one packet is reduced in the OACK */
++    check_transfer(dir, contents, 1500, "1469", room);
++    check_transfer(dir, contents, 1500, "4096", room);
++    /* Jumbo frames allow large blocks */
++    check_transfer(dir, contents, 9000, "8192", 8192);
++
++    g_unlink(path);
++    g_rmdir(dir);
++    g_free(path);
++    g_free(dir);
++    g_free(contents);
++    return 0;
++}

@@ -1,0 +1,16 @@
+# libslirp 4.9.7 OACKs any requested TFTP blksize but sends at most one
+# packet of data per block, so a client asking for a blksize larger than the
+# MTU allows (QEMU -netdev user,tftp=) sees a short first block and stops the
+# transfer. Backport the stable-4.9 fix (cherry-pick of master 6eed5932f9e8),
+# which is not in v4.9.7 or v4.9.8, with its regression test.
+# Remove this overlay once libslirp is updated to a release that contains it.
+
+[metadata]
+category = "upstream-backport"
+upstream-status = "upstreamed"
+commits = [{ url = "https://github.com/qemu/libslirp/commit/65a4f976956f94a6736da202bca5f54685a5d201" }]
+
+[[overlays]]
+description = "Backport libslirp 65a4f97695 to clamp the TFTP blksize to one packet"
+type = "patch-add"
+source = "../libslirp-tftp-blksize-fits-one-packet.patch"
