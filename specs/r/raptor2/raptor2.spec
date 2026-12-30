@@ -5,7 +5,7 @@
 Summary: RDF Parser Toolkit for Redland
 Name:    raptor2
 Version: 2.0.15
-Release: 52%{?dist}
+Release: 53%{?dist}
 
 # Automatically converted from old format: GPLv2+ or LGPLv2+ or ASL 2.0 - review is highly recommended.
 License: GPL-2.0-or-later OR LicenseRef-Callaway-LGPLv2+ OR Apache-2.0
@@ -22,6 +22,7 @@ Patch2: 0001-CVE-2020-25713-raptor2-malformed-input-file-can-lead.patch
 Patch3: raptor2-configure-c99.patch
 Patch4: raptor2-c99.patch
 Patch5: raptor2-libxml2.patch
+Patch6: CVE-2025-71436.patch
 
 BuildRequires: make
 BuildRequires: gcc-c++
