@@ -51,7 +51,7 @@ BuildRequires: pkgconfig(libsystemd)
 Name:    qt6-qtbase
 Summary: Qt6 - QtBase components
 Version: 6.10.3
-Release: 6%{?dist}
+Release: 7%{?dist}
 
 License: LGPL-3.0-only OR GPL-3.0-only WITH Qt-GPL-exception-1.0
 Url:     http://qt-project.org/
@@ -106,6 +106,7 @@ Patch101: qtbase-wayland-compress-high-frequency-mouse-events.patch
 Patch102: qtbase-wayland-optimize-scroll-operations.patch
 Patch103: qtbase-wayland-enable-event-compression-and-fix-scroll-end-event.patch
 Patch104: qtbase-wayland-fix-crash-in-qwaylandshmbackingstore-scroll.patch
+Patch105: CVE-2026-16762.patch
 
 # Do not check any files in %%{_qt6_plugindir}/platformthemes/ for requires.
 # Those themes are there for platform integration. If the required libraries are
