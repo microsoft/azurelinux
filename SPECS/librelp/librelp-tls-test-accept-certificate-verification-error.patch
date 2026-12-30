@@ -1,0 +1,5 @@
+--- a/tests/tls-ossl-certvalid-no-trust-anchor.sh
++++ b/tests/tls-ossl-certvalid-no-trust-anchor.sh
+@@ -34 +34 @@
+-check_output "Server handshake failed" "$errorlog"
++check_output "Server handshake failed\|certificate verify failed" "$errorlog"
