@@ -3,7 +3,7 @@
 
 Name:       onnx
 Version:    1.17.0
-Release: 15%{?dist}
+Release: 17%{?dist}
 Summary:    Open standard for machine learning interoperability
 License:    Apache-2.0
 
@@ -19,6 +19,10 @@ Patch:     0002-Let-pyproject_wheel-use-binaries-from-cmake_build.patch
 Patch:     0003-Add-fixes-for-use-with-onnxruntime.patch
 # Add fixes for use with onnxruntime
 Patch:     0004-Remove-python-parameterized-dependency.patch
+Patch5: CVE-2026-27489.patch
+Patch6: CVE-2026-28500.patch
+Patch7: CVE-2025-51480.patch
+Patch8: CVE-2026-34445.patch
 
 %if %{undefined fc40} && %{undefined fc41}
 # https://fedoraproject.org/wiki/Changes/EncourageI686LeafRemoval
