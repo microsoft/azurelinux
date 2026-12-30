@@ -145,6 +145,10 @@
     </preferences>
     <packages type="bootstrap" profiles="OnePBase">
         <package name="azurelinux-release-cloud" />
+        <package name="crypto-policies-scripts" />
+    </packages>
+    <packages type="uninstall" profiles="OnePBase">
+        <package name="crypto-policies-scripts" />
     </packages>
     <packages type="image" profiles="OnePBase">
         <package name="cpio" />

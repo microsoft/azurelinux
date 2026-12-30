@@ -1,0 +1,1154 @@
+From 2de2a2f30458fdd301943c3940d57ad2cac7ef64 Mon Sep 17 00:00:00 2001
+From: Tobias Brick <tobiasb@microsoft.com>
+Date: Wed, 23 Dec 2026 18:04:41 +0000
+Subject: [PATCH 1/2] feat(openssl): support composable group preferences
+
+Keep effective group membership authoritative while composing OpenSSL
+preference tiers, optional implementations and initial key shares.
+Validate full TLS settings in fresh Python client and server contexts
+before replacing live configuration, without requiring the OpenSSL CLI.
+
+Reject validation and execution failures without writes or service
+reloads, while preserving reloads after existing partial-application
+failures. Keep optional build-time backend checks separate.
+
+Signed-off-by: Tobias Brick <tobiasb@microsoft.com>
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+Source repository: https://gitlab.com/tobiasb-ms/fedora-crypto-policies
+Source commit (local; not yet published): 2de2a2f30458fdd301943c3940d57ad2cac7ef64
+No downstream code adaptations.
+---
+ crypto-policies.7.txt                        |  62 ++++-
+ python/cryptopolicies/cryptopolicies.py      |  46 +++-
+ python/cryptopolicies/openssl_groups.py      | 155 +++++++++++
+ python/policygenerators/openssl.py           |  81 ++----
+ python/update-crypto-policies.py             |  61 ++++-
+ tests/unit/test_openssl_group_preferences.py | 226 +++++++++++++++
+ tests/unit/test_profile_selection.py         | 273 +++++++++++++++++++
+ 7 files changed, 832 insertions(+), 72 deletions(-)
+ create mode 100644 python/cryptopolicies/openssl_groups.py
+ create mode 100644 tests/unit/test_openssl_group_preferences.py
+ create mode 100644 tests/unit/test_profile_selection.py
+
+diff --git a/crypto-policies.7.txt b/crypto-policies.7.txt
+index 1022a15..56609d4 100644
+--- a/crypto-policies.7.txt
++++ b/crypto-policies.7.txt
+@@ -402,7 +402,67 @@ setting of the *group* parameter.
+ *asymmetric_algorithms* is not controlled directly, but deduced from
+ *sign* and *group*.
+ 
+-* *OpenSSL*: order of *group* values is only respected within
++* *OpenSSL*: *__openssl_group_preferences@openssl* specifies composable
++  *Groups* preferences, not group membership. The final scoped *group* list
++  remains authoritative. Preferences survive subpolicy selection; disabled
++  entries and empty tiers are removed after all subpolicies have been applied.
++  A later assignment replaces the whole preference value; an empty assignment
++  restores ordinary generation. Use *group* directives to enable/remove groups.
+++
++  Separate preference tiers with */* and comparable alternatives within a tier
++  with *:*. Prefix a group with *\** for an initial client key share and/or *?*
++  to tolerate an unavailable implementation (either marker order is accepted).
++  There may be at most four explicit shares, counted before filtering.
++  When no share markers survive filtering, or their optional implementations
++  are absent, OpenSSL selects the first group usable for the offered TLS version
++  as its single initial share. No shares are automatically promoted.
++  Explicitly marking a TLS-1.2-only group can prevent a TLS 1.3 ClientHello even
++  when another enabled group supports TLS 1.3.
++  Clients ignore tier boundaries. TLS 1.3 servers visit tiers in server order;
++  ordering within a tier follows client preference unless the application
++  independently enables server preference. TLS 1.2 ignores tier boundaries.
+++
++  Accepted names are the policy group identifiers supported by this backend,
++  their existing OpenSSL generator spellings (including legacy provider names),
++  and *P-224*, *P-256*, *P-384*, *P-521*, *prime256v1*. Names are case-insensitive.
++  Policy identifiers without a native spelling are translated to the first
++  generator spelling; native spellings are preserved. Different aliases for
++  one concrete group cannot occur twice. Brainpool's TLS 1.2 and TLS 1.3 names
++  are distinct groups, not aliases: both may be named, and any unmentioned
++  variant is retained in the fallback tier while its policy identity is enabled.
++  A canonical Brainpool identifier selects its TLS 1.2 spelling; use the explicit
++  *brainpoolP256r1tls13*, *brainpoolP384r1tls13* or *brainpoolP512r1tls13* spelling
++  to mark a TLS 1.3 share. Markers affect only the named concrete group.
++  Unknown names (even optional ones), *DEFAULT*, removal syntax, repeated
++  markers and empty entries are errors.
++  This static mapping does not discover providers or enable arbitrary names.
+++
++  Enabled groups omitted from the preference value are appended in one final
++  tier in effective *group* order, using the ordinary generator spellings and
++  their optional aliases, without extra share markers. Consequently, a newly
++  enabled PQ group can rank below explicitly listed classical groups.
++  Unsupported backend groups remain ignored as in ordinary generation. If no
++  mapped enabled groups remain, generation fails. Optional implementations are
++  resolved by OpenSSL, not by policy membership. Before saving preferences, the live
++  selector validates the full generated TLS settings in isolated client and server
++  contexts using a fresh Python *ssl* process and its OpenSSL library.
++  The OpenSSL command-line package is not required. Validation uses an isolated
++  configuration, not the system's provider activation or local overrides, and
++  does not establish runtime handshake success with those settings.
++  On failure, it keeps the original configuration without running reload scripts.
++  Canonical PQ names
++  select one required generator spelling (the modern name where mapped), not
++  the optional fallback/alias list; use *?* explicitly to tolerate its absence.
++  A syntactically valid all-optional list can still fail at connection time when
++  none is implemented.
+++
++  For example, with ordinary *group* directives enabling precisely the listed
++  identities, the value
++  *\*SecP384r1MLKEM1024/\*X25519MLKEM768/\*secp384r1/MLKEM1024/secp521r1/secp256r1/?x25519*
++  becomes *\*secp384r1/secp521r1/secp256r1/?x25519* after *NO-PQ*.
++  Use *group@openssl* membership directives for OpenSSL-only changes.
++
++* *OpenSSL*: without explicit preferences, order of *group* values is only respected within
+   PQ and classic group "classes", and all PQ groups are automatically sorted
+   higher than classic ones.
+   To optimize latency while connecting to both PQ and non-PQ -aware hosts,
+diff --git a/python/cryptopolicies/cryptopolicies.py b/python/cryptopolicies/cryptopolicies.py
+index 92715b5..03ceecc 100644
+--- a/python/cryptopolicies/cryptopolicies.py
++++ b/python/cryptopolicies/cryptopolicies.py
+@@ -14,6 +14,7 @@ import warnings
+ 
+ from . import (
+     alg_lists,
++    openssl_groups,
+     validation,  # moved out of the way to not obscure the flow
+ )
+ 
+@@ -42,6 +43,10 @@ ENUMS = {
+     '__ems': ('DEFAULT', 'ENFORCE', 'RELAX'),  # FIPS/NO-ENFORCE-EMS
+ }
+ 
++STRING_DEFAULTS = {
++    openssl_groups.PREFERENCE_PROPERTY: '',
++}
++
+ 
+ # Scopes (`@!ipsec`) and matching them
+ 
+@@ -144,6 +149,7 @@ class Operation(enum.Enum):
+     OMIT = 4      # cipher = -NULL
+     SET_INT = 5   # sha1_in_certs = 0; setting to something that's all digits
+     SET_ENUM = 6  # __ems = ENFORCE
++    SET_STRING = 7  # __openssl_group_preferences = *secp384r1/secp256r1
+ 
+     def __repr__(self):  # to unify the output between Python versions
+         return f'Operation.{self.name}'
+@@ -170,6 +176,10 @@ def parse_rhs(rhs, prop_name):
+     def differential(v):
+         return v.startswith(('+', '-')) or v.endswith('+')
+ 
++    if prop_name in STRING_DEFAULTS:
++        openssl_groups.parse_preferences(rhs)
++        return [(Operation.SET_STRING, rhs)]
++
+     if rhs.isdigit():
+         if prop_name not in alg_lists.ALL and prop_name in INT_DEFAULTS:
+             return [(Operation.SET_INT, int(rhs))]
+@@ -344,15 +354,22 @@ def preprocess_text(text):
+         'X25519-MLKEM768': 'MLKEM768-X25519',  # RHEL-99813
+     }
+     for fr, to in VALUE_REPLACEMENTS.items():
+-        regex = r'\b' + fr + r'\b'
++        regex = (r'^__openssl_group_preferences'
++                 r'(?:@[^=\n]+)? = [^\n]*'
++                 r'|\b' + fr + r'\b')
+         matches = {}
+-        for match in re.finditer(regex, text):
++        for match in re.finditer(regex, text, re.MULTILINE):
++            if match.group(0) != fr:
++                continue
+             matches[match.group(0)] = re.sub(regex, to, match.group(0))
+         for match_fr, match_to in matches.items():
+             warnings.warn(PolicySyntaxDeprecationWarning(match_fr, match_to,
+                                                          what='value',
+                                                          onetoone=True))
+-        text = re.sub(regex, to, text)
++        text = re.sub(regex,
++                      lambda m, fr=fr, to=to:
++                      to if m.group(0) == fr else m.group(0),
++                      text, flags=re.MULTILINE)
+ 
+     dtls_versions = list(alg_lists.DTLS_PROTOCOLS[::-1])
+     while dtls_versions:
+@@ -390,6 +407,7 @@ class ScopedPolicy:
+         relevant_scopes = relevant_scopes or set()
+         self.integers = INT_DEFAULTS.copy()
+         self.enums = {k: v[0] for k, v in ENUMS.items()}
++        self.strings = STRING_DEFAULTS.copy()
+         self.enabled = {prop_name: [] for prop_name in alg_lists.ALL}
+ 
+         for directive in directives:
+@@ -415,6 +433,8 @@ class ScopedPolicy:
+                     ]
+                 elif directive.operation == Operation.SET_INT:
+                     self.integers[directive.prop_name] = directive.value
++                elif directive.operation == Operation.SET_STRING:
++                    self.strings[directive.prop_name] = directive.value
+                 else:
+                     assert directive.operation == Operation.SET_ENUM
+                     self.enums[directive.prop_name] = directive.value
+@@ -424,6 +444,11 @@ class ScopedPolicy:
+                                      if e not in self.enabled[prop_name]]
+                          for prop_name, alg_list in alg_lists.ALL.items()}
+ 
++    @property
++    def openssl_groups(self):
++        return openssl_groups.generate_groups(self.enabled['group'],
++                                               self.strings)
++
+     @property
+     def min_tls_version(self):
+         return alg_lists.min_tls_version(self.enabled['protocol'])
+@@ -468,6 +493,10 @@ class UnscopedCryptoPolicy:
+         for subpolicy_name in subpolicy_names:
+             directives += self.read_policy_file(subpolicy_name, subpolicy=True)
+         self._directives = directives
++        # Reject invalid composition before any backend files are generated.
++        openssl_policy = self.scoped({'openssl', 'tls', 'ssl'})
++        if openssl_policy.strings[openssl_groups.PREFERENCE_PROPERTY]:
++            _ = openssl_policy.openssl_groups
+ 
+     def is_empty(self):
+         return not self._directives
+@@ -534,21 +563,26 @@ class UnscopedCryptoPolicy:
+         s += '# Baseline values for all scopes:\n'
+         generic_all = {**generic_scoped.enabled,
+                        **generic_scoped.integers,
+-                       **generic_scoped.enums}
++                       **generic_scoped.enums,
++                       **generic_scoped.strings}
+         for prop_name, value in generic_all.items():
++            if prop_name in STRING_DEFAULTS and not value:
++                continue
+             s += fmt(prop_name, value)
+         anything_scope_specific = False
+         for scope_name, (parent_scope, scope_set) in DUMPABLE_SCOPES.items():
+             specific_scoped = self.scoped(scopes=scope_set)
+             specific_all = {**specific_scoped.enabled,
+                             **specific_scoped.integers,
+-                            **specific_scoped.enums}
++                            **specific_scoped.enums,
++                            **specific_scoped.strings}
+             if parent_scope is not None:
+                 _, parent_scope_set = DUMPABLE_SCOPES[parent_scope]
+                 parent_scoped = self.scoped(scopes=parent_scope_set)
+                 parent_all = {**parent_scoped.enabled,
+                               **parent_scoped.integers,
+-                              **parent_scoped.enums}
++                              **parent_scoped.enums,
++                              **parent_scoped.strings}
+             else:
+                 parent_scoped, parent_all = generic_scoped, generic_all
+             for prop_name, value in specific_all.items():
+diff --git a/python/cryptopolicies/openssl_groups.py b/python/cryptopolicies/openssl_groups.py
+new file mode 100644
+index 0000000..2b02b9a
+--- /dev/null
++++ b/python/cryptopolicies/openssl_groups.py
+@@ -0,0 +1,155 @@
++# SPDX-License-Identifier: LGPL-2.1-or-later
++
++# Copyright (c) 2026 Tobias Brick <tobiasb@microsoft.com>
++
++import enum
++import re
++
++from .validation import PolicySyntaxError
++
++PREFERENCE_PROPERTY = '__openssl_group_preferences'
++MAX_INITIAL_SHARES = 4
++
++PQ_GROUPS = {
++    'MLKEM512': '?mlkem512',
++    'P256-MLKEM512': '?p256_mlkem512',
++    'X25519-MLKEM512': '?x25519_mlkem512',
++    'MLKEM768': '?mlkem768',
++    'P384-MLKEM768': '?p384_mlkem768',
++    'X448-MLKEM768': '?x448_mlkem768',
++    'MLKEM768-X25519': '?X25519MLKEM768:?x25519_mlkem768',
++    'P256-MLKEM768': '?SecP256r1MLKEM768:?p256_mlkem768',
++    'MLKEM1024': '?mlkem1024',
++    'P521-MLKEM1024': '?p521_mlkem1024',
++    'P384-MLKEM1024': '?SecP384r1MLKEM1024:?p384_mlkem1024',
++}
++
++CLASSIC_GROUPS = {
++    'SECP224R1': 'secp224r1',
++    'SECP256R1': 'secp256r1',
++    'SECP384R1': 'secp384r1',
++    'SECP521R1': 'secp521r1',
++    'X25519': 'X25519',
++    'X448': 'X448',
++    'FFDHE-2048': 'ffdhe2048',
++    'FFDHE-3072': 'ffdhe3072',
++    'FFDHE-4096': 'ffdhe4096',
++    'FFDHE-6144': 'ffdhe6144',
++    'FFDHE-8192': 'ffdhe8192',
++    'BRAINPOOL-P256R1': 'brainpoolP256r1:?brainpoolP256r1tls13',
++    'BRAINPOOL-P384R1': 'brainpoolP384r1:?brainpoolP384r1tls13',
++    'BRAINPOOL-P512R1': 'brainpoolP512r1:?brainpoolP512r1tls13',
++}
++GROUPS = PQ_GROUPS | CLASSIC_GROUPS
++
++# These identities are policy-owned, never inferred from installed providers.
++NATIVE_NAMES = {
++    name.lstrip('?').lower(): (identity, name.lstrip('?'))
++    for identity, names in GROUPS.items()
++    for name in names.split(':')
++}
++NAMES = NATIVE_NAMES | {
++    identity.lower(): (identity, names.split(':')[0].lstrip('?'))
++    for identity, names in GROUPS.items()
++}
++ALIASES = {
++    alias.lower(): (identity, alias)
++    for alias, identity in (
++        ('P-224', 'SECP224R1'), ('P-256', 'SECP256R1'),
++        ('P-384', 'SECP384R1'), ('P-521', 'SECP521R1'),
++        ('prime256v1', 'SECP256R1'),
++    )
++}
++NAMES.update(ALIASES)
++
++
++class PreferenceErrorReason(enum.Enum):
++    SYNTAX = 'invalid token `{}`'
++    UNKNOWN = 'unknown group `{}`'
++    DUPLICATE = 'duplicate group `{}`'
++    SHARES = 'at most four initial shares are supported'
++    EMPTY = 'no enabled OpenSSL groups remain'
++
++
++class GroupPreferenceError(PolicySyntaxError):
++    def __init__(self, reason, token=None):
++        reason = reason.value.format(token)
++        super().__init__(f'Bad value of `{PREFERENCE_PROPERTY}`: {reason}')
++
++
++def _preference_identity(identity, token):
++    # Brainpool's TLS 1.2 and TLS 1.3 variants are distinct wire groups,
++    # unlike the modern/legacy PQ implementation aliases.
++    if identity.startswith('BRAINPOOL-'):
++        return token.lstrip('*?').lower()
++    return identity
++
++
++def parse_preferences(value):
++    """Return tiers of (policy identity, native token), without discovery."""
++    if not value:
++        return []
++    tiers = []
++    seen = set()
++    shares = 0
++    for tier in value.split('/'):
++        entries = []
++        for token in tier.split(':'):
++            match = re.fullmatch(r'(\*\?|\?\*|\*|\?)?([A-Za-z0-9_-]+)',
++                                 token)
++            if not match:
++                raise GroupPreferenceError(PreferenceErrorReason.SYNTAX, token)
++            markers, name = match.groups()
++            markers = markers or ''
++            if name.lower() not in NAMES:
++                raise GroupPreferenceError(PreferenceErrorReason.UNKNOWN, name)
++            identity, native = NAMES[name.lower()]
++            if name.lower() in NATIVE_NAMES or name.lower() in ALIASES:
++                native = name
++            concrete = _preference_identity(identity, native)
++            if concrete in seen:
++                raise GroupPreferenceError(PreferenceErrorReason.DUPLICATE,
++                                           name)
++            seen.add(concrete)
++            shares += '*' in markers
++            entries.append((identity, markers + native))
++        tiers.append(entries)
++    if shares > MAX_INITIAL_SHARES:
++        raise GroupPreferenceError(PreferenceErrorReason.SHARES)
++    return tiers
++
++
++def generate_groups(enabled, strings):
++    preferences = strings[PREFERENCE_PROPERTY]
++    if not preferences:
++        # Preserve the stock two-class layout and initial-share selection.
++        classes = [
++            [mapping[i] for i in enabled if i in mapping]
++            for mapping in (PQ_GROUPS, CLASSIC_GROUPS)
++        ]
++        return '/'.join('*' + ':'.join(names) for names in classes if names)
++
++    tiers = parse_preferences(preferences)
++    mentioned = {_preference_identity(identity, token)
++                 for tier in tiers for identity, token in tier}
++    filtered = [
++        ':'.join(token for identity, token in tier if identity in enabled)
++        for tier in tiers
++    ]
++    unlisted = []
++    for identity in enabled:
++        if identity not in GROUPS:
++            continue
++        names = GROUPS[identity]
++        variants = (names.split(':') if identity.startswith('BRAINPOOL-')
++                    else [names])
++        unlisted.extend(token for token in variants
++                        if _preference_identity(identity, token)
++                        not in mentioned)
++    if unlisted:
++        filtered.append(':'.join(unlisted))
++    # No new stars: leave version-dependent implicit shares to libssl.
++    result = '/'.join(tier for tier in filtered if tier)
++    if not result:
++        raise GroupPreferenceError(PreferenceErrorReason.EMPTY)
++    return result
+diff --git a/python/policygenerators/openssl.py b/python/policygenerators/openssl.py
+index a222575..38c4e30 100644
+--- a/python/policygenerators/openssl.py
++++ b/python/policygenerators/openssl.py
+@@ -3,8 +3,10 @@
+ # Copyright (c) 2019 Red Hat, Inc.
+ # Copyright (c) 2019 Tomáš Mráz <tmraz@fedoraproject.org>
+ 
++import os
+ import re
+ from subprocess import CalledProcessError, check_output
++from tempfile import NamedTemporaryFile
+ 
+ from .configgenerator import ConfigGenerator
+ 
+@@ -211,38 +213,6 @@ class OpenSSLGenerator(ConfigGenerator):
+         'RSA3072-SPHINCSSHAKE128FSIMPLE': '?rsa3072_sphincsshake128fsimple',
+     }
+ 
+-    group_pq_map = {
+-        # provider-only, so, optional (openssl#23050) + marked experimental
+-        'MLKEM512': '?mlkem512',
+-        'P256-MLKEM512': '?p256_mlkem512',
+-        'X25519-MLKEM512': '?x25519_mlkem512',
+-        'MLKEM768': '?mlkem768',
+-        'P384-MLKEM768': '?p384_mlkem768',
+-        'X448-MLKEM768': '?x448_mlkem768',
+-        'MLKEM768-X25519': '?X25519MLKEM768:?x25519_mlkem768',  # new/old name
+-        'P256-MLKEM768': '?SecP256r1MLKEM768:?p256_mlkem768',  # new/old name
+-        'MLKEM1024': '?mlkem1024',
+-        'P521-MLKEM1024': '?p521_mlkem1024',
+-        'P384-MLKEM1024': '?SecP384r1MLKEM1024:?p384_mlkem1024',  # new/old
+-    }
+-
+-    group_classic_map = {
+-        'SECP224R1': 'secp224r1',
+-        'SECP256R1': 'secp256r1',
+-        'SECP384R1': 'secp384r1',
+-        'SECP521R1': 'secp521r1',
+-        'X25519': 'X25519',
+-        'X448': 'X448',
+-        'FFDHE-2048': 'ffdhe2048',
+-        'FFDHE-3072': 'ffdhe3072',
+-        'FFDHE-4096': 'ffdhe4096',
+-        'FFDHE-6144': 'ffdhe6144',
+-        'FFDHE-8192': 'ffdhe8192',
+-        'BRAINPOOL-P256R1': 'brainpoolP256r1:?brainpoolP256r1tls13',
+-        'BRAINPOOL-P384R1': 'brainpoolP384r1:?brainpoolP384r1tls13',
+-        'BRAINPOOL-P512R1': 'brainpoolP512r1:?brainpoolP512r1tls13',
+-    }
+-
+     @classmethod
+     def generate_ciphers(cls, policy):
+         s = ''
+@@ -335,20 +305,7 @@ class OpenSSLGenerator(ConfigGenerator):
+         sig_algs = [cls.sign_map[i] for i in p['sign'] if i in cls.sign_map]
+         s += 'SignatureAlgorithms = ' + ':'.join(sig_algs) + '\n'
+ 
+-        # Separate groups into PQ and classic groups, generate them as follows:
+-        # `*first_pq:rest_pq/*first_classic:rest_classic`.
+-        # This way servers will prefer any PQ over any classic,
+-        # and clients will send key_shares for top priority PQ
+-        # and top priority classic groups
+-        groups_pq = [cls.group_pq_map[i] for i in p['group']
+-                     if i in cls.group_pq_map]
+-        groups_classic = [cls.group_classic_map[i] for i in p['group']
+-                          if i in cls.group_classic_map]
+-        group_classes = (
+-            (['*' + ':'.join(groups_pq)] if groups_pq else [])
+-            + (['*' + ':'.join(groups_classic)] if groups_classic else [])
+-        )
+-        s += 'Groups = ' + '/'.join(group_classes) + '\n'
++        s += 'Groups = ' + policy.openssl_groups + '\n'
+ 
+         if policy.enums['__ems'] == 'RELAX':
+             s += 'Options = RHNoEnforceEMSinFIPS\n'
+@@ -370,17 +327,27 @@ class OpenSSLGenerator(ConfigGenerator):
+     def test_config(cls, config):
+         output = b''
+         ciphers, = re.findall(r'^CipherString = (.*)$', config, re.MULTILINE)
+-
+-        try:
+-            output = check_output(['openssl',  # noqa: S607
+-                                   'ciphers', ciphers])
+-        except CalledProcessError:
+-            cls.eprint('There is an error in openssl generated policy')
+-            cls.eprint(f'Policy:\n{config}')
+-            return False
+-        except OSError:
+-            # Ignore missing openssl
+-            return True
++        groups, = re.findall(r'^Groups = (.*)$', config, re.MULTILINE)
++
++        with NamedTemporaryFile(mode='w', encoding='utf-8') as f:
++            f.write('config_diagnostics = 1\n'
++                    'openssl_conf = init\n'
++                    '[init]\nssl_conf = ssl\n'
++                    '[ssl]\nsystem_default = policy\n'
++                    f'[policy]\nGroups = {groups}\n')
++            f.flush()
++            env = {**os.environ, 'OPENSSL_CONF': f.name}
++            try:
++                output = check_output(['openssl',  # noqa: S607
++                                       'ciphers', ciphers],
++                                      env=env)
++            except CalledProcessError:
++                cls.eprint('There is an error in openssl generated policy')
++                cls.eprint(f'Policy:\n{config}')
++                return False
++            except OSError:
++                # Ignore missing openssl
++                return True
+         if b'ADH' in output:
+             cls.eprint('There is ADH in openssl generated policy')
+             cls.eprint(f'Policy:\n{config}')
+diff --git a/python/update-crypto-policies.py b/python/update-crypto-policies.py
+index f023f38..bd76493 100755
+--- a/python/update-crypto-policies.py
++++ b/python/update-crypto-policies.py
+@@ -12,7 +12,8 @@ import shutil
+ import subprocess
+ import sys
+ import warnings
+-from tempfile import mkdtemp, mkstemp
++from tempfile import NamedTemporaryFile, mkdtemp, mkstemp
++from typing import NamedTuple
+ 
+ import cryptopolicies
+ import cryptopolicies.validation
+@@ -142,7 +143,11 @@ def check():
+     # in alt_base path instead of default
+     setup_directories()
+     pconfig = parse_pconfig()
+-    apply_policy(pconfig, print_enabled=False, allow_symlinking=False)
++    result = apply_policy(pconfig, print_enabled=False, allow_symlinking=False)
++    if result.status:
++        shutil.rmtree(alt_base)
++        eprint("Unable to generate configuration for the configured policy")
++        sys.exit(result.status)
+ 
+     walk_orig_backend = get_walk(orig_backend_config_dir)
+     walk_backend = get_walk(backend_config_dir)
+@@ -357,6 +362,39 @@ def parse_pconfig():
+     return pconfig
+ 
+ 
++class ApplyResult(NamedTuple):
++    status: int
++    reload: bool = True
++
++
++def validate_openssl_config(config):
++    """Validate full TLS settings in fresh client and server contexts."""
++    try:
++        with NamedTemporaryFile(mode='w', encoding='utf-8') as conf:
++            conf.write('config_diagnostics = 1\n'
++                       'openssl_conf = validation_init\n'
++                       '[validation_init]\nssl_conf = validation_ssl\n'
++                       '[validation_ssl]\nsystem_default = validation_policy\n'
++                       '[validation_policy]\n' + config)
++            conf.flush()
++            result = subprocess.run(
++                [sys.executable, '-I', '-c',
++                 ('import ssl\n'
++                 'ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)\n'
++                  'ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)\n')],
++                env={**os.environ, 'OPENSSL_CONF': conf.name},
++                capture_output=True, text=True, check=False,
++            )
++    except OSError as ex:
++        eprint(f'Unable to validate OpenSSL configuration: {ex}')
++        return False
++    if result.returncode:
++        eprint('There is an error in the generated OpenSSL configuration')
++        eprint(result.stderr)
++        return False
++    return True
++
++
+ def apply_policy(pconfig, profile=None, print_enabled=True,
+                  allow_symlinking=True):
+     err = 0
+@@ -401,6 +439,13 @@ def apply_policy(pconfig, profile=None, print_enabled=True,
+         eprint(f'Errors found in policy, first one:  \n{ex}')
+         sys.exit(1)
+ 
++    openssl_strings = ucp.scoped({'tls', 'ssl', 'openssl'}).strings
++    if openssl_strings['__openssl_group_preferences']:
++        generator = policygenerators.OpenSSLGenerator
++        if not validate_openssl_config(generator.generate_config(ucp)):
++            eprint('Unable to validate generated OpenSSL configuration')
++            return ApplyResult(1, reload=False)
++
+     if is_fips_auto_bind_mounted():
+         # System has been booted with fips=1 and either of dracut module
+         # or systemd unit caught that and set up bind mounts of
+@@ -421,7 +466,7 @@ def apply_policy(pconfig, profile=None, print_enabled=True,
+                    "To make them effective, manually switch to a FIPS policy "
+                    "by running `update-crypto-policies --set FIPS`.")
+             # nothing to update, it's a bind-mount to pregenerated files anyway
+-            return err
++            return ApplyResult(err)
+         else:
+             print("Consider switching to a permanent FIPS policy with "
+                   "update-crypto-policies --set FIPS, so that "
+@@ -429,7 +474,7 @@ def apply_policy(pconfig, profile=None, print_enabled=True,
+                   f"and files that might be added to {local_dir} "
+                   "in the future will be in effect.")
+             # nothing to update, it's a bind-mount to pregenerated files anyway
+-            return err
++            return ApplyResult(err)
+ 
+     if print_enabled:
+         print("Setting system policy to " + str(pconfig))
+@@ -482,7 +527,7 @@ def apply_policy(pconfig, profile=None, print_enabled=True,
+               "for the change of policies")
+         print("to fully take place.")
+ 
+-    return err
++    return ApplyResult(err)
+ 
+ 
+ def main():
+@@ -509,12 +554,12 @@ def main():
+ 
+     profile = cmdline.set
+ 
+-    err = apply_policy(pconfig, profile)
++    result = apply_policy(pconfig, profile)
+ 
+-    if not cmdline.no_reload:
++    if result.reload and not cmdline.no_reload:
+         subprocess.call(['/bin/bash', reload_cmd_path])
+ 
+-    sys.exit(err)
++    sys.exit(result.status)
+ 
+ 
+ # Entry point
+diff --git a/tests/unit/test_openssl_group_preferences.py b/tests/unit/test_openssl_group_preferences.py
+new file mode 100644
+index 0000000..19560b0
+--- /dev/null
++++ b/tests/unit/test_openssl_group_preferences.py
+@@ -0,0 +1,226 @@
++# SPDX-License-Identifier: LGPL-2.1-or-later
++
++# Copyright (c) 2026 Tobias Brick <tobiasb@microsoft.com>
++
++import shutil
++from pathlib import Path
++
++import pytest
++
++from python import policygenerators
++from python.cryptopolicies.cryptopolicies import (
++    ScopedPolicy,
++    UnscopedCryptoPolicy,
++    parse_line,
++    preprocess_text,
++)
++from python.cryptopolicies.validation import PolicySyntaxError
++from python.cryptopolicies.validation.alg_lists import ExperimentalValueWarning
++from python.policygenerators import OpenSSLGenerator
++
++PROPERTY = '__openssl_group_preferences'
++PREFERENCES = ('*SecP384r1MLKEM1024/*X25519MLKEM768/*secp384r1/'
++               'MLKEM1024/secp521r1/secp256r1/?x25519')
++MEMBERSHIP = (
++    '# %suppress_experimental_value_warnings=true\n'
++    'group@openssl = P384-MLKEM1024 MLKEM768-X25519 SECP384R1 '
++    'MLKEM1024 SECP521R1 SECP256R1 X25519\n'
++)
++
++
++def _config_groups(policy):
++    return next(line.removeprefix('Groups = ') for line
++                in OpenSSLGenerator.generate_config(policy).splitlines()
++                if line.startswith('Groups = '))
++
++
++@pytest.fixture
++def policy_dir(tmp_path):
++    dest = tmp_path / 'policies'
++    shutil.copytree(Path('policies'), dest)
++    (dest / 'modules' / 'PREFER.pmod').write_text(
++        MEMBERSHIP + f'{PROPERTY}@openssl = {PREFERENCES}\n',
++        encoding='utf-8')
++    return dest
++
++
++@pytest.mark.parametrize('base', ['DEFAULT', 'FIPS'])
++@pytest.mark.parametrize(('modules', 'expected'), [
++    ([], PREFERENCES),
++    (['NO-PQ'], '*secp384r1/secp521r1/secp256r1/?x25519'),
++    (['ECDHE-ONLY'], PREFERENCES),
++    (['NO-SHA1'], PREFERENCES),
++    (['NO-ENFORCE-EMS'], PREFERENCES),
++    (['NO-PQ', 'NO-SHA1', 'ECDHE-ONLY', 'NO-ENFORCE-EMS'],
++     '*secp384r1/secp521r1/secp256r1/?x25519'),
++    (['OSPP'], '*secp384r1/MLKEM1024/secp521r1/?x25519'),
++    (['OSPP', 'NO-PQ'], '*secp384r1/secp521r1/?x25519'),
++])
++def test_profile_composition(policy_dir, base, modules, expected):
++    policy = UnscopedCryptoPolicy(base, 'PREFER', *modules,
++                                  policydir=str(policy_dir))
++    assert _config_groups(policy) == expected
++    config = OpenSSLGenerator.generate_config(policy)
++    if 'NO-ENFORCE-EMS' in modules:
++        assert 'Options = RHNoEnforceEMSinFIPS\n' in config
++
++
++@pytest.mark.parametrize('generator', [
++    getattr(policygenerators, name) for name in policygenerators.__all__
++    if name != 'OpenSSLGenerator'
++])
++def test_other_backend_and_scope_isolation(policy_dir, generator):
++    (policy_dir / 'modules' / 'MEMBERS.pmod').write_text(
++        MEMBERSHIP, encoding='utf-8')
++    preference = UnscopedCryptoPolicy('DEFAULT', 'PREFER',
++                                      policydir=str(policy_dir))
++    membership = UnscopedCryptoPolicy('DEFAULT', 'MEMBERS',
++                                      policydir=str(policy_dir))
++    assert (generator.generate_config(preference)
++            == generator.generate_config(membership))
++    assert not preference.scoped({'ssh'}).strings[PROPERTY]
++    assert not preference.scoped({'gnutls', 'tls', 'ssl'}).strings[PROPERTY]
++    assert f'{PROPERTY}@openssl = {PREFERENCES}\n' in str(preference)
++
++
++@pytest.mark.parametrize('origin', ['base', 'module'])
++def test_base_and_module_preferences_survive_restrictions(tmp_path, origin):
++    (tmp_path / 'modules').mkdir()
++    preference = f'{PROPERTY}@openssl = *P-384/P-256/?x25519\n'
++    (tmp_path / 'BASE.pol').write_text(
++        'group = SECP384R1 SECP256R1 X25519\n'
++        + (preference if origin == 'base' else ''), encoding='utf-8')
++    (tmp_path / 'modules' / 'PREF.pmod').write_text(
++        preference if origin == 'module' else '', encoding='utf-8')
++    (tmp_path / 'modules' / 'REMOVE.pmod').write_text(
++        'group = -SECP384R1\n', encoding='utf-8')
++    policy = UnscopedCryptoPolicy('BASE', 'PREF', 'REMOVE',
++                                  policydir=str(tmp_path))
++    assert _config_groups(policy) == 'P-256/?x25519'
++    reverse = UnscopedCryptoPolicy('BASE', 'REMOVE', 'PREF',
++                                   policydir=str(tmp_path))
++    assert _config_groups(reverse) == 'P-256/?x25519'
++
++
++def test_replace_clear_and_membership_left_to_right(tmp_path):
++    (tmp_path / 'modules').mkdir()
++    (tmp_path / 'BASE.pol').write_text(
++        f'group = SECP384R1 SECP256R1\n{PROPERTY} = *P-384/P-256\n',
++        encoding='utf-8')
++    for name, text in {
++        'REPLACE': f'{PROPERTY}@openssl = *P-256/P-384\n',
++        'CLEAR': f'{PROPERTY}@openssl =\n',
++        'REMOVE': 'group = -SECP256R1\n',
++        'ENABLE': 'group = SECP256R1+\n',
++    }.items():
++        (tmp_path / 'modules' / f'{name}.pmod').write_text(
++            text, encoding='utf-8')
++
++    def groups(*modules):
++        return _config_groups(UnscopedCryptoPolicy(
++            'BASE', *modules, policydir=str(tmp_path)))
++
++    assert groups('REPLACE') == '*P-256/P-384'
++    assert groups('REPLACE', 'CLEAR') == '*secp384r1:secp256r1'
++    assert groups('CLEAR', 'REPLACE') == '*P-256/P-384'
++    assert groups('REMOVE', 'ENABLE', 'REPLACE') == '*P-256/P-384'
++    assert groups('ENABLE', 'REMOVE', 'REPLACE') == 'P-384'
++
++
++@pytest.mark.parametrize(('enabled', 'preferences', 'expected'), [
++    ('SECP384R1 SECP256R1 X25519', '*P-384', '*P-384/secp256r1:X25519'),
++    ('X25519 SECP256R1 SECP384R1', '*P-384', '*P-384/X25519:secp256r1'),
++    ('SECP256R1', '*P-384/P-256', 'P-256'),
++    ('SECP256R1', '*P-384', 'secp256r1'),
++    ('SECP256R1 SECP521R1', '*P-384:P-256/P-521', 'P-256/P-521'),
++    ('SECP384R1', '*P-384/?X25519/*P-256', '*P-384'),
++    ('MLKEM768-X25519 SECP384R1', '*P-384',
++     '*P-384/?X25519MLKEM768:?x25519_mlkem768'),
++    ('MLKEM768-X25519 SECP384R1', '?*x25519_mlkem768/P-384',
++     '?*x25519_mlkem768/P-384'),
++    ('SECP256R1', '*prime256v1', '*prime256v1'),
++    ('SECP256R1', '*SECP256R1', '*SECP256R1'),
++    ('P384-MLKEM1024', '*P384-MLKEM1024', '*SecP384r1MLKEM1024'),
++    ('SECP384R1', '?P256-MLKEM512/*P-384', '*P-384'),
++])
++def test_filtering_aliases_and_unlisted(enabled, preferences, expected):
++    policy = ScopedPolicy(
++        parse_line(f'group = {enabled}')
++        + parse_line(f'{PROPERTY} = {preferences}'), {'openssl'})
++    assert policy.openssl_groups == expected
++
++
++@pytest.mark.parametrize('bits', [256, 384, 512])
++@pytest.mark.parametrize('choice', ['canonical', 'legacy', 'tls13', 'both'])
++def test_brainpool_concrete_membership_is_preserved(bits, choice):
++    identity = f'BRAINPOOL-P{bits}R1'
++    legacy = f'brainpoolP{bits}r1'
++    tls13 = legacy + 'tls13'
++    preference, expected = {
++        'canonical': (identity, f'{legacy}/?{tls13}'),
++        'legacy': (legacy, f'{legacy}/?{tls13}'),
++        'tls13': (f'*{tls13}', f'*{tls13}/{legacy}'),
++        'both': (f'{legacy}:*?{tls13}', f'{legacy}:*?{tls13}'),
++    }[choice]
++    directives = parse_line(f'group = {identity} SECP256R1')
++    directives += parse_line(f'{PROPERTY} = *P-256/{preference}')
++    policy = ScopedPolicy(directives, {'openssl'})
++    assert policy.openssl_groups == f'*P-256/{expected}'
++    directives += parse_line(f'group = -{identity}')
++    assert ScopedPolicy(directives, {'openssl'}).openssl_groups == '*P-256'
++
++
++def test_brainpool_canonical_and_legacy_names_are_aliases():
++    with pytest.raises(PolicySyntaxError, match='duplicate group'):
++        parse_line(f'{PROPERTY} = BRAINPOOL-P256R1/brainpoolP256r1')
++
++
++@pytest.mark.parametrize('value', [
++    'DEFAULT', '?DEFAULT', '-P-256', '?-P-256', 'P-256+', '+P-256',
++    '*', '?', '**P-256', '??P-256', '*?*P-256', '/P-256', 'P-256/',
++    'P-256//P-384', 'P-256::P-384', 'P-256:/P-384', 'P-256 P-384',
++    'P-256;Options=ServerPreference', '$ENV::GROUPS', 'DefinitelyUnknown',
++    '?DefinitelyUnknown', 'P-256:prime256v1', 'SECP256R1/?P-256',
++    'SecP384r1MLKEM1024:p384_mlkem1024', 'X25519-MLKEM768',
++    '*P-256/*P-384/*P-521/*X25519/*X448',
++])
++def test_malformed_preferences_are_policy_errors(value):
++    with pytest.raises(PolicySyntaxError):
++        parse_line(f'{PROPERTY}@openssl = {value}')
++
++
++def test_empty_enabled_groups_explicit_error():
++    policy = ScopedPolicy(parse_line(f'{PROPERTY} = *P-384'))
++    with pytest.raises(PolicySyntaxError, match='no enabled OpenSSL groups'):
++        _ = policy.openssl_groups
++
++
++def test_invalid_composition_fails_before_backend_generation(tmp_path):
++    (tmp_path / 'BASE.pol').write_text(
++        f'group = SECP256R1\n{PROPERTY}@openssl = P-256\ngroup =\n',
++        encoding='utf-8')
++    with pytest.raises(PolicySyntaxError, match='no enabled OpenSSL groups'):
++        UnscopedCryptoPolicy('BASE', policydir=str(tmp_path))
++
++
++def test_preprocessing_preserves_native_preferences():
++    line = f'{PROPERTY}@openssl = ?X25519-MLKEM768:P-384'
++    assert preprocess_text(line) == line
++    with pytest.raises(PolicySyntaxError):
++        parse_line(preprocess_text(line))
++
++
++@pytest.mark.parametrize(('native', 'valid'), [
++    ('?p256_mlkem512/*P-384', True),
++    ('p256_mlkem512/*P-384', False),
++])
++def test_optional_provider_availability(native, valid, monkeypatch):
++    # This legacy provider-only spelling is absent in upstream's default
++    # provider. Use a private config, never the system's provider selection.
++    monkeypatch.setenv('OPENSSL_CONF', '/dev/null')
++    with pytest.warns(ExperimentalValueWarning):
++        directives = parse_line('group = P256-MLKEM512 SECP384R1')
++    policy = ScopedPolicy(directives + parse_line(f'{PROPERTY} = {native}'),
++                          {'openssl'})
++    config = 'CipherString = DEFAULT\nGroups = ' + policy.openssl_groups + '\n'
++    assert OpenSSLGenerator.test_config(config) == valid
+diff --git a/tests/unit/test_profile_selection.py b/tests/unit/test_profile_selection.py
+new file mode 100644
+index 0000000..f3f110b
+--- /dev/null
++++ b/tests/unit/test_profile_selection.py
+@@ -0,0 +1,273 @@
++# SPDX-License-Identifier: LGPL-2.1-or-later
++
++# Copyright (c) 2026 Tobias Brick <tobiasb@microsoft.com>
++
++import importlib.util
++import os
++import subprocess
++import sys
++from pathlib import Path
++from types import SimpleNamespace
++
++import pytest
++
++
++@pytest.mark.parametrize(('groups', 'error'), [
++    ('secp384r1//secp256r1', 'invalid token'),
++    ('DefinitelyUnknown', 'unknown group'),
++    ('P256-MLKEM512/*P-384',
++     'Unable to validate generated OpenSSL configuration'),
++])
++def test_invalid_groups_do_not_modify_selected_policy(tmp_path, groups, error):
++    profile = tmp_path / 'profile'
++    policies = profile / 'policies'
++    policies.mkdir(parents=True)
++    (policies / 'INVALID.pol').write_text(
++        Path('policies/FIPS.pol').read_text(encoding='utf-8')
++        + '\n# %suppress_experimental_value_warnings=true\n'
++        'group@openssl = P256-MLKEM512 SECP384R1\n'
++        + f'__openssl_group_preferences@openssl = {groups}\n')
++    base = tmp_path / 'base'
++    (base / 'back-ends').mkdir(parents=True)
++    (base / 'state').mkdir()
++    files = {
++        base / 'config': 'DEFAULT\n',
++        base / 'back-ends' / 'opensslcnf.config': 'original backend\n',
++        base / 'state' / 'current': 'DEFAULT\n',
++        base / 'state' / 'CURRENT.pol': 'original dump\n',
++    }
++    for filename, text in files.items():
++        filename.write_text(text)
++    reload_marker = tmp_path / 'reloaded'
++    (profile / 'reload-cmds.sh').write_text(
++        f'printf reload > "{reload_marker}"\n')
++    env = {**os.environ, 'profile_dir': str(profile), 'base_dir': str(base),
++           'TMPDIR': str(tmp_path), 'OPENSSL_CONF': '/dev/null'}
++    result = subprocess.run(
++        [sys.executable, 'python/update-crypto-policies.py',
++         '--set', 'INVALID'],
++        env=env,
++        capture_output=True, text=True, check=False,
++    )
++    assert result.returncode != 0
++    assert error in result.stderr
++    for filename, text in files.items():
++        assert filename.read_text() == text
++    assert not reload_marker.exists()
++
++
++@pytest.mark.parametrize('without_cli', [False, True])
++def test_optional_group_preference_can_be_selected(tmp_path, without_cli):
++    profile = tmp_path / 'profile'
++    policies = profile / 'policies'
++    policies.mkdir(parents=True)
++    (policies / 'OPTIONAL.pol').write_text(
++        Path('policies/FIPS.pol').read_text(encoding='utf-8')
++        + '\n# %suppress_experimental_value_warnings=true\n'
++        'group@openssl = P256-MLKEM512 SECP384R1\n'
++        '__openssl_group_preferences@openssl = ?P256-MLKEM512/*P-384\n')
++    base = tmp_path / 'base'
++    base.mkdir()
++    (base / 'config').write_text('DEFAULT\n')
++    reload_marker = tmp_path / 'reloaded'
++    (profile / 'reload-cmds.sh').write_text(
++        f'printf reload > "{reload_marker}"\n')
++    env = {**os.environ, 'profile_dir': str(profile), 'base_dir': str(base),
++           'TMPDIR': str(tmp_path), 'OPENSSL_CONF': '/dev/null'}
++    if without_cli:
++        env['PATH'] = str(tmp_path / 'empty-path')
++    result = subprocess.run(
++        [sys.executable, 'python/update-crypto-policies.py',
++         '--set', 'OPTIONAL'],
++        env=env,
++        capture_output=True, text=True, check=False,
++    )
++    assert result.returncode == 0, result.stderr
++    assert (base / 'config').read_text() == 'OPTIONAL\n'
++    assert (base / 'state' / 'current').read_text() == 'OPTIONAL\n'
++    assert 'Groups = ?p256_mlkem512/*P-384\n' in (
++        base / 'back-ends' / 'opensslcnf.config').read_text()
++    assert reload_marker.read_text() == 'reload'
++
++
++@pytest.fixture
++def updater(monkeypatch):
++    monkeypatch.syspath_prepend(str(Path('python').resolve()))
++    spec = importlib.util.spec_from_file_location(
++        'updater', 'python/update-crypto-policies.py')
++    module = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(module)
++    return module
++
++
++@pytest.fixture
++def selected_policy(updater, tmp_path, monkeypatch):
++    profile = tmp_path / 'profile'
++    policies = profile / 'policies'
++    policies.mkdir(parents=True)
++    (policies / 'VALID.pol').write_text(
++        Path('policies/DEFAULT.pol').read_text(encoding='utf-8')
++        + '\n__openssl_group_preferences@openssl = *P-384\n')
++    base = tmp_path / 'base'
++    (base / 'local.d').mkdir(parents=True)
++    (base / 'config').write_text('DEFAULT\n')
++    monkeypatch.setenv('profile_dir', str(profile))
++    monkeypatch.setenv('base_dir', str(base))
++    updater.dir_paths()
++    updater.setup_directories()
++    result = updater.apply_policy(updater.parse_pconfig(), 'VALID',
++                                  print_enabled=False, allow_symlinking=False)
++    assert result.status == 0
++    return base
++
++
++@pytest.mark.parametrize('failure', ['preflight', 'generation'])
++def test_check_reports_generation_failure_without_comparing(
++        updater, selected_policy, monkeypatch, capsys, failure):
++    files = {p: p.read_bytes() for p in selected_policy.rglob('*')
++             if p.is_file()}
++    check_dir = selected_policy.parent / 'check'
++    check_dir.mkdir()
++    monkeypatch.setattr(updater, 'mkdtemp', lambda: str(check_dir))
++    monkeypatch.setattr(updater, 'get_walk',
++                        lambda *_args: pytest.fail('unexpected comparison'))
++    if failure == 'preflight':
++        message = 'ImportError: ssl module unavailable'
++        monkeypatch.setattr(
++            updater.subprocess, 'run',
++            lambda *_args, **_kwargs: subprocess.CompletedProcess(
++                [], 1, stdout='', stderr=message))
++    else:
++        save_config = updater.save_config
++
++        def fail_one_backend(*args, **kwargs):
++            if args[1] == 'opensslcnf':
++                message = 'simulated backend write failure'
++                raise OSError(message)
++            return save_config(*args, **kwargs)
++
++        monkeypatch.setattr(updater, 'save_config', fail_one_backend)
++    with pytest.raises(SystemExit) as exit_status:
++        updater.check()
++    assert exit_status.value.code == 1
++    error = capsys.readouterr().err
++    message = 'Unable to generate configuration for the configured policy'
++    assert message in error
++    assert 'does NOT match' not in error
++    if failure == 'preflight':
++        assert 'ImportError: ssl module unavailable' in error
++        assert 'Unable to validate generated OpenSSL configuration' in error
++        assert 'keeping original policy configuration' not in error
++    assert not check_dir.exists()
++    assert {p: p.read_bytes() for p in selected_policy.rglob('*')
++            if p.is_file()} == files
++
++
++@pytest.mark.parametrize('mismatch', [False, True])
++def test_check_preserves_match_and_mismatch_results(
++        updater, selected_policy, monkeypatch, capsys, mismatch):
++    if mismatch:
++        backend = selected_policy / 'back-ends/opensslcnf.config'
++        with backend.open('a') as config:
++            config.write('# modified backend\n')
++    files = {p: p.read_bytes() for p in selected_policy.rglob('*')
++             if p.is_file()}
++    check_dir = selected_policy.parent / 'check'
++    check_dir.mkdir()
++    monkeypatch.setattr(updater, 'mkdtemp', lambda: str(check_dir))
++    with pytest.raises(SystemExit) as exit_status:
++        updater.check()
++    assert exit_status.value.code == int(mismatch)
++    output = capsys.readouterr()
++    if mismatch:
++        assert 'does NOT match' in output.err
++    else:
++        assert 'matches the generated policy' in output.out
++    assert not check_dir.exists()
++    assert {p: p.read_bytes() for p in selected_policy.rglob('*')
++            if p.is_file()} == files
++
++
++@pytest.mark.parametrize('option', ['DefinitelyUnknown', 'ServerPreference',
++                                  '-ServerPreference'])
++def test_live_validation_checks_full_config_and_client_role(updater, option):
++    assert not updater.validate_openssl_config(
++        'CipherString = DEFAULT\nGroups = P-384\n'
++        f'Options = {option}\n')
++
++
++@pytest.mark.parametrize('failure', ['execution', 'ssl_import'])
++def test_failed_validation_preserves_files(updater, tmp_path, monkeypatch,
++                                          capsys, failure):
++    profile = tmp_path / 'profile'
++    policies = profile / 'policies'
++    policies.mkdir(parents=True)
++    (policies / 'VALID.pol').write_text(
++        Path('policies/DEFAULT.pol').read_text(encoding='utf-8')
++        + '\n__openssl_group_preferences@openssl = *P-384\n')
++    base = tmp_path / 'base'
++    (base / 'state').mkdir(parents=True)
++    (base / 'back-ends').mkdir()
++    files = {
++        base / 'config': 'DEFAULT\n',
++        base / 'state/current': 'DEFAULT\n',
++        base / 'state/CURRENT.pol': 'original dump\n',
++        base / 'back-ends/opensslcnf.config': 'original backend\n',
++    }
++    for filename, text in files.items():
++        filename.write_text(text)
++    monkeypatch.setenv('profile_dir', str(profile))
++    monkeypatch.setenv('base_dir', str(base))
++    updater.dir_paths()
++    policy = updater.parse_pconfig()
++
++    message = ('validation process could not execute' if failure == 'execution'
++               else 'ImportError: ssl module unavailable')
++
++    def fail_validation(*_args, **_kwargs):
++        if failure == 'execution':
++            raise OSError(message)
++        return subprocess.CompletedProcess([], 1, stdout='', stderr=message)
++
++    monkeypatch.setattr(updater.subprocess, 'run', fail_validation)
++    result = updater.apply_policy(policy, 'VALID')
++    assert result.status == 1
++    assert not result.reload
++    assert message in capsys.readouterr().err
++    for filename, text in files.items():
++        assert filename.read_text() == text
++
++
++def test_partial_application_failure_still_reloads(updater, tmp_path,
++                                                  monkeypatch):
++    profile = tmp_path / 'profile'
++    policies = profile / 'policies'
++    policies.mkdir(parents=True)
++    (policies / 'VALID.pol').write_text(
++        Path('policies/DEFAULT.pol').read_text(encoding='utf-8')
++        + '\n__openssl_group_preferences@openssl = *P-384\n')
++    base = tmp_path / 'base'
++    base.mkdir()
++    (base / 'config').write_text('DEFAULT\n')
++    monkeypatch.setenv('profile_dir', str(profile))
++    monkeypatch.setenv('base_dir', str(base))
++    monkeypatch.setattr(updater, 'parse_args', lambda: SimpleNamespace(
++        is_applied=False, check=False, show=False, set='VALID',
++        no_reload=False))
++    save_config = updater.save_config
++
++    def fail_one_backend(*args, **kwargs):
++        if args[1] == 'opensslcnf':
++            message = 'simulated backend write failure'
++            raise OSError(message)
++        return save_config(*args, **kwargs)
++
++    monkeypatch.setattr(updater, 'save_config', fail_one_backend)
++    calls = []
++    monkeypatch.setattr(updater.subprocess, 'call', calls.append)
++    with pytest.raises(SystemExit) as exit_status:
++        updater.main()
++    assert exit_status.value.code == 1
++    assert calls == [['/bin/bash', updater.reload_cmd_path]]
++    assert (base / 'config').read_text() == 'VALID\n'
++    assert (base / 'back-ends/bind.config').exists()
