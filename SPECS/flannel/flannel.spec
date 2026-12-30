@@ -7,7 +7,6 @@ Release:        38%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
-
 Group:          System Environment/Libraries
 URL:            https://github.com/flannel-io/flannel
 Source0:        https://github.com/flannel-io/%{name}/archive/refs/tags/v%{version}.tar.gz#/%{name}-%{version}.tar.gz
@@ -37,7 +36,6 @@ BuildRequires:  golang >= 1.26
 BuildRequires:  kernel-headers
 
 %description
-
 Flannel is a simple and easy way to configure a layer 3 network fabric designed for Kubernetes.
 
 %prep
@@ -79,7 +77,6 @@ install -p -m 755 -t %{buildroot}%{_bindir} ./dist/flanneld
 
 * Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.24.2-35
 - Patch for CVE-2026-97047, CVE-2026-97044
-
 
 * Mon Oct 12 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.24.2-34
 - Patch for CVE-2026-97032, CVE-2026-81870, CVE-2026-78669, CVE-2026-78660, CVE-2026-78659

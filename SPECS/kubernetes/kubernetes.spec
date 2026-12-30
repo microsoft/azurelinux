@@ -14,7 +14,6 @@ Release:        38%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
-
 Group:          Microsoft Kubernetes
 URL:            https://kubernetes.io/
 Source0:        https://dl.k8s.io/v%{version}/kubernetes-src.tar.gz#/%{name}-v%{version}.tar.gz
@@ -79,6 +78,9 @@ Patch27:        CVE-2026-116587.patch
 Patch28:        CVE-2026-97044.patch
 Patch29:        CVE-2026-97047.patch
 Patch30:        CVE-2026-128085.patch
+Patch31:        CVE-2026-124275.patch
+Patch32:        CVE-2026-126533.patch
+Patch33:        CVE-2026-135844.patch
 
 BuildRequires:  flex-devel
 BuildRequires:  glibc-static >= 2.38-22%{?dist}
