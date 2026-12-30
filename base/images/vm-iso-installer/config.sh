@@ -195,7 +195,7 @@ cat > /root/.bash_profile << 'PROFILEEOF'
 #
 # Console selection logic:
 #   - Hyper-V (systemd-detect-virt = "microsoft") → user is on VGA (tty1)
-#   - QEMU/KVM/bare-metal with serial in cmdline  → user is on serial (ttyS0)
+#   - QEMU/KVM/bare-metal with serial in cmdline  → user is on serial
 #   - QEMU/KVM/bare-metal without serial          → user is on VGA (tty1)
 # This prevents the invisible tty1 from stealing the installer on QEMU -nographic.
 if grep -q 'azl\.autoinstall' /proc/cmdline 2>/dev/null; then
@@ -208,13 +208,13 @@ if grep -q 'azl\.autoinstall' /proc/cmdline 2>/dev/null; then
     else
         # QEMU/KVM/bare-metal
         case "$MY_TTY" in
-            /dev/ttyS0)
+            /dev/ttyS*|/dev/ttyAMA*)
                 LAUNCH=true
                 ;;
             /dev/tty1|/dev/hvc0)
                 # Only autoinstall on VGA if serial is NOT in kernel cmdline
-                # (otherwise ttyS0 will handle it)
-                if ! grep -q 'console=ttyS' /proc/cmdline 2>/dev/null; then
+                # (otherwise a serial console will handle it)
+                if ! grep -Eq 'console=tty(S|AMA)' /proc/cmdline 2>/dev/null; then
                     LAUNCH=true
                 fi
                 ;;
@@ -255,8 +255,8 @@ RCEOF
 # Autologin on serial and VGA consoles
 #----------------------------------------------------------------------
 
-mkdir -p /etc/systemd/system/serial-getty@ttyS0.service.d
-cat > /etc/systemd/system/serial-getty@ttyS0.service.d/autologin.conf << 'AUTOEOF'
+mkdir -p /etc/systemd/system/serial-getty@.service.d
+cat > /etc/systemd/system/serial-getty@.service.d/autologin.conf << 'AUTOEOF'
 [Service]
 ExecStart=
 ExecStart=-/sbin/agetty --autologin root --noclear %I 115200 linux
