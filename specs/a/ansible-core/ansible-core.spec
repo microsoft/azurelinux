@@ -18,7 +18,7 @@
 Name:           ansible-core
 Version:        2.18.18~rc1
 %global uversion %{version_no_tilde %{quote:%nil}}
-Release: 5%{?dist}
+Release: 6%{?dist}
 Summary:        A radically simple IT automation system
 
 # The main license is GPLv3+. Many of the files in lib/ansible/module_utils
@@ -38,6 +38,7 @@ Patch:          0001-dnf5-apt-add-auto_install_module_deps-option-84292.patch
 # Downstream patch. See comments in patch file.
 # https://bugzilla.redhat.com/2366307
 Patch:          0002-Initial-support-for-Python-3.14.patch
+Patch2: CVE-2026-89091.patch
 
 BuildArch:      noarch
 
