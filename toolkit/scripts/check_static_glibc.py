@@ -17,8 +17,18 @@ def get_glibc_version():
     glibc_version = epoch_prefix + glibc_spec.version + release_suffix
     return glibc_version
 
+# Packages temporarily exempt from the glibc-static version check.
+# rust cannot be rebuilt for every glibc bump until the ESRP signing failure for
+# the rust packages is resolved (manual ESRP signing takes about a week and
+# blocks the fasttrack release). Remove this exemption once rust signs normally.
+EXEMPT_SPECS = {"rust"}
+
 def check_spec(path, glibc_version):
     spec = Spec.from_file(path)
+    if spec.name in EXEMPT_SPECS:
+        print(f"Specfile {spec.name} (at {path}) is exempt from the glibc-static version check")
+        print()
+        return True
     for br in spec.build_requires:
         if br.name == "glibc-static":
             issues = []
