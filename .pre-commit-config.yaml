@@ -4,7 +4,7 @@ default_install_hook_types:
 
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10 # v0.17.6
+    rev: 580f4ecf88124e8226fb96231fe92f115d14b339 # v0.17.8
     hooks:
       - id: ruff-check
   - repo: https://github.com/RobertCraigie/pyright-python
@@ -15,7 +15,7 @@ repos:
         additional_dependencies:
           - azure-devops==7.1.0b4
           - azure-identity==1.27.1
-          - mcp==2.3.0
+          - mcp==2.4.1
           - pefile==2024.8.26
           - pydantic==2.14.4
           - pytest==9.2.0
@@ -28,7 +28,7 @@ repos:
     hooks:
       - id: editorconfig-checker
   - repo: https://github.com/commitizen-tools/commitizen
-    rev: fb3d172721d67324b2b85cce07abe9caa3cea492 # v4.20.1
+    rev: e20a1c55c1d0d094b631dc7977d78464a3aad5b9 # v4.21.1
     hooks:
       - id: commitizen
         args:
