@@ -3,7 +3,7 @@
 
 Name:           perl-Mojolicious
 Version:        9.48
-Release: 6%{?dist}
+Release: 7%{?dist}
 Summary:        A next generation web framework for Perl
 License:        Artistic-2.0
 
@@ -104,6 +104,7 @@ Patch0: CVE-2026-110274.patch
 Patch1: CVE-2026-110271.patch
 Patch2: CVE-2026-160284.patch
 Patch3: CVE-2026-136273.patch
+Patch4: CVE-2026-160283.patch
 %package -n perl-Test-Mojo
 Summary:        Test::Mojo perl Module
 
@@ -126,6 +127,7 @@ mv README.md lib/Mojolicious/
 %patch -P1 -p1
 %patch -P2 -p1
 %patch -P3 -p1
+%patch -P4 -p1
 %build
 /usr/bin/perl Makefile.PL INSTALLDIRS=vendor NO_PACKLIST=1 NO_PERLLOCAL=1
 %{make_build}
