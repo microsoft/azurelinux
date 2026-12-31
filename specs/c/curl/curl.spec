@@ -10,7 +10,7 @@
 Summary: A utility for getting files from remote servers (FTP, HTTP, and others)
 Name: curl
 Version: 8.15.0
-Release: 19%{?dist}
+Release: 20%{?dist}
 License: curl
 Source0: https://curl.se/download/%{name}-%{version_no_tilde}.tar.xz
 Source1: https://curl.se/download/%{name}-%{version_no_tilde}.tar.xz.asc
@@ -125,6 +125,13 @@ Patch120: CVE-2026-92391.patch
 Patch121: CVE-2026-94266.patch
 Patch122: CVE-2026-18924.patch
 Patch123: CVE-2026-6276.patch
+Patch124: CVE-2026-87864.patch
+Patch125: CVE-2026-111878.patch
+Patch126: CVE-2026-111950.patch
+Patch127: CVE-2026-111952.patch
+Patch128: CVE-2026-111954.patch
+Patch129: CVE-2026-111951.patch
+Patch130: CVE-2026-125700.patch
 
 Provides: curl-full = %{version}-%{release}
 # do not fail when trying to install curl-minimal after drop
