@@ -8281,8 +8281,8 @@
         "type": "other",
         "other": {
           "name": "kata-containers-cc",
-          "version": "3.15.0.aks0",
-          "downloadUrl": "https://github.com/microsoft/kata-containers/archive/refs/tags/3.15.0.aks0.tar.gz"
+          "version": "4.1.0.kata4",
+          "downloadUrl": "https://github.com/microsoft/kata-containers/archive/refs/tags/4.1.0.kata4.tar.gz"
         }
       }
     },
@@ -15803,8 +15803,8 @@
         "type": "other",
         "other": {
           "name": "openvmm",
-          "version": "0.4.0",
-          "downloadUrl": "https://github.com/microsoft/openvmm/archive/refs/tags/openvmm-v0.4.0.tar.gz"
+          "version": "0.6.0",
+          "downloadUrl": "https://github.com/microsoft/openvmm/archive/refs/tags/openvmm-v0.6.0.tar.gz"
         }
       }
     },
