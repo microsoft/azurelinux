@@ -124,7 +124,6 @@ $(TOOL_BINS_DIR)/%: $(go_common_files)
 		go test -ldflags="$(go_ldflags)" -test.short -covermode=atomic -coverprofile=$(BUILD_DIR)/tools/$*.test_coverage ./... && \
 		go build \
 			-ldflags="$(go_ldflags)" \
-			$(if $(filter y,$(BUILD_TOOLS_NONPROD)),,-tags prod) \
 			-o $(TOOL_BINS_DIR)
 endif
 
