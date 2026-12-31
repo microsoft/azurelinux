@@ -91,6 +91,11 @@ $(tool): $(call shell_real_build_only, find $(TOOLS_DIR)/$(notdir $(tool))/ -typ
 endef
 $(foreach tool,$(go_tool_targets),$(eval $(go_util_rule)))
 
+# The Image Customizer and OS Modifier moved to github.com/microsoft/azure-linux-image-tools.
+.PHONY: go-imagecustomizer go-osmodifier
+go-imagecustomizer go-osmodifier:
+	$(error The '$(patsubst go-%,%,$@)' tool is no longer part of the toolkit. Install the 'azurelinux-image-tools-$(patsubst go-%,%,$@)' package, or build it from https://github.com/microsoft/azure-linux-image-tools)
+
 .PHONY: go-tools clean-go-tools go-tidy-all go-test-coverage
 ##help:target:go-tools=Preps all go tools (ensure `REBUILD_TOOLS=y` to rebuild).
 go-tools: $(go_tool_targets)
