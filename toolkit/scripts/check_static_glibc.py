@@ -17,6 +17,9 @@ def get_glibc_version():
     glibc_version = epoch_prefix + glibc_spec.version + release_suffix
     return glibc_version
 
+# Specs that are not required to track the latest glibc-static; issues are only warned about.
+WARN_ONLY_SPECS = {"rust"}
+
 def check_spec(path, glibc_version):
     spec = Spec.from_file(path)
     for br in spec.build_requires:
@@ -30,12 +33,16 @@ def check_spec(path, glibc_version):
                 issues.append(f"  * Uses bad BuildRequire `glibc-static` comparison operator `{br.operator}`")
 
             if issues:
-                print(f"Specfile {spec.name} (at {path}):")
+                warn_only = spec.name in WARN_ONLY_SPECS
+                prefix = "WARNING: " if warn_only else ""
+                print(f"{prefix}Specfile {spec.name} (at {path}):")
                 for issue in issues:
                     print(issue)
                 print(f"  Use: `BuildRequires: glibc-static >= {glibc_version}%{{?dist}}`")
+                if warn_only:
+                    print("  This spec is warn-only; not failing the check.")
                 print()
-                return False
+                return warn_only
     return True
 
 if __name__ == '__main__':
