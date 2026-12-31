@@ -11,7 +11,7 @@
 
 Name:		perl-IO-Socket-SSL
 Version:	2.095
-Release: 6%{?dist}
+Release: 7%{?dist}
 Summary:	Perl library for transparent SSL
 License:	(GPL-1.0-or-later OR Artistic-1.0-Perl) AND MPL-2.0
 URL:		https://metacpan.org/release/IO-Socket-SSL
@@ -22,6 +22,8 @@ Patch1:		IO-Socket-SSL-2.094-use-system-default-SSL-version.patch
 # bug #1632660, requires openssl tool
 Patch2:		IO-Socket-SSL-2.087-Test-client-performs-Post-Handshake-Authentication.patch
 Patch3: CVE-2026-129892.patch
+Patch4: CVE-2026-161327.patch
+Patch5: CVE-2026-161326.patch
 BuildArch:	noarch
 # Module Build
 BuildRequires:	coreutils
@@ -99,6 +101,10 @@ mod_perl.
 %patch -P 2 -p1
 
 %patch -P3 -p1
+
+%patch -P4 -p1
+
+%patch -P5 -p1
 
 %build
 NO_NETWORK_TESTING=1 perl Makefile.PL \
