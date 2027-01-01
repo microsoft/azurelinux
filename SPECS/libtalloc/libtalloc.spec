@@ -2,7 +2,7 @@
 Summary:        Talloc is a hierarchical, reference counted memory pool system
 Name:           libtalloc
 Version:        2.4.1
-Release:        1%{?dist}
+Release:        2%{?dist}
 # Some files are GPL, others LGPL. Info in source.
 License:        GPLv3+ AND LGPLv3+
 Vendor:         Microsoft Corporation
@@ -11,6 +11,7 @@ Group:          System Environment/Libraries
 URL:            https://talloc.samba.org
 Source0:        https://www.samba.org/ftp/talloc/talloc-%{version}.tar.gz
 Source1:        %{LICENSE_PATH}
+Patch0:         CVE-2026-151236.patch
 BuildRequires:  docbook-style-xsl
 BuildRequires:  libxslt
 BuildRequires:  python3
@@ -48,6 +49,7 @@ Development libraries for python-talloc
 
 %prep
 %setup -q -n talloc-%{version}
+%patch 0 -p1
 cp %{SOURCE1} ./
 
 %build
@@ -86,6 +88,9 @@ make check
 %{_libdir}/libpytalloc-util.cpython*.so
 
 %changelog
+* Wed Dec 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.4.1-2
+- Patch for CVE-2026-151236
+
 * Fri Oct 27 2023 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 2.4.1-1
 - Auto-upgrade to 2.4.1 - Azure Linux 3.0 - package upgrades
 
