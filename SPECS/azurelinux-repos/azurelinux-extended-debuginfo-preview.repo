@@ -1,4 +1,5 @@
 [azurelinux-official-extended-debug-preview]
+skip_md_other=1
 name=Azure Linux Official Extended DebugInfo Preview $releasever $basearch
 baseurl=https://packages.microsoft.com/azurelinux/$releasever/preview/extended/debuginfo/$basearch
 gpgkey=file:///etc/pki/rpm-gpg/MICROSOFT-RPM-GPG-KEY

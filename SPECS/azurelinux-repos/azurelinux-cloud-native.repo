@@ -1,4 +1,5 @@
 [azurelinux-official-cloud-native]
+skip_md_other=1
 name=Azure Linux Official Cloud Native $releasever $basearch
 baseurl=https://packages.microsoft.com/azurelinux/$releasever/prod/cloud-native/$basearch
 gpgkey=file:///etc/pki/rpm-gpg/MICROSOFT-RPM-GPG-KEY
@@ -9,6 +10,7 @@ skip_if_unavailable=True
 sslverify=1
 
 [azurelinux-official-cloud-native-debuginfo]
+skip_md_other=1
 name=Azure Linux Official Cloud Native $releasever $basearch Debuginfo
 baseurl=https://packages.microsoft.com/azurelinux/$releasever/prod/cloud-native/debuginfo/$basearch
 gpgkey=file:///etc/pki/rpm-gpg/MICROSOFT-RPM-GPG-KEY
@@ -19,6 +21,7 @@ skip_if_unavailable=True
 sslverify=1
 
 [azurelinux-official-cloud-native-source]
+skip_md_other=1
 name=Azure Linux Official Cloud Native $releasever Source
 baseurl=https://packages.microsoft.com/azurelinux/$releasever/prod/cloud-native/srpms
 gpgkey=file:///etc/pki/rpm-gpg/MICROSOFT-RPM-GPG-KEY
