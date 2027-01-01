@@ -7,7 +7,6 @@ Group:          Development/Libraries
 URL:            https://metacpan.org/release/IO-Socket-SSL
 Source0:        https://cpan.metacpan.org/authors/id/S/SU/SULLR/IO-Socket-SSL-%{version}.tar.gz
 Source1:        LICENSE.PTR
-Patch0:         CVE-2026-129892.patch
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 BuildArch:      noarch
@@ -74,6 +73,7 @@ make test
 %changelog
 * Fri Jan 01 2027 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 2.100-1
 - Auto-upgrade to 2.100 - for CVE-2026-161326, CVE-2026-161327, CVE-2026-161328
+- Drop CVE-2026-129891 and CVE-2026-129892 patches, fixed upstream in 2.100
 
 * Mon Nov 23 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.099-1
 - Upgrade to 2.099 for CVE-2026-129891 and CVE-2026-129892
