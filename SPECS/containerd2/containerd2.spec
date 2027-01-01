@@ -1,11 +1,11 @@
 %global debug_package %{nil}
 %define upstream_name containerd
-%define commit_hash 016b29729935b9c36a2c20a88ec3a648f8550e2f
+%define commit_hash 8a49e16a35e363c2e9887bbaa8a6f8916e4923ef
 
 Summary: Industry-standard container runtime
 Name: %{upstream_name}2
-Version: 2.3.8
-Release: 2%{?dist}
+Version: 2.3.9
+Release: 1%{?dist}
 License: ASL 2.0
 Group: Tools/Container
 URL: https://www.containerd.io
@@ -101,6 +101,9 @@ fi
 %dir /opt/containerd/lib
 
 %changelog
+* Wed Dec 23 2026 Kanishk Bansal <kanbansal@microsoft.com> - 2.3.9-1
+- Upgrade to 2.3.9 for CVE-2026-53490, CVE-2026-156993, CVE-2026-156994
+
 * Fri Dec 18 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.3.8-2
 - Patch for CVE-2026-97047, CVE-2026-97044
 
