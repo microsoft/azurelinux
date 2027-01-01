@@ -1,7 +1,7 @@
 %define _python_bytecompile_errors_terminate_build 0
 Summary:        Python-PostgreSQL Database Adapter
 Name:           python-psycopg2
-Version:        2.9.9
+Version:        2.9.13
 Release:        1%{?dist}
 Url:            https://pypi.python.org/pypi/psycopg2
 License:        LGPLv3+ with exceptions
@@ -35,6 +35,8 @@ database adapter.
 
 %prep
 %autosetup -n psycopg2-%{version}
+# Ship the license texts from the doc tree as %%license, not %%doc
+mv doc/COPYING.LESSER doc/src/license.rst .
 
 %build
 %py3_build
@@ -70,10 +72,14 @@ rm -r /home/postgres/data &>/dev/null ||:
 %{python3_sitelib}/*
 
 %files doc
-%license LICENSE
+%license LICENSE COPYING.LESSER license.rst
 %doc doc
 
 %changelog
+* Fri Jan 01 2027 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 2.9.13-1
+- Auto-upgrade to 2.9.13 - for CVE-2026-158640
+- Mark COPYING.LESSER and license.rst in the doc subpackage as %%license
+
 * Mon Feb 12 2024 Ameya Usgaonkar <ausgaonkar@microsoft.com> - 2.9.9-1
 - Upgrade to version 2.9.9
 
