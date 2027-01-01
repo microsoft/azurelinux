@@ -1,7 +1,7 @@
 Summary:        GNU Emacs text editor
 Name:           emacs
 Version:        29.4
-Release:        8%{?dist}
+Release:        9%{?dist}
 License:        GPLv3+ AND CC0-1.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -18,6 +18,9 @@ Patch4:         CVE-2026-77219.patch
 Patch5:         CVE-2026-96269.patch
 Patch6:         CVE-2026-96442.patch
 Patch7:         CVE-2026-149590.patch
+Patch8:         CVE-2026-108976.patch
+Patch9:         CVE-2026-155801.patch
+Patch10:        CVE-2026-158908.patch
 BuildRequires:  gcc
 BuildRequires:  glibc-devel
 BuildRequires:  gnutls-devel
@@ -136,6 +139,9 @@ rm -f *-filelist {common,el}-*-files
 %dir %{_datadir}/emacs/site-lisp/site-start.d
 
 %changelog
+* Mon Dec 28 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 29.4-9
+- Patch for CVE-2026-158908, CVE-2026-155801, CVE-2026-108976
+
 * Mon Dec 21 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 29.4-8
 - Patch for CVE-2026-149590
 
