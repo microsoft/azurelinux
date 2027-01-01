@@ -24393,8 +24393,8 @@
         "type": "other",
         "other": {
           "name": "python-psycopg2",
-          "version": "2.9.9",
-          "downloadUrl": "https://github.com/psycopg/psycopg2/archive/2.9.9/psycopg2-2.9.9.tar.gz"
+          "version": "2.9.13",
+          "downloadUrl": "https://github.com/psycopg/psycopg2/archive/2.9.13/psycopg2-2.9.13.tar.gz"
         }
       }
     },
