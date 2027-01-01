@@ -1,13 +1,16 @@
 Summary:        Docutils -- Python Documentation Utilities.
 Name:           python-docutils
 Version:        0.20.1
-Release:        1%{?dist}
+Release:        2%{?dist}
 License:        Public Domain, PSF-2.0, BSD, GPLv3
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 Group:          Development/Languages/Python
 URL:            https://pypi.python.org/pypi/docutils
 Source0:        https://files.pythonhosted.org/packages/source/d/docutils/docutils-%{version}.tar.gz
+Patch0:         CVE-2026-144963.patch
+Patch1:         CVE-2026-144965.patch
+Patch2:         CVE-2026-144966.patch
 BuildArch:      noarch
 
 %description
@@ -24,7 +27,7 @@ Docutils is a modular system for processing documentation into useful formats, s
 For input Docutils supports reStructuredText, an easy-to-read, what-you-see-is-what-you-get plaintext markup syntax.
 
 %prep
-%autosetup -n docutils-%{version}
+%autosetup -p1 -n docutils-%{version}
 
 %build
 %py3_build
@@ -98,6 +101,9 @@ PATH=%{buildroot}%{_bindir}:${PATH} \
 %{_bindir}/rst2html43.py
 
 %changelog
+* Mon Dec 14 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 0.20.1-2
+- Patch for CVE-2026-144965, CVE-2026-144963, CVE-2026-144966
+
 * Mon Feb 12 2024 CBL-Mariner Servicing Account <cblmargh@microsoft.com> - 0.20.1-1
 - Auto-upgrade to 0.20.1 - Azure Linux 3.0 - package upgrades
 
