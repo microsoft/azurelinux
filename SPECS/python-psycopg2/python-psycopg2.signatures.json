@@ -1,5 +1,5 @@
 {
- "Signatures": {
-  "psycopg2-2.9.9.tar.gz": "61c3bd5145cde5d2d978d9a01dd8b1683c83f4d66c5a6df6c9aa7ad021f5d590"
- }
+  "Signatures": {
+    "psycopg2-2.9.13.tar.gz": "7f5a4f8be459737148bee311f6063781d7e51363591ac877aefbc71004506741"
+  }
 }
