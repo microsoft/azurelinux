@@ -18,7 +18,7 @@
 Summary:        Scalable datastore for metrics, events, and real-time analytics
 Name:           influxdb
 Version:        2.7.5
-Release:        27%{?dist}
+Release:        28%{?dist}
 License:        MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -99,6 +99,7 @@ Patch26:        CVE-2026-97045.patch
 Patch27:        CVE-2026-114456.patch
 Patch28:        CVE-2026-128085.patch
 Patch29:        fix-format-verbs-for-go-1.26.patch
+Patch30:        CVE-2026-135844.patch
 BuildRequires:  clang
 BuildRequires:  golang
 BuildRequires:  kernel-headers
@@ -188,6 +189,9 @@ go test ./...
 %{_tmpfilesdir}/influxdb.conf
 
 %changelog
+* Mon Dec 21 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.7.5-28
+- Patch for CVE-2026-135844
+
 * Wed Dec 16 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.7.5-27
 - Patch for CVE-2026-97045, CVE-2026-78661, CVE-2026-116591, CVE-2026-116587, CVE-2026-116586,
   CVE-2026-116585, CVE-2026-114456, CVE-2026-128085 and CVE-2026-128086
