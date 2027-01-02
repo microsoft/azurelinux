@@ -2,7 +2,7 @@
 Summary:        A portable, high level programming interface to various calling conventions
 Name:           sqlite
 Version:        3.44.0
-Release:        6%{?dist}
+Release:        7%{?dist}
 License:        Public Domain
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -47,6 +47,12 @@ Patch33:        CVE-2026-159458.patch
 Patch34:        CVE-2026-159459.patch
 Patch35:        CVE-2026-159502.patch
 Patch36:        CVE-2026-159504.patch
+Patch37:        CVE-2026-161338.patch
+Patch38:        CVE-2026-161339.patch
+Patch39:        CVE-2026-162306.patch
+Patch40:        CVE-2026-162305.patch
+Patch41:        CVE-2026-162307.patch
+Patch42:        CVE-2026-162672.patch
 Requires:       sqlite-libs = %{version}-%{release}
 Provides:       sqlite3
 
@@ -117,6 +123,9 @@ make %{?_smp_mflags} check
 %{_libdir}/libsqlite3.so.0.8.6
 
 %changelog
+* Sat Jan 02 2027 Kanishk Bansal <kanbansal@microsoft.com> - 3.44.0-7
+- Patch for CVE-2026-161338, CVE-2026-161339, CVE-2026-162305, CVE-2026-162306, CVE-2026-162307, CVE-2026-162672
+
 * Thu Dec 17 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.44.0-6
 - Patch for CVE-2026-152923, CVE-2026-154741, CVE-2026-154740, CVE-2026-154739, CVE-2026-145577, CVE-2026-156334, CVE-2026-159504, CVE-2026-159502, CVE-2026-159459, CVE-2026-159458, CVE-2026-159455, CVE-2026-159454, CVE-2026-159453, CVE-2026-159452, CVE-2026-159451, CVE-2026-159448, CVE-2026-159447, CVE-2026-159445,
   CVE-2026-156333, CVE-2026-156330, CVE-2026-156329, CVE-2026-156328, CVE-2026-145576, CVE-2026-156335
