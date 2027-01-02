@@ -2,11 +2,12 @@
 Summary:        Read/Write YAML files with as little code as possible
 Name:           perl-YAML-Tiny
 Version:        1.74
-Release:        2%{?dist}
+Release:        3%{?dist}
 License:        GPL+ or Artistic
 Group:          Development/Libraries
 URL:            http://search.cpan.org/dist/YAML-Tiny/
 Source0:        https://cpan.metacpan.org/authors/id/E/ET/ETHER/YAML-Tiny-%{version}.tar.gz
+Patch0:         CVE-2026-147192.patch
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
 BuildArch:      noarch
@@ -33,6 +34,7 @@ memory overhead.
 
 %prep
 %setup -q -n YAML-Tiny-%{version}
+%patch 0 -p1
 
 %build
 perl Makefile.PL INSTALLDIRS=vendor
@@ -52,6 +54,9 @@ make test
 %{_mandir}/man3/YAML::Tiny.3*
 
 %changelog
+* Mon Dec 21 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.74-3
+- Patch for CVE-2026-147192
+
 * Tue Apr 22 2025 Riken Maharjan <rmaharjan@microsoft.com> - 1.74-2
 - Add missing check dependencies.
 
