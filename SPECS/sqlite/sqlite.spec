@@ -53,6 +53,7 @@ Patch39:        CVE-2026-162306.patch
 Patch40:        CVE-2026-162305.patch
 Patch41:        CVE-2026-162307.patch
 Patch42:        CVE-2026-162672.patch
+Patch43:        CVE-2026-162442.patch
 Requires:       sqlite-libs = %{version}-%{release}
 Provides:       sqlite3
 
@@ -124,7 +125,7 @@ make %{?_smp_mflags} check
 
 %changelog
 * Sat Jan 02 2027 Kanishk Bansal <kanbansal@microsoft.com> - 3.44.0-7
-- Patch for CVE-2026-161338, CVE-2026-161339, CVE-2026-162305, CVE-2026-162306, CVE-2026-162307, CVE-2026-162672
+- Patch for CVE-2026-161338, CVE-2026-161339, CVE-2026-162305, CVE-2026-162306, CVE-2026-162307, CVE-2026-162672, CVE-2026-162442
 
 * Thu Dec 17 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 3.44.0-6
 - Patch for CVE-2026-152923, CVE-2026-154741, CVE-2026-154740, CVE-2026-154739, CVE-2026-145577, CVE-2026-156334, CVE-2026-159504, CVE-2026-159502, CVE-2026-159459, CVE-2026-159458, CVE-2026-159455, CVE-2026-159454, CVE-2026-159453, CVE-2026-159452, CVE-2026-159451, CVE-2026-159448, CVE-2026-159447, CVE-2026-159445,
