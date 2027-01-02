@@ -4,7 +4,7 @@
 Summary:          A password strength-checking library.
 Name:             cracklib
 Version:          2.9.11
-Release:          1%{?dist}
+Release:          2%{?dist}
 Group:            System Environment/Libraries
 URL:              https://github.com/cracklib/cracklib
 License:          LGPLv2+
@@ -13,6 +13,7 @@ Distribution:   Azure Linux
 
 Source0:          https://github.com/%{name}/%{name}/releases/download/v%{version}/%{name}-%{version}.tar.gz
 Source1:          https://github.com/%{name}/%{name}/releases/download/v%{version}/%{name}-words-%{version}.gz
+Patch0:           CVE-2026-43954.patch
 
 Requires:         /bin/ln
 Requires(post):   /bin/ln
@@ -87,7 +88,7 @@ The CrackLib language pack.
 
 %prep
 
-%setup -q -n cracklib-%{version}
+%autosetup -p1 -n cracklib-%{version}
 chmod -R og+rX .
 mkdir -p dicts
 install %{SOURCE1} dicts/
@@ -180,6 +181,9 @@ rm -f %{_datadir}/cracklib/pw_dict.pwi
 %{_mandir}/man8/*
 
 %changelog
+* Sun Dec 13 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 2.9.11-2
+- Patch for CVE-2026-43954
+
 * Mon Jan 15 2024 Archana Choudhary <archana1@microsoft.com> - 2.9.11-1
 - Upgrade to 2.9.11
 - Add man pages to files
