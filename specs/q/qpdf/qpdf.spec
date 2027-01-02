@@ -4,7 +4,7 @@
 Summary: Command-line tools and library for transforming PDF files
 Name:    qpdf
 Version: 12.3.2
-Release: 4%{?dist}
+Release: 6%{?dist}
 # MIT: e.g. libqpdf/sha2.c, but those are not compiled in (GNUTLS is used)
 # upstream uses ASL 2.0 now, but he allowed other to distribute qpdf under
 # old license (see README)
@@ -20,6 +20,8 @@ Patch1:  qpdf-relax.patch
 # on s390x
 # it might be fixed upstream in qpdf once it migrates to zlib-ng...
 Patch1000: qpdf-s390x-disable-tests-zlib.patch
+Patch1001: CVE-2026-162073.patch
+Patch1002: CVE-2026-162072.patch
 
 
 # gcc and gcc-c++ are no longer in buildroot by default
@@ -105,6 +107,10 @@ QPDF Manual
 # unpack zip file with manual
 unzip %{SOURCE1}
 
+
+%patch -P1001 -p1
+
+%patch -P1002 -p1
 
 %build
 %cmake -DBUILD_STATIC_LIBS=0 \
