@@ -3,7 +3,7 @@
 Summary:        Rocket-fast system for log processing
 Name:           rsyslog
 Version:        8.2308.0
-Release:        10%{?dist}
+Release:        11%{?dist}
 License:        GPLv3+ AND ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -26,6 +26,20 @@ Patch6:         CVE-2026-129830.patch
 Patch7:         CVE-2026-129833.patch
 Patch8:         CVE-2026-129832.patch
 Patch9:         CVE-2026-129839.patch
+Patch10:        CVE-2026-129838.patch
+Patch11:        CVE-2026-146712.patch
+Patch12:        CVE-2026-146716.patch
+Patch13:        CVE-2026-146718.patch
+Patch14:        CVE-2026-146719.patch
+Patch15:        CVE-2026-146721.patch
+Patch16:        CVE-2026-146723.patch
+Patch17:        CVE-2026-146724.patch
+Patch18:        CVE-2026-151656.patch
+Patch19:        CVE-2026-151658.patch
+Patch20:        CVE-2026-158904.patch
+Patch21:        CVE-2026-158905.patch
+Patch22:        CVE-2026-158907.patch
+Patch23:        CVE-2026-92709.patch
 BuildRequires:  autogen
 BuildRequires:  curl-devel
 BuildRequires:  gnutls-devel
@@ -212,6 +226,9 @@ fi
 %{_libdir}/rsyslog/omsnmp.so
 
 %changelog
+* Tue Dec 15 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 8.2308.0-11
+- Patch for CVE-2026-146724, CVE-2026-146723, CVE-2026-146721, CVE-2026-146719, CVE-2026-146718, CVE-2026-146716, CVE-2026-146712, CVE-2026-129838, CVE-2026-92709, CVE-2026-158907, CVE-2026-158905, CVE-2026-158904, CVE-2026-151658, CVE-2026-151656
+
 * Thu Dec 3 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 8.2308.0-10
 - Patch for CVE-2026-129833, CVE-2026-129830, CVE-2026-129839, CVE-2026-129832
 
