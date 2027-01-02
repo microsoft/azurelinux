@@ -20,7 +20,7 @@
 Summary:        Container native virtualization
 Name:           kubevirt
 Version:        1.8.4
-Release:        7%{?dist}
+Release:        8%{?dist}
 License:        ASL 2.0
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -47,6 +47,7 @@ Patch15:        CVE-2026-78661.patch
 Patch16:        CVE-2026-97045.patch
 Patch17:        CVE-2026-97044.patch
 Patch18:        CVE-2026-97047.patch
+Patch19:        CVE-2026-123876.patch
 
 %global debug_package %{nil}
 BuildRequires:  swtpm-tools
@@ -304,6 +305,9 @@ install -p -m 0644 cmd/virt-launcher/qemu.conf %{buildroot}%{_datadir}/kube-virt
 %{_bindir}/virt-tests
 
 %changelog
+* Wed Dec 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.8.4-8
+- Patch for CVE-2026-123876
+
 * Thu Dec 24 2026 Kanishk Bansal <kanbansal@microsoft.com> - 1.8.4-7
 - Bump to rebuild with updated glibc
 
