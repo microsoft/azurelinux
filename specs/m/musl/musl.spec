@@ -95,7 +95,7 @@
 
 Name:		musl
 Version: 1.2.6
-Release: 9%{?dist}
+Release: 12%{?dist}
 Summary:	Fully featured lightweight standard C library for Linux
 License:	MIT
 URL:		https://musl.libc.org
@@ -107,6 +107,9 @@ Source2:	%{url}/musl.pub
 Patch0:		musl-1.1.18-Makefile-rename-INSTALL-var.patch
 # Support PIE with static linking
 Patch1:		musl-1.2.0-Support-static-pie-with-musl-gcc-specs.patch
+Patch2: CVE-2026-107891.patch
+Patch3: CVE-2026-40200.patch
+Patch4: CVE-2026-162324.patch
 
 # From upstream to fix systemd builds on musl
 
