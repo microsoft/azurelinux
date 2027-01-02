@@ -1,7 +1,7 @@
 Summary:        Library for reading and writing sound files
 Name:           libsndfile
 Version:        1.2.2
-Release:        7%{?dist}
+Release:        8%{?dist}
 License:        BSD AND GPLv2+ AND LGPLv2+ AND MIT
 Vendor:         Microsoft Corporation
 Distribution:   Azure Linux
@@ -20,6 +20,7 @@ Patch103:       CVE-2025-56226.patch
 Patch104:       CVE-2026-37555.patch
 Patch105:       CVE-2025-52194.patch
 Patch106:       CVE-2026-88386.patch
+Patch107:       CVE-2026-159355.patch
 
 BuildRequires:  alsa-lib-devel
 BuildRequires:  autogen
@@ -144,6 +145,9 @@ LD_LIBRARY_PATH=$PWD/src/.libs make check
 %{_libdir}/pkgconfig/sndfile.pc
 
 %changelog
+* Tue Dec 29 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.2.2-8
+- Patch for CVE-2026-159355
+
 * Fri Oct 30 2026 Azure Linux Security Servicing Account <azurelinux-security@microsoft.com> - 1.2.2-7
 - Patch for CVE-2026-88386
 
