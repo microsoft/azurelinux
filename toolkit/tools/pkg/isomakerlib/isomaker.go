@@ -32,7 +32,6 @@ const (
 	efiBootImgPathRelativeToIsoRoot = "boot/grub2/efiboot.img"
 	initrdEFIBootDirectoryPath      = "boot/efi/EFI/BOOT"
 	isoRootArchDependentDirPath     = "assets/isomaker/iso_root_arch-dependent_files"
-	defaultImageNameBase            = "azure-linux"
 	defaultOSFilesPath              = "isolinux"
 	repoSnapshotFilePath            = "repo-snapshot-time.txt"
 )
@@ -95,44 +94,6 @@ func NewIsoMaker(unattendedInstall bool, baseDirPath, buildDirPath, releaseVersi
 		imageNameTag:       imageNameTag,
 		osFilesPath:        defaultOSFilesPath,
 		repoSnapshotTime:   isoRepoSnapshotTime,
-	}
-
-	return isoMaker, nil
-}
-
-func NewIsoMakerWithConfig(unattendedInstall, enableBiosBoot, enableRpmRepo bool, baseDirPath, buildDirPath, releaseVersion, resourcesDirPath string, additionalIsoFiles []safechroot.FileToCopy, config configuration.Config, osFilesPath, initrdPath, grubCfgPath, isoRepoDirPath, outputDir, imageNameBase, imageNameTag string) (isoMaker *IsoMaker, err error) {
-
-	if imageNameBase == "" {
-		imageNameBase = defaultImageNameBase
-	}
-
-	if osFilesPath == "" {
-		osFilesPath = defaultOSFilesPath
-	}
-
-	err = verifyConfig(config, unattendedInstall)
-	if err != nil {
-		return nil, err
-	}
-
-	isoMaker = &IsoMaker{
-		enableBiosBoot:     enableBiosBoot,
-		enableRpmRepo:      enableRpmRepo,
-		unattendedInstall:  unattendedInstall,
-		config:             config,
-		baseDirPath:        baseDirPath,
-		buildDirPath:       buildDirPath,
-		initrdPath:         initrdPath,
-		grubCfgPath:        grubCfgPath,
-		releaseVersion:     releaseVersion,
-		resourcesDirPath:   resourcesDirPath,
-		additionalIsoFiles: additionalIsoFiles,
-		fetchedRepoDirPath: isoRepoDirPath,
-		outputDirPath:      outputDir,
-		imageNameBase:      imageNameBase,
-		imageNameTag:       imageNameTag,
-		osFilesPath:        osFilesPath,
-		repoSnapshotTime:   "",
 	}
 
 	return isoMaker, nil

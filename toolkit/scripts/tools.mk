@@ -47,13 +47,11 @@ go_tool_list = \
 	graphanalytics \
 	graphPreprocessor \
 	imageconfigvalidator \
-	imagecustomizer \
 	imagepkgfetcher \
 	imager \
 	isomaker \
 	licensecheck \
 	liveinstaller \
-	osmodifier \
 	pkgworker \
 	precacher \
 	repoquerywrapper \
@@ -93,6 +91,11 @@ $(tool): $(call shell_real_build_only, find $(TOOLS_DIR)/$(notdir $(tool))/ -typ
 endef
 $(foreach tool,$(go_tool_targets),$(eval $(go_util_rule)))
 
+# The Image Customizer and OS Modifier moved to github.com/microsoft/azure-linux-image-tools.
+.PHONY: go-imagecustomizer go-osmodifier
+go-imagecustomizer go-osmodifier:
+	$(error The '$(patsubst go-%,%,$@)' tool is no longer part of the toolkit. Install the 'azurelinux-image-tools-$(patsubst go-%,%,$@)' package, or build it from https://github.com/microsoft/azure-linux-image-tools)
+
 .PHONY: go-tools clean-go-tools go-tidy-all go-test-coverage
 ##help:target:go-tools=Preps all go tools (ensure `REBUILD_TOOLS=y` to rebuild).
 go-tools: $(go_tool_targets)
@@ -103,7 +106,6 @@ clean-go-tools:
 	rm -rf $(BUILD_DIR)/tools
 
 go_ldflags := 	-X github.com/microsoft/azurelinux/toolkit/tools/internal/exe.ToolkitVersion=$(RELEASE_VERSION) \
-				-X github.com/microsoft/azurelinux/toolkit/tools/pkg/imagecustomizerlib.ToolVersion=$(image_customizer_full_version) \
 				-X github.com/microsoft/azurelinux/toolkit/tools/internal/exe.DistroNameAbbreviation=$(DIST_NAME_ABRV) \
 				-X github.com/microsoft/azurelinux/toolkit/tools/internal/exe.DistroMajorVersion=$(dist_major_version_number)
 
@@ -127,7 +129,6 @@ $(TOOL_BINS_DIR)/%: $(go_common_files)
 		go test -ldflags="$(go_ldflags)" -test.short -covermode=atomic -coverprofile=$(BUILD_DIR)/tools/$*.test_coverage ./... && \
 		go build \
 			-ldflags="$(go_ldflags)" \
-			$(if $(filter y,$(BUILD_TOOLS_NONPROD)),,-tags prod) \
 			-o $(TOOL_BINS_DIR)
 endif
 

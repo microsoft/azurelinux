@@ -723,7 +723,7 @@ These are the useful build targets:
 | expand-specs                     | Extract working copies of the `*.spec` files from the local `*.src.rpm` files.
 | fetch-image-packages             | Locate and download all packages required for an image build.
 | fetch-external-image-packages    | Download all external packages required for an image build.
-| go-\<tool\>                      | Build a specific tool (ensure `REBUILD_TOOLS=y`).
+| go-\<tool\>                      | Build a specific tool (ensure `REBUILD_TOOLS=y`). The Image Customizer and OS Modifier are no longer built by the toolkit; install the `azurelinux-image-tools-imagecustomizer` / `azurelinux-image-tools-osmodifier` packages or build them from [azure-linux-image-tools](https://github.com/microsoft/azure-linux-image-tools).
 | go-fmt-all                       | Auto format all `*.go` files.
 | go-mod-tidy                      | Tidy the go module files.
 | go-test-coverage                 | Run and publish test coverage for all go tools.
@@ -883,8 +883,6 @@ Authentication mode for downloading source files for SRPM packing. Valid options
 | TARGET_ARCH                      |                                                                                                        | The architecture of the machine that will run the package binaries.
 | USE_CCACHE                       | n                                                                                                      | Use ccache automatically to speed up repeat package builds.
 | MAX_CPU                          |                                                                                                        | Max number of CPUs used for package building. Use 0 for unlimited. Overrides `%_smp_ncpus_max` macro.
-| BUILD_TOOLS_NONPROD              | n                                                                                                      | Enables non-production features in the go build tools.
-| IMAGE_CUSTOMIZER_VERSION_PREVIEW | -dev.\<date>.\<time>+\<commit-id>                                                                      | Overrides the prefix suffix of the Image Customizer version string.
 
 ---
 
