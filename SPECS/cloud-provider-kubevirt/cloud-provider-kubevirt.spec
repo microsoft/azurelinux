@@ -1,7 +1,7 @@
 Summary:        Package to create the cloud-provider-kubevirt binary.
 Name:           cloud-provider-kubevirt
 Version:        0.5.1
-Release:        15%{?dist}
+Release:        16%{?dist}
 License:        ASL 2.0
 URL:            https://github.com/kubevirt/cloud-provider-kubevirt/
 Group:          System/Management
@@ -49,6 +49,7 @@ Patch15:        CVE-2026-97047.patch
 Patch16:        CVE-2026-103657.patch
 Patch17:        CVE-2026-126533.patch
 Patch18:        CVE-2026-128085.patch
+Patch19:        CVE-2026-81870.patch
 %global debug_package %{nil}
 BuildRequires:  golang
 
@@ -89,6 +90,9 @@ make test
 %{_bindir}/kubevirt-cloud-controller-manager
 
 %changelog
+* Mon Dec 28 2026 Durga Jagadeesh Palli <v-dpalli@microsoft.com> - 0.5.1-16
+- Patch for CVE-2026-81870
+
 * Thu Dec 24 2026 Akarsh Chaudhary <v-akarshc@microsoft.com> - 0.5.1-15
 - Patch for CVE-2026-128085 and CVE-2026-128086
 
